@@ -51,7 +51,7 @@ export function Dialog({
       aria-modal="true"
       aria-hidden={!open}
       className={cn(
-        'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-lg border-0 bg-card p-0 text-foreground shadow-card backdrop:bg-black/60',
+        'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-lg border-0 bg-card p-0 text-foreground shadow-card backdrop:bg-black/60 [&:not([open])]:hidden',
         className,
       )}
       onCancel={(event) => {

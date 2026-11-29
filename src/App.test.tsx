@@ -65,6 +65,10 @@ describe('application shell', () => {
       </AppProviders>,
     )
 
+    const closedSettingsDialog = screen.getByRole('dialog', { hidden: true })
+    expect(closedSettingsDialog).not.toHaveAttribute('open')
+    expect(closedSettingsDialog).toHaveClass('[&:not([open])]:hidden')
+
     const profileButton = await screen.findByRole('button', {
       name: 'Abrir menu do perfil',
     })
