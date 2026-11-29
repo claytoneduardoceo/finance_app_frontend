@@ -13,7 +13,7 @@ function getSupabaseConfig(): SupabaseConfig {
 
   if (!VITE_SUPABASE_URL || !VITE_SUPABASE_ANON_KEY) {
     throw new Error(
-      'Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no arquivo .env.local.',
+      'Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no ambiente da aplicação.',
     )
   }
 
@@ -39,6 +39,7 @@ export async function checkSupabaseConnection(signal?: AbortSignal): Promise<voi
   const response = await fetch(new URL('/rest/v1/', url), {
     headers: {
       apikey: anonKey,
+      Authorization: `Bearer ${anonKey}`,
       Accept: 'application/openapi+json',
     },
     signal,

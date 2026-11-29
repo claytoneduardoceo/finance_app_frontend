@@ -1,14 +1,25 @@
 import { useEffect, useMemo, useState, type PropsWithChildren } from 'react'
-import { ThemeContext, type ThemeName } from './theme-context'
+import {
+  ThemeContext,
+  type ColorMode,
+  type ThemeName,
+} from './theme-context'
 
 const themeStorageKey = 'finances-evolution-theme'
+const colorModeStorageKey = 'finances-evolution-color-mode'
 
 function getStoredTheme(): ThemeName {
   return window.localStorage.getItem(themeStorageKey) === 'midnight' ? 'midnight' : 'arctic'
 }
 
+function getStoredColorMode(): ColorMode {
+  const storedMode = window.localStorage.getItem(colorModeStorageKey)
+  return storedMode === 'light' || storedMode === 'dark' ? storedMode : 'system'
+}
+
 export function ThemeProvider({ children }: PropsWithChildren) {
   const [theme, setTheme] = useState<ThemeName>(getStoredTheme)
+  const [colorMode, setColorMode] = useState<ColorMode>(getStoredColorMode)
 
   useEffect(() => {
     const root = document.documentElement
@@ -20,6 +31,13 @@ export function ThemeProvider({ children }: PropsWithChildren) {
 
     function syncTheme() {
       root.dataset.theme = theme
+      root.dataset.colorMode = colorMode
+      root.dataset.effectiveColorScheme =
+        colorMode === 'system'
+          ? colorScheme?.matches
+            ? 'dark'
+            : 'light'
+          : colorMode
       const background = window.getComputedStyle(root).getPropertyValue('--app-background').trim()
 
       if (background) {
@@ -29,12 +47,16 @@ export function ThemeProvider({ children }: PropsWithChildren) {
 
     syncTheme()
     colorScheme?.addEventListener('change', syncTheme)
+    window.localStorage.setItem(colorModeStorageKey, colorMode)
     window.localStorage.setItem(themeStorageKey, theme)
 
     return () => colorScheme?.removeEventListener('change', syncTheme)
-  }, [theme])
+  }, [colorMode, theme])
 
-  const value = useMemo(() => ({ theme, setTheme }), [theme])
+  const value = useMemo(
+    () => ({ theme, setTheme, colorMode, setColorMode }),
+    [colorMode, theme],
+  )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

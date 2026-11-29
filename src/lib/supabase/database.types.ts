@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "profiles": {
                   Row: {
-                    "created_at": string,"display_name": string | null,"id": string,"updated_at": string
+                    "created_at": string,"display_name": string | null,"id": string,"preferences": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name"?: string | null,"id": string,"updated_at"?: string
+                    "created_at"?: string,"display_name"?: string | null,"id": string,"preferences"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string | null,"id"?: string,"updated_at"?: string
+                    "created_at"?: string,"display_name"?: string | null,"id"?: string,"preferences"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -25,7 +25,9 @@ export type Database = {
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "update_profile_appearance":
+{ Args: { "p_color_mode": string,"p_theme": string }; Returns: Json
+                           }
           }
           Enums: {
             [_ in never]: never
