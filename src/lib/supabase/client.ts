@@ -1,11 +1,12 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from './database.types'
 
 type SupabaseConfig = {
   url: string
   anonKey: string
 }
 
-let client: SupabaseClient | undefined
+let client: SupabaseClient<Database> | undefined
 
 function getSupabaseConfig(): SupabaseConfig {
   const { VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY } = import.meta.env
@@ -25,7 +26,7 @@ function getSupabaseConfig(): SupabaseConfig {
 export function createSupabaseClient() {
   if (!client) {
     const { url, anonKey } = getSupabaseConfig()
-    client = createClient(url, anonKey)
+    client = createClient<Database>(url, anonKey)
   }
 
   return client

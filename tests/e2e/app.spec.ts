@@ -1,19 +1,12 @@
 import { expect, test } from '@playwright/test'
 
-test('opens the Finances Evolution welcome page', async ({ page }) => {
-  await page.route('**/rest/v1/**', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/openapi+json',
-      body: '{}',
-    }),
-  )
-
+test('shows email authentication before a session exists', async ({ page }) => {
   await page.goto('/')
 
   await expect(
-    page.getByRole('heading', { name: 'Sua vida financeira, em evolução.' }),
+    page.getByRole('heading', { name: 'Organize suas finanças com clareza.' }),
   ).toBeVisible()
-  await expect(page.getByRole('status')).toContainText('Conectado')
+  await expect(page.getByLabel('Email')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible()
   await expect(page).toHaveTitle('Finances Evolution')
 })

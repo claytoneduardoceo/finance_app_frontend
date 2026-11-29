@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { CircleCheck, CircleX, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { checkSupabaseConnection } from '@/lib/supabase/client'
 
 export function SupabaseConnectionStatus() {
   const connectionQuery = useQuery({
     queryKey: ['supabase', 'connection'],
     queryFn: async ({ signal }) => {
-      const { checkSupabaseConnection } = await import('@/lib/supabase/client')
       await checkSupabaseConnection(signal)
       return true
     },

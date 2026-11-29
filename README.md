@@ -1,6 +1,6 @@
 # Finances Evolution
 
-Base de aplicação financeira construída com React, TypeScript e Vite. A tela inicial inclui um indicador de conexão com Supabase, sem regras ou operações de domínio.
+Base de aplicação financeira construída com React, TypeScript e Vite. A aplicação inclui autenticação por email/senha com Supabase Auth e um dashboard protegido, sem regras ou operações de domínio.
 
 ## Requisitos
 
@@ -16,7 +16,9 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` no `.env.local`. Para Supabase local, obtenha `API_URL` e `ANON_KEY` com `npm run status -- --output env` no repositório backend. Use apenas a chave anônima no frontend; nunca use `SECRET_KEY` ou `SERVICE_ROLE_KEY`. O cliente é criado sob demanda e o indicador da tela inicial verifica a API REST ao abrir e a cada 30 segundos.
+Preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` no `.env.local`. Para Supabase local, obtenha `API_URL` e `ANON_KEY` com `npm run status -- --output env` no repositório backend. Use apenas a chave anônima no frontend; nunca use `SECRET_KEY` ou `SERVICE_ROLE_KEY`. O cliente é criado sob demanda, e o dashboard verifica a API REST ao abrir e a cada 30 segundos.
+
+As tipagens do schema estão em `src/lib/supabase/database.types.ts`; regenere-as após mudanças de banco com `npm run gen:types` no repositório `supabase/`.
 
 ## Scripts
 

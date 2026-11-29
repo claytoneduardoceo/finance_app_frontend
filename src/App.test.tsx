@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppProviders } from '@/app/providers'
+import { useAuth } from '@/features/auth/use-auth'
 import { checkSupabaseConnection } from '@/lib/supabase/client'
 import App from './App'
 
@@ -8,7 +9,12 @@ vi.mock('@/lib/supabase/client', () => ({
   checkSupabaseConnection: vi.fn(),
 }))
 
+vi.mock('@/features/auth/use-auth', () => ({
+  useAuth: vi.fn(),
+}))
+
 const mockCheckSupabaseConnection = vi.mocked(checkSupabaseConnection)
+const mockUseAuth = vi.mocked(useAuth)
 
 describe('application shell', () => {
   afterEach(() => {
@@ -18,9 +24,19 @@ describe('application shell', () => {
   beforeEach(() => {
     mockCheckSupabaseConnection.mockReset()
     mockCheckSupabaseConnection.mockResolvedValue()
+    mockUseAuth.mockReturnValue({
+      user: {
+        id: 'user-1',
+        email: 'alex@example.com',
+        displayName: 'Alex Example',
+      },
+      isLoading: false,
+      authError: null,
+      signOut: vi.fn(async () => {}),
+    })
   })
 
-  it('renders the welcome view without domain data', () => {
+  it('renders the authenticated dashboard without domain data', () => {
     render(
       <AppProviders>
         <App />
