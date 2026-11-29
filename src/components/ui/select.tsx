@@ -16,6 +16,8 @@ type SelectProps = {
   className?: string
   'aria-label'?: string
   'aria-labelledby'?: string
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
   onValueChange: (value: string) => void
 }
 

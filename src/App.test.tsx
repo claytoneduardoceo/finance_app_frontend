@@ -1,8 +1,25 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppProviders } from '@/app/providers'
 import { useAuth } from '@/features/auth/use-auth'
 import { checkSupabaseConnection } from '@/lib/supabase/client'
+import {
+  createCategory,
+  getBaseCategories,
+  getUserCategories,
+  reorderCategories,
+  restoreBaseCategory,
+  updateCategory,
+  type BaseCategory,
+  type Category,
+} from '@/features/categories/category-service'
 import {
   getUserPreferences,
   saveUserPreferences,
@@ -18,6 +35,15 @@ vi.mock('@/features/settings/settings-service', () => ({
   saveUserPreferences: vi.fn(),
 }))
 
+vi.mock('@/features/categories/category-service', () => ({
+  createCategory: vi.fn(),
+  getBaseCategories: vi.fn(),
+  getUserCategories: vi.fn(),
+  reorderCategories: vi.fn(),
+  restoreBaseCategory: vi.fn(),
+  updateCategory: vi.fn(),
+}))
+
 vi.mock('@/features/auth/use-auth', () => ({
   useAuth: vi.fn(),
 }))
@@ -26,6 +52,47 @@ const mockCheckSupabaseConnection = vi.mocked(checkSupabaseConnection)
 const mockGetUserPreferences = vi.mocked(getUserPreferences)
 const mockSaveUserPreferences = vi.mocked(saveUserPreferences)
 const mockUseAuth = vi.mocked(useAuth)
+const mockCreateCategory = vi.mocked(createCategory)
+const mockGetBaseCategories = vi.mocked(getBaseCategories)
+const mockGetUserCategories = vi.mocked(getUserCategories)
+const mockReorderCategories = vi.mocked(reorderCategories)
+const mockRestoreBaseCategory = vi.mocked(restoreBaseCategory)
+const mockUpdateCategory = vi.mocked(updateCategory)
+
+const categoryFixture: Category = {
+  id: 'category-food',
+  user_id: 'user-1',
+  base_category_id: 'base-food',
+  category_type: 'expense',
+  name: 'Alimentação',
+  icon: 'Utensils',
+  color: '#D97706',
+  sort_order: 20,
+  is_active: true,
+  created_at: '2026-01-01T00:00:00.000Z',
+  updated_at: '2026-01-01T00:00:00.000Z',
+}
+
+const secondCategoryFixture: Category = {
+  ...categoryFixture,
+  id: 'category-transport',
+  base_category_id: 'base-transport',
+  name: 'Transporte',
+  icon: 'Car',
+  sort_order: 30,
+}
+
+const baseCategoryFixture: BaseCategory = {
+  id: 'base-food',
+  category_type: 'expense',
+  name: 'Alimentação',
+  icon: 'Utensils',
+  color: '#D97706',
+  sort_order: 20,
+  is_active: true,
+  created_at: '2026-01-01T00:00:00.000Z',
+  updated_at: '2026-01-01T00:00:00.000Z',
+}
 
 describe('application shell', () => {
   afterEach(() => {
@@ -46,6 +113,12 @@ describe('application shell', () => {
     })
     mockSaveUserPreferences.mockReset()
     mockSaveUserPreferences.mockImplementation(async (preferences) => preferences)
+    mockGetUserCategories.mockReset().mockResolvedValue([categoryFixture])
+    mockGetBaseCategories.mockReset().mockResolvedValue([baseCategoryFixture])
+    mockCreateCategory.mockReset().mockResolvedValue(categoryFixture)
+    mockUpdateCategory.mockReset().mockResolvedValue(categoryFixture)
+    mockReorderCategories.mockReset().mockResolvedValue([])
+    mockRestoreBaseCategory.mockReset().mockResolvedValue(categoryFixture)
     mockUseAuth.mockReturnValue({
       user: {
         id: 'user-1',
@@ -65,14 +138,18 @@ describe('application shell', () => {
       </AppProviders>,
     )
 
-    const closedSettingsDialog = screen.getByRole('dialog', { hidden: true })
-    expect(closedSettingsDialog).not.toHaveAttribute('open')
-    expect(closedSettingsDialog).toHaveClass('[&:not([open])]:hidden')
+    const closedDialogs = screen.getAllByRole('dialog', { hidden: true })
+    expect(closedDialogs).toHaveLength(2)
+    closedDialogs.forEach((dialog) => {
+      expect(dialog).not.toHaveAttribute('open')
+      expect(dialog).toHaveClass('[&:not([open])]:hidden')
+    })
 
     const profileButton = await screen.findByRole('button', {
       name: 'Abrir menu do perfil',
     })
     expect(profileButton).toBeVisible()
+    expect(profileButton.closest('header')).toHaveClass('lg:justify-end')
     expect(profileButton).not.toHaveTextContent('Perfil')
     expect(screen.getByRole('link', { name: 'Visão geral' })).toBeVisible()
     expect(screen.queryByText('Workspace')).not.toBeInTheDocument()
@@ -81,6 +158,37 @@ describe('application shell', () => {
     expect(screen.queryByText('Conexão com Supabase')).not.toBeInTheDocument()
     expect(screen.queryByText('Sua vida financeira, em evolução.')).not.toBeInTheDocument()
     expect(mockCheckSupabaseConnection).not.toHaveBeenCalled()
+  })
+
+  it('separates main navigation from financial settings at the sidebar bottom', async () => {
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    )
+
+    const navigation = screen.getByRole('navigation', {
+      name: 'Navegação principal',
+    })
+    const settingsButton = within(navigation).getByRole('button', {
+      name: 'Finanças',
+    })
+    const separators = within(navigation).getAllByRole('separator')
+    const overviewLink = within(navigation).getByRole('link', {
+      name: 'Visão geral',
+    })
+
+    expect(separators).toHaveLength(2)
+    expect(separators[0]).toBe(navigation.firstElementChild)
+    expect(separators[0].nextElementSibling).toContainElement(overviewLink)
+    expect(separators[1].nextElementSibling).toBe(settingsButton)
+    expect(navigation.lastElementChild).toContainElement(settingsButton)
+    separators.forEach((separator) =>
+      expect(separator).toHaveClass('h-px', 'bg-border'),
+    )
+    const settingsIcon = settingsButton.querySelector('svg')
+    expect(settingsIcon).toBeInTheDocument()
+    expect(settingsIcon).toHaveClass('text-primary')
   })
 
   it('opens profile settings and saves theme changes immediately', async () => {
@@ -170,5 +278,297 @@ describe('application shell', () => {
 
     expect(await screen.findByText('Conectado')).toBeInTheDocument()
     expect(mockCheckSupabaseConnection).toHaveBeenCalledTimes(2)
+  })
+
+  it('opens financial settings and lists the user categories', async () => {
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    )
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Finanças' })[0],
+    )
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Finanças' }),
+    ).toBeVisible()
+    expect(await screen.findByText('Alimentação')).toBeVisible()
+    const foodCategory = screen.getByRole('button', { name: /Alimentação/ })
+    expect(foodCategory).toHaveTextContent('Ativo')
+    expect(foodCategory.style.backgroundImage).toContain('linear-gradient')
+    expect(foodCategory.firstElementChild).not.toHaveClass('bg-muted')
+    expect(screen.getByRole('tablist').parentElement).toHaveClass('h-16')
+    expect(screen.getByRole('tab', { name: 'Despesas' })).toHaveClass(
+      'h-full',
+    )
+    expect(
+      screen.queryByRole('heading', { name: 'Categorias' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Despesas' })).toBeVisible()
+    expect(screen.getByRole('tabpanel')).toHaveClass(
+      'min-h-0',
+      'flex-1',
+      'overflow-hidden',
+    )
+    expect(
+      screen.getByRole('region', { name: 'Lista de categorias' }),
+    ).toHaveClass('overflow-y-auto')
+    expect(
+      screen.getByRole('navigation', {
+        name: 'Seções de finanças',
+      }),
+    ).toBeVisible()
+    expect(mockGetUserCategories).toHaveBeenCalledWith('user-1')
+    expect(mockGetBaseCategories).toHaveBeenCalledOnce()
+
+    const newCategoryButton = screen.getByRole('button', {
+      name: 'Nova categoria',
+    })
+    expect(
+      screen.getByRole('group', { name: 'Ações de categorias' }),
+    ).toBeVisible()
+    expect(newCategoryButton).not.toHaveTextContent('Nova categoria')
+    const informationButton = screen.getByRole('button', {
+      name: 'Informações',
+    })
+    fireEvent.mouseEnter(informationButton)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Categorias arquivadas ficam no final.',
+    )
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+  })
+
+  it('shows inactive categories with an inactive status badge', async () => {
+    mockGetUserCategories.mockResolvedValueOnce([
+      { ...categoryFixture, is_active: false },
+    ])
+
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    )
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Finanças' })[0],
+    )
+
+    const inactiveCategory = await screen.findByRole('button', {
+      name: /Alimentação/,
+    })
+    expect(inactiveCategory).toHaveTextContent('Inativo')
+  })
+
+  it('creates a category using the validated form', async () => {
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    )
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Finanças' })[0],
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Nova categoria' }))
+    expect(screen.queryByLabelText('Ordem de exibição')).not.toBeInTheDocument()
+    const createButton = screen.getByRole('button', { name: 'Criar categoria' })
+    expect(createButton).toBeDisabled()
+    fireEvent.change(await screen.findByLabelText('Nome'), {
+      target: { value: 'Internet' },
+    })
+    await waitFor(() => expect(createButton).toBeEnabled())
+    fireEvent.click(createButton)
+
+    await waitFor(() => {
+      expect(mockCreateCategory).toHaveBeenCalledWith({
+        name: 'Internet',
+        category_type: 'expense',
+        icon: 'Ellipsis',
+        color: '#64748B',
+        sort_order: 30,
+        is_active: true,
+      })
+    })
+  })
+
+  it('selects a category icon from the icon grid', async () => {
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    )
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Finanças' })[0],
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Nova categoria' }))
+
+    const iconPicker = await screen.findByRole('radiogroup', { name: 'Ícone' })
+    expect(within(iconPicker).getByRole('radio', { name: 'Casa' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    )
+    const marketIcon = within(iconPicker).getByRole('radio', {
+      name: 'Mercado',
+    })
+    fireEvent.click(marketIcon)
+    expect(marketIcon).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('starts a new category with the selected type tab', async () => {
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    )
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Finanças' })[0],
+    )
+    const incomeTab = await screen.findByRole('tab', { name: /Receitas/ })
+    fireEvent.click(incomeTab)
+    expect(incomeTab).toHaveAttribute('aria-selected', 'true')
+    expect(incomeTab).not.toHaveTextContent(/\d/)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nova categoria' }))
+    expect(
+      await screen.findByRole('combobox', { name: 'Tipo' }),
+    ).toHaveTextContent('Receita')
+  })
+
+  it('reorders categories with the keyboard and persists their positions', async () => {
+    mockGetUserCategories.mockResolvedValueOnce([
+      categoryFixture,
+      secondCategoryFixture,
+    ])
+
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    )
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Finanças' })[0],
+    )
+    fireEvent.keyDown(
+      await screen.findByRole('button', { name: /Alimentação/ }),
+      { key: 'ArrowDown', altKey: true },
+    )
+
+    await waitFor(() => {
+      expect(mockReorderCategories).toHaveBeenCalledWith('user-1', [
+        { id: 'category-transport', sort_order: 10 },
+      ])
+    })
+  })
+
+  it('reorders categories by dragging within the selected tab', async () => {
+    mockGetUserCategories.mockResolvedValueOnce([
+      categoryFixture,
+      secondCategoryFixture,
+    ])
+
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    )
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Finanças' })[0],
+    )
+    const firstCategory = await screen.findByRole('button', {
+      name: /Alimentação/,
+    })
+    const secondCategory = screen.getByRole('button', { name: /Transporte/ })
+    const dataTransfer = {
+      effectAllowed: 'none',
+      dropEffect: 'none',
+      setData: vi.fn(),
+    }
+
+    fireEvent.dragStart(firstCategory, { dataTransfer })
+    fireEvent.dragOver(secondCategory, { dataTransfer })
+    fireEvent.drop(secondCategory, { dataTransfer })
+
+    await waitFor(() => {
+      expect(mockReorderCategories).toHaveBeenCalledWith('user-1', [
+        { id: 'category-transport', sort_order: 10 },
+      ])
+    })
+  })
+
+  it('can restore a removed default category to the account', async () => {
+    mockGetUserCategories.mockResolvedValueOnce([])
+
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    )
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Finanças' })[0],
+    )
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Adicionar novamente' }),
+    )
+
+    await waitFor(() => {
+      expect(mockRestoreBaseCategory).toHaveBeenCalledWith(baseCategoryFixture)
+    })
+  })
+
+  it('edits and archives a category from its edit form', async () => {
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    )
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Finanças' })[0],
+    )
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Alimentação/ }),
+    )
+    expect(screen.queryByLabelText('Ordem de exibição')).not.toBeInTheDocument()
+    const nameInput = await screen.findByLabelText('Nome')
+    const saveButton = screen.getByRole('button', {
+      name: 'Salvar alterações',
+    })
+    await waitFor(() => expect(saveButton).toBeEnabled())
+    fireEvent.change(nameInput, { target: { value: '' } })
+    await waitFor(() => expect(saveButton).toBeDisabled())
+    fireEvent.change(nameInput, {
+      target: { value: 'Mercado' },
+    })
+    await waitFor(() => expect(saveButton).toBeEnabled())
+    fireEvent.click(
+      screen.getByRole('switch', { name: 'Categoria ativa' }),
+    )
+    fireEvent.click(saveButton)
+
+    await waitFor(() => {
+      expect(mockUpdateCategory).toHaveBeenCalledWith(
+        'user-1',
+        'category-food',
+        {
+          name: 'Mercado',
+          category_type: 'expense',
+          icon: 'Utensils',
+          color: '#D97706',
+          sort_order: 20,
+          is_active: false,
+        },
+      )
+    })
+    expect(
+      screen.queryByRole('button', { name: /Excluir/ }),
+    ).not.toBeInTheDocument()
   })
 })

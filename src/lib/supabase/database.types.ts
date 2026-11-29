@@ -5,7 +5,41 @@ export type Database = {
   
   "public": {
           Tables: {
-            "profiles": {
+            "categories": {
+                  Row: {
+                    "base_category_id": string | null,"category_type": Database["public"]['Enums']["category_type"],"color": string,"created_at": string,"icon": string,"id": string,"is_active": boolean,"name": string,"sort_order": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "base_category_id"?: string | null,"category_type": Database["public"]['Enums']["category_type"],"color": string,"created_at"?: string,"icon": string,"id"?: string,"is_active"?: boolean,"name": string,"sort_order"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "base_category_id"?: string | null,"category_type"?: Database["public"]['Enums']["category_type"],"color"?: string,"created_at"?: string,"icon"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"sort_order"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "categories_base_category_id_fkey"
+      columns: ["base_category_id"]
+isOneToOne: false
+      referencedRelation: "categories_base"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"categories_base": {
+                  Row: {
+                    "category_type": Database["public"]['Enums']["category_type"],"color": string,"created_at": string,"icon": string,"id": string,"is_active": boolean,"name": string,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_type": Database["public"]['Enums']["category_type"],"color": string,"created_at"?: string,"icon": string,"id"?: string,"is_active"?: boolean,"name": string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "category_type"?: Database["public"]['Enums']["category_type"],"color"?: string,"created_at"?: string,"icon"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+
+                  ]
+                },"profiles": {
                   Row: {
                     "created_at": string,"display_name": string | null,"id": string,"preferences": NonNullable<Json>,"updated_at": string
                   }
@@ -30,7 +64,7 @@ export type Database = {
                            }
           }
           Enums: {
-            [_ in never]: never
+            "category_type": "expense"|"income"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -146,7 +180,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            
+            "category_type": ["expense", "income"]
           }
         }
 } as const

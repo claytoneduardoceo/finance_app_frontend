@@ -10,7 +10,11 @@ type FormFieldProps = {
 export function FormField({ id, label, error, children }: FormFieldProps) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium">
+      <label
+        id={`${id}-label`}
+        htmlFor={id}
+        className="block text-sm font-medium"
+      >
         {label}
       </label>
       {children}
