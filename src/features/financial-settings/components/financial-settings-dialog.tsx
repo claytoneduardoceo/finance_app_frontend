@@ -1,7 +1,11 @@
-import { Tags } from 'lucide-react'
+import { useState } from 'react'
+import { Tags, WalletCards } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
+import { AccountsManager } from '@/features/accounts/components/accounts-manager'
 import { CategoryManager } from '@/features/categories/components/category-manager'
+
+type FinancialSection = 'accounts' | 'categories'
 
 type FinancialSettingsDialogProps = {
   open: boolean
@@ -14,11 +18,22 @@ export function FinancialSettingsDialog({
   userId,
   onOpenChange,
 }: FinancialSettingsDialogProps) {
+  const [activeSection, setActiveSection] =
+    useState<FinancialSection>('accounts')
+
+  function handleOpenChange(nextOpen: boolean) {
+    if (!nextOpen) {
+      setActiveSection('accounts')
+    }
+
+    onOpenChange(nextOpen)
+  }
+
   return (
     <Dialog
       open={open}
       title="Finanças"
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
       className="flex h-[min(42rem,calc(100dvh-2rem))] max-w-4xl flex-col overflow-hidden"
       contentClassName="flex h-full min-h-0 flex-col"
     >
@@ -30,8 +45,27 @@ export function FinancialSettingsDialog({
           <Button
             type="button"
             variant="ghost"
-            aria-current="page"
-            className="min-h-10 justify-start whitespace-nowrap bg-card text-primary shadow-sm hover:bg-card sm:w-full"
+            aria-current={activeSection === 'accounts' ? 'page' : undefined}
+            className={`min-h-10 justify-start whitespace-nowrap sm:w-full ${
+              activeSection === 'accounts'
+                ? 'bg-card text-primary shadow-sm hover:bg-card'
+                : 'text-muted-foreground'
+            }`}
+            onClick={() => setActiveSection('accounts')}
+          >
+            <WalletCards size={17} aria-hidden="true" />
+            Contas
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            aria-current={activeSection === 'categories' ? 'page' : undefined}
+            className={`min-h-10 justify-start whitespace-nowrap sm:w-full ${
+              activeSection === 'categories'
+                ? 'bg-card text-primary shadow-sm hover:bg-card'
+                : 'text-muted-foreground'
+            }`}
+            onClick={() => setActiveSection('categories')}
           >
             <Tags size={17} aria-hidden="true" />
             Categorias
@@ -39,11 +73,16 @@ export function FinancialSettingsDialog({
         </nav>
 
         <section
-          id="financial-category-settings"
-          aria-label="Categorias"
+          id="financial-settings-panel"
+          aria-label={activeSection === 'accounts' ? 'Contas' : 'Categorias'}
           className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
         >
-          {open ? <CategoryManager userId={userId} /> : null}
+          {open &&
+            (activeSection === 'accounts' ? (
+              <AccountsManager userId={userId} />
+            ) : (
+              <CategoryManager userId={userId} />
+            ))}
         </section>
       </div>
     </Dialog>

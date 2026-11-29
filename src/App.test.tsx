@@ -39,6 +39,10 @@ vi.mock('@/features/categories/category-service', () => ({
   updateCategory: vi.fn(),
 }))
 
+vi.mock('@/features/accounts/components/accounts-manager', () => ({
+  AccountsManager: () => null,
+}))
+
 vi.mock('@/features/auth/use-auth', () => ({
   useAuth: vi.fn(),
 }))
@@ -88,6 +92,24 @@ const baseCategoryFixture: BaseCategory = {
   updated_at: '2026-01-01T00:00:00.000Z',
 }
 
+async function openCategoriesSettings() {
+  fireEvent.click(screen.getAllByRole('button', { name: 'Finanças' })[0])
+  await screen.findByRole('dialog', { name: 'Finanças' })
+
+  const sections = screen.getByRole('navigation', {
+    name: 'Seções de finanças',
+  })
+  const categoriesButton = within(sections).getByRole('button', {
+    name: 'Categorias',
+  })
+
+  if (categoriesButton.getAttribute('aria-current') !== 'page') {
+    fireEvent.click(categoriesButton)
+  }
+
+  await screen.findByRole('tablist', { name: 'Tipo de categoria' })
+}
+
 describe('application shell', () => {
   afterEach(() => {
     cleanup()
@@ -130,12 +152,7 @@ describe('application shell', () => {
       </AppProviders>,
     )
 
-    const closedDialogs = screen.getAllByRole('dialog', { hidden: true })
-    expect(closedDialogs).toHaveLength(2)
-    closedDialogs.forEach((dialog) => {
-      expect(dialog).not.toHaveAttribute('open')
-      expect(dialog).toHaveClass('[&:not([open])]:hidden')
-    })
+    expect(screen.queryAllByRole('dialog', { hidden: true })).toHaveLength(0)
 
     const profileButton = await screen.findByRole('button', {
       name: 'Abrir menu do perfil',
@@ -201,17 +218,16 @@ describe('application shell', () => {
     expect(settingsDialog).toHaveClass(
       'h-[min(42rem,calc(100dvh-2rem))]',
     )
-    const colorModeDropdown = await screen.findByRole('combobox', {
+    const colorModeDropdown = within(settingsDialog).getByRole('textbox', {
       name: 'Modo de cor',
     })
-    expect(colorModeDropdown).toHaveTextContent('Usar Sistema')
-    fireEvent.keyDown(colorModeDropdown, { key: 'ArrowDown' })
-    expect(colorModeDropdown).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('listbox')).toBeVisible()
-    fireEvent.keyDown(screen.getByRole('option', { name: 'Usar Sistema' }), {
-      key: 'Escape',
+    expect(colorModeDropdown).toHaveAttribute('aria-label', 'Modo de cor')
+    expect(colorModeDropdown).toHaveValue('Usar Sistema')
+    fireEvent.click(colorModeDropdown)
+    const colorModeListbox = screen.getByRole('listbox', {
+      hidden: true,
     })
-    expect(colorModeDropdown).toHaveAttribute('aria-expanded', 'false')
+    expect(colorModeListbox).toBeInTheDocument()
     expect(
       screen.getByRole('navigation', { name: 'Seções de configurações' }),
     ).toBeVisible()
@@ -240,8 +256,12 @@ describe('application shell', () => {
     expect(screen.queryByText('Preferências salvas.')).not.toBeInTheDocument()
     expect(document.documentElement.dataset.theme).toBe('midnight')
 
-    fireEvent.click(colorModeDropdown)
-    fireEvent.click(screen.getByRole('option', { name: 'Escuro' }))
+    fireEvent.click(
+      within(colorModeListbox).getByRole('option', {
+        name: 'Escuro',
+        hidden: true,
+      }),
+    )
 
     await waitFor(() => {
       expect(mockSaveUserPreferences).toHaveBeenLastCalledWith({
@@ -263,18 +283,34 @@ describe('application shell', () => {
       screen.getAllByRole('button', { name: 'Finanças' })[0],
     )
 
+    await waitFor(() => {
+      expect(
+        screen.getByRole('dialog', { name: 'Finanças' }),
+      ).toBeVisible()
+    })
+    const financialSections = screen.getByRole('navigation', {
+      name: 'Seções de finanças',
+    })
+    expect(financialSections).toHaveClass('bg-muted/40', 'sm:flex-col')
     expect(
-      await screen.findByRole('dialog', { name: 'Finanças' }),
-    ).toBeVisible()
+      within(financialSections)
+        .getAllByRole('button')
+        .map((button) => button.textContent?.trim()),
+    ).toEqual(['Contas', 'Categorias'])
     expect(
-      screen.getByRole('navigation', { name: 'Seções de finanças' }),
-    ).toHaveClass('bg-muted/40', 'sm:flex-col')
+      within(financialSections).getByRole('button', { name: 'Contas' }),
+    ).toHaveAttribute('aria-current', 'page')
+    fireEvent.click(
+      within(financialSections).getByRole('button', { name: 'Categorias' }),
+    )
     expect(await screen.findByText('Alimentação')).toBeVisible()
     const foodCategory = screen.getByRole('button', { name: /Alimentação/ })
     expect(foodCategory).toHaveTextContent('Ativo')
     expect(foodCategory.style.backgroundImage).toContain('linear-gradient')
     expect(foodCategory.firstElementChild).not.toHaveClass('bg-muted')
-    expect(screen.getByRole('tablist').parentElement).toHaveClass('h-16')
+    expect(screen.getByRole('tablist').parentElement?.parentElement).toHaveClass(
+      'h-16',
+    )
     expect(screen.getByRole('tab', { name: 'Despesas' })).toHaveClass(
       'h-full',
     )
@@ -304,6 +340,18 @@ describe('application shell', () => {
     expect(
       screen.getByRole('group', { name: 'Ações de categorias' }),
     ).toBeVisible()
+    expect(
+      within(screen.getByRole('group', { name: 'Ações de categorias' })).queryByRole(
+        'button',
+        { name: 'Nova categoria' },
+      ),
+    ).not.toBeInTheDocument()
+    expect(
+      within(screen.getByRole('region', { name: 'Lista de categorias' })).getByRole(
+        'button',
+        { name: 'Nova categoria' },
+      ),
+    ).toBeVisible()
     expect(newCategoryButton).not.toHaveTextContent('Nova categoria')
     const informationButton = screen.getByRole('button', {
       name: 'Informações',
@@ -312,8 +360,43 @@ describe('application shell', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
       'Categorias arquivadas ficam no final.',
     )
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    fireEvent.keyDown(informationButton, { key: 'Escape' })
+    await waitFor(() => {
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    })
+  })
+
+  it('reopens financial settings on the first menu option', async () => {
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    )
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Finanças' })[0],
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Finanças' })
+    const sections = within(dialog).getByRole('navigation', {
+      name: 'Seções de finanças',
+    })
+    fireEvent.click(within(sections).getByRole('button', { name: 'Categorias' }))
+    expect(
+      within(sections).getByRole('button', { name: 'Categorias' }),
+    ).toHaveAttribute('aria-current', 'page')
+
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Fechar janela' }),
+    )
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Finanças' })[0],
+    )
+
+    await waitFor(() => {
+      expect(
+        within(sections).getByRole('button', { name: 'Contas' }),
+      ).toHaveAttribute('aria-current', 'page')
+    })
   })
 
   it('shows inactive categories with an inactive status badge', async () => {
@@ -327,9 +410,7 @@ describe('application shell', () => {
       </AppProviders>,
     )
 
-    fireEvent.click(
-      screen.getAllByRole('button', { name: 'Finanças' })[0],
-    )
+    await openCategoriesSettings()
 
     const inactiveCategory = await screen.findByRole('button', {
       name: /Alimentação/,
@@ -344,9 +425,7 @@ describe('application shell', () => {
       </AppProviders>,
     )
 
-    fireEvent.click(
-      screen.getAllByRole('button', { name: 'Finanças' })[0],
-    )
+    await openCategoriesSettings()
     fireEvent.click(await screen.findByRole('button', { name: 'Nova categoria' }))
     expect(screen.queryByLabelText('Ordem de exibição')).not.toBeInTheDocument()
     const createButton = screen.getByRole('button', { name: 'Criar categoria' })
@@ -376,9 +455,7 @@ describe('application shell', () => {
       </AppProviders>,
     )
 
-    fireEvent.click(
-      screen.getAllByRole('button', { name: 'Finanças' })[0],
-    )
+    await openCategoriesSettings()
     fireEvent.click(await screen.findByRole('button', { name: 'Nova categoria' }))
 
     const iconPicker = await screen.findByRole('radiogroup', { name: 'Ícone' })
@@ -400,18 +477,28 @@ describe('application shell', () => {
       </AppProviders>,
     )
 
-    fireEvent.click(
-      screen.getAllByRole('button', { name: 'Finanças' })[0],
-    )
+    await openCategoriesSettings()
     const incomeTab = await screen.findByRole('tab', { name: /Receitas/ })
     fireEvent.click(incomeTab)
     expect(incomeTab).toHaveAttribute('aria-selected', 'true')
     expect(incomeTab).not.toHaveTextContent(/\d/)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nova categoria' }))
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Clique para adicionar a primeira categoria',
+      }),
+    )
     expect(
-      await screen.findByRole('combobox', { name: 'Tipo' }),
-    ).toHaveTextContent('Receita')
+      await screen.findByRole('dialog', { name: 'Nova categoria' }),
+    ).toBeVisible()
+    const categoryDialog = screen.getByRole('dialog', {
+      name: 'Nova categoria',
+    })
+    const typeSelect = within(categoryDialog).getByRole('textbox', {
+      name: 'Tipo',
+    })
+    expect(typeSelect).toHaveAttribute('aria-label', 'Tipo')
+    expect(typeSelect).toHaveValue('Receita')
   })
 
   it('reorders categories with the keyboard and persists their positions', async () => {
@@ -426,9 +513,7 @@ describe('application shell', () => {
       </AppProviders>,
     )
 
-    fireEvent.click(
-      screen.getAllByRole('button', { name: 'Finanças' })[0],
-    )
+    await openCategoriesSettings()
     fireEvent.keyDown(
       await screen.findByRole('button', { name: /Alimentação/ }),
       { key: 'ArrowDown', altKey: true },
@@ -453,9 +538,7 @@ describe('application shell', () => {
       </AppProviders>,
     )
 
-    fireEvent.click(
-      screen.getAllByRole('button', { name: 'Finanças' })[0],
-    )
+    await openCategoriesSettings()
     const firstCategory = await screen.findByRole('button', {
       name: /Alimentação/,
     })
@@ -486,9 +569,17 @@ describe('application shell', () => {
       </AppProviders>,
     )
 
-    fireEvent.click(
-      screen.getAllByRole('button', { name: 'Finanças' })[0],
-    )
+    await openCategoriesSettings()
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', {
+          name: 'Clique para adicionar a primeira categoria',
+        }),
+      ).toBeVisible()
+    })
+    expect(
+      screen.queryByRole('button', { name: 'Nova categoria' }),
+    ).not.toBeInTheDocument()
     fireEvent.click(
       await screen.findByRole('button', { name: 'Adicionar novamente' }),
     )
@@ -505,9 +596,7 @@ describe('application shell', () => {
       </AppProviders>,
     )
 
-    fireEvent.click(
-      screen.getAllByRole('button', { name: 'Finanças' })[0],
-    )
+    await openCategoriesSettings()
     fireEvent.click(
       await screen.findByRole('button', { name: /Alimentação/ }),
     )

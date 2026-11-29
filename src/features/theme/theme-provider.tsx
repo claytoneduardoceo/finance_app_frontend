@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState, type PropsWithChildren } from 'react'
 import {
+  MantineProvider,
+  createTheme,
+  type CSSVariablesResolver,
+} from '@mantine/core'
+import {
   ThemeContext,
   type ColorMode,
   type ThemeName,
@@ -8,8 +13,91 @@ import {
 const themeStorageKey = 'finances-evolution-theme'
 const colorModeStorageKey = 'finances-evolution-color-mode'
 
+type PaletteShade = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+
+const themePalettes: Record<
+  ThemeName,
+  {
+    brand: [string, string, string, string, string, string, string, string, string, string]
+    danger: [string, string, string, string, string, string, string, string, string, string]
+    primaryShade: { light: PaletteShade; dark: PaletteShade }
+  }
+> = {
+  arctic: {
+    brand: [
+      '#e6f4f6',
+      '#d2edf0',
+      '#b0e1e7',
+      '#83d2dd',
+      '#63d3df',
+      '#28a8bb',
+      '#087e96',
+      '#06677c',
+      '#045165',
+      '#033d4f',
+    ],
+    danger: [
+      '#fff0f3',
+      '#ffdee5',
+      '#ffc0cd',
+      '#ff9fb2',
+      '#ff8095',
+      '#d94a6b',
+      '#b42348',
+      '#941d3c',
+      '#721730',
+      '#541124',
+    ],
+    primaryShade: { light: 6, dark: 4 },
+  },
+  midnight: {
+    brand: [
+      '#f0efff',
+      '#e1dfff',
+      '#c8c4ff',
+      '#aaa4ff',
+      '#8179d6',
+      '#4d459b',
+      '#160f63',
+      '#110c52',
+      '#087e91',
+      '#00d5e8',
+    ],
+    danger: [
+      '#fff0f3',
+      '#ffdee5',
+      '#ffc0cd',
+      '#ff9fb2',
+      '#ff7098',
+      '#d94a75',
+      '#b4234a',
+      '#941d3e',
+      '#721730',
+      '#541124',
+    ],
+    primaryShade: { light: 6, dark: 9 },
+  },
+}
+
+const mantineCssVariablesResolver: CSSVariablesResolver = () => ({
+  variables: {
+    '--mantine-color-body': 'var(--app-background)',
+    '--mantine-color-text': 'var(--app-foreground)',
+    '--mantine-color-dimmed': 'var(--app-muted-foreground)',
+    '--mantine-color-default': 'var(--app-card)',
+    '--mantine-color-default-hover': 'var(--app-muted)',
+    '--mantine-color-default-border': 'var(--app-border)',
+    '--mantine-color-placeholder': 'var(--app-muted-foreground)',
+    '--mantine-color-anchor': 'var(--app-primary)',
+  },
+  light: {},
+  dark: {},
+})
+
 function getStoredTheme(): ThemeName {
-  return window.localStorage.getItem(themeStorageKey) === 'midnight' ? 'midnight' : 'arctic'
+  return window.localStorage.getItem(themeStorageKey) === 'midnight'
+    ? 'midnight'
+    : 'arctic'
 }
 
 function getStoredColorMode(): ColorMode {
@@ -20,6 +108,27 @@ function getStoredColorMode(): ColorMode {
 export function ThemeProvider({ children }: PropsWithChildren) {
   const [theme, setTheme] = useState<ThemeName>(getStoredTheme)
   const [colorMode, setColorMode] = useState<ColorMode>(getStoredColorMode)
+  const [systemColorScheme, setSystemColorScheme] = useState<'light' | 'dark'>(
+    () =>
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light',
+  )
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') {
+      return
+    }
+
+    const colorScheme = window.matchMedia('(prefers-color-scheme: dark)')
+    const updateSystemColorScheme = () =>
+      setSystemColorScheme(colorScheme.matches ? 'dark' : 'light')
+
+    colorScheme.addEventListener('change', updateSystemColorScheme)
+    return () =>
+      colorScheme.removeEventListener('change', updateSystemColorScheme)
+  }, [])
 
   useEffect(() => {
     const root = document.documentElement
@@ -27,7 +136,8 @@ export function ThemeProvider({ children }: PropsWithChildren) {
       typeof window.matchMedia === 'function'
         ? window.matchMedia('(prefers-color-scheme: dark)')
         : null
-    const themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    const themeColorMeta =
+      document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
 
     function syncTheme() {
       root.dataset.theme = theme
@@ -38,7 +148,10 @@ export function ThemeProvider({ children }: PropsWithChildren) {
             ? 'dark'
             : 'light'
           : colorMode
-      const background = window.getComputedStyle(root).getPropertyValue('--app-background').trim()
+      const background = window
+        .getComputedStyle(root)
+        .getPropertyValue('--app-background')
+        .trim()
 
       if (background) {
         themeColorMeta?.setAttribute('content', background)
@@ -57,6 +170,38 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     () => ({ theme, setTheme, colorMode, setColorMode }),
     [colorMode, theme],
   )
+  const mantineTheme = useMemo(() => {
+    const palette = themePalettes[theme]
+    return createTheme({
+      primaryColor: 'brand',
+      primaryShade: palette.primaryShade,
+      colors: {
+        brand: palette.brand,
+        danger: palette.danger,
+      },
+      defaultRadius: 'sm',
+      fontFamily:
+        'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      headings: {
+        fontFamily:
+          'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      },
+      cursorType: 'pointer',
+      respectReducedMotion: true,
+    })
+  }, [theme])
+  const effectiveColorScheme =
+    colorMode === 'system' ? systemColorScheme : colorMode
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+  return (
+    <ThemeContext.Provider value={value}>
+      <MantineProvider
+        theme={mantineTheme}
+        cssVariablesResolver={mantineCssVariablesResolver}
+        forceColorScheme={effectiveColorScheme}
+      >
+        {children}
+      </MantineProvider>
+    </ThemeContext.Provider>
+  )
 }

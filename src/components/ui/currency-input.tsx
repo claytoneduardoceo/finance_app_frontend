@@ -1,0 +1,59 @@
+import { forwardRef } from 'react'
+import {
+  NumberInput,
+  type NumberInputProps,
+} from '@mantine/core'
+import { cn } from '@/lib/utils'
+import { parseCurrencyInput } from '@/components/ui/currency-input-utils'
+
+type CurrencyInputProps = Omit<
+  NumberInputProps,
+  | 'value'
+  | 'onChange'
+  | 'type'
+  | 'prefix'
+  | 'decimalScale'
+  | 'fixedDecimalScale'
+  | 'decimalSeparator'
+  | 'thousandSeparator'
+  | 'hideControls'
+  | 'valueIsNumericString'
+> & {
+  value: string
+  onValueChange: (value: string) => void
+}
+
+export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
+  ({ className, value, onValueChange, ...props }, ref) => (
+    <NumberInput
+      {...props}
+      ref={ref}
+      type="text"
+      inputMode="decimal"
+      value={value}
+      valueIsNumericString
+      prefix="R$ "
+      decimalScale={2}
+      fixedDecimalScale
+      decimalSeparator=","
+      thousandSeparator="."
+      hideControls
+      allowNegative
+      classNames={{
+        input: cn(
+          'h-10 rounded-md border-0 bg-muted/60 px-3 py-2 text-right text-sm tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+          className,
+        ),
+      }}
+      onChange={(nextValue) => {
+        onValueChange(
+          parseCurrencyInput(
+            typeof nextValue === 'number' ? String(nextValue) : nextValue,
+          ),
+        )
+      }}
+    />
+  ),
+)
+
+CurrencyInput.displayName = 'CurrencyInput'

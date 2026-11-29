@@ -5,7 +5,41 @@ export type Database = {
   
   "public": {
           Tables: {
-            "categories": {
+            "bank_accounts": {
+                  Row: {
+                    "account_type": string,"bank_name": string | null,"color": string | null,"created_at": string,"id": string,"image_key": string | null,"image_path": string | null,"image_source": string | null,"initial_balance": number,"initial_balance_date": string,"is_active": boolean,"name": string,"sort_order": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_type": string,"bank_name"?: string | null,"color"?: string | null,"created_at"?: string,"id"?: string,"image_key"?: string | null,"image_path"?: string | null,"image_source"?: string | null,"initial_balance": number,"initial_balance_date": string,"is_active"?: boolean,"name": string,"sort_order"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "account_type"?: string,"bank_name"?: string | null,"color"?: string | null,"created_at"?: string,"id"?: string,"image_key"?: string | null,"image_path"?: string | null,"image_source"?: string | null,"initial_balance"?: number,"initial_balance_date"?: string,"is_active"?: boolean,"name"?: string,"sort_order"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+
+                  ]
+                },"card_accounts": {
+                  Row: {
+                    "bank_account_id": string,"closing_day": number | null,"created_at": string,"credit_limit": number | null,"due_day": number | null,"id": string,"institution_name": string,"is_active": boolean,"name": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bank_account_id": string,"closing_day"?: number | null,"created_at"?: string,"credit_limit"?: number | null,"due_day"?: number | null,"id"?: string,"institution_name": string,"is_active"?: boolean,"name": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "bank_account_id"?: string,"closing_day"?: number | null,"created_at"?: string,"credit_limit"?: number | null,"due_day"?: number | null,"id"?: string,"institution_name"?: string,"is_active"?: boolean,"name"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "card_accounts_bank_account_same_user_fkey"
+      columns: ["user_id","bank_account_id"]
+isOneToOne: false
+      referencedRelation: "bank_accounts"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"categories": {
                   Row: {
                     "base_category_id": string | null,"category_type": Database["public"]['Enums']["category_type"],"color": string,"created_at": string,"icon": string,"id": string,"is_active": boolean,"name": string,"sort_order": number,"updated_at": string,"user_id": string
                   }
@@ -38,6 +72,26 @@ isOneToOne: false
                   }
                   Relationships: [
 
+                  ]
+                },"credit_cards": {
+                  Row: {
+                    "card_account_id": string,"created_at": string,"id": string,"is_active": boolean,"last_four_digits": string,"name": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "card_account_id": string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"last_four_digits": string,"name"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "card_account_id"?: string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"last_four_digits"?: string,"name"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "credit_cards_card_account_same_user_fkey"
+      columns: ["user_id","card_account_id"]
+isOneToOne: false
+      referencedRelation: "card_accounts"
+      referencedColumns: ["user_id","id"]
+    }
                   ]
                 },"profiles": {
                   Row: {

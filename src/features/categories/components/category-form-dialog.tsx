@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
+import { ColorInput } from '@/components/ui/color-input'
 import { Dialog } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -122,6 +123,7 @@ export function CategoryFormDialog({
             id="category-type"
             value={categoryType}
             options={categoryTypeOptions}
+            aria-label="Tipo"
             aria-invalid={Boolean(typeError)}
             aria-describedby={typeError ? 'category-type-error' : undefined}
             onValueChange={(value) => {
@@ -157,13 +159,21 @@ export function CategoryFormDialog({
         </FormField>
 
         <FormField id="category-color" label="Cor" error={colorError}>
-          <Input
-            id="category-color"
-            type="color"
-            className="h-10 cursor-pointer px-2 py-1"
-            aria-invalid={Boolean(colorError)}
-            aria-describedby={colorError ? 'category-color-error' : undefined}
-            {...form.register('color')}
+          <Controller
+            control={form.control}
+            name="color"
+            render={({ field }) => (
+              <ColorInput
+                id="category-color"
+                value={field.value}
+                onValueChange={field.onChange}
+                ref={field.ref}
+                aria-invalid={Boolean(colorError)}
+                aria-describedby={
+                  colorError ? 'category-color-error' : undefined
+                }
+              />
+            )}
           />
         </FormField>
 

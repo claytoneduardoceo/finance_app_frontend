@@ -1,18 +1,25 @@
-import { forwardRef, type ComponentProps } from 'react'
+import { forwardRef } from 'react'
+import {
+  TextInput,
+  type TextInputProps,
+} from '@mantine/core'
 import { cn } from '@/lib/utils'
 
-type InputProps = ComponentProps<'input'>
+type InputProps = Omit<TextInputProps, 'className' | 'classNames'> & {
+  className?: string
+}
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, ...props }, ref) => (
-    <input
-      ref={ref}
-      type={type}
-      className={cn(
-        'flex h-10 w-full rounded-md border-0 bg-muted/60 px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/80 focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50',
-        className,
-      )}
+  ({ className, ...props }, ref) => (
+    <TextInput
       {...props}
+      ref={ref}
+      classNames={{
+        input: cn(
+          'h-10 rounded-md border-0 bg-muted/60 px-3 py-2 text-sm text-foreground outline-none transition-none placeholder:text-muted-foreground/80 focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50',
+          className,
+        ),
+      }}
     />
   ),
 )

@@ -30,7 +30,7 @@ function ThemePreview({ theme }: { theme: ThemeName }) {
   return (
     <div
       aria-hidden="true"
-      className="theme-preview flex h-16 gap-1 overflow-hidden rounded-md p-1"
+      className="theme-preview flex h-16 w-full shrink-0 gap-1 overflow-hidden rounded-md p-1"
       data-palette={theme}
     >
       <div className="theme-preview__sidebar w-1/4 rounded-sm" />
@@ -68,6 +68,11 @@ function ThemeCard({
       variant="ghost"
       aria-pressed={selected}
       disabled={disabled}
+      classNames={{
+        inner: 'w-full justify-start',
+        label:
+          'flex w-full min-w-0 flex-col items-stretch justify-start gap-3 whitespace-normal text-left',
+      }}
       className={`h-auto w-full flex-col items-stretch gap-3 whitespace-normal rounded-lg p-3 text-left ${
         selected
           ? 'bg-primary/10 ring-2 ring-primary/60'
@@ -195,6 +200,7 @@ export function SettingsDialog({
                   id="color-mode"
                   value={colorMode}
                   disabled={preferences.isSaving}
+                  aria-label="Modo de cor"
                   aria-labelledby="color-mode-label"
                   options={[
                     { value: 'system', label: 'Usar Sistema' },

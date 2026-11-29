@@ -1,8 +1,15 @@
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
-import { Plus, RotateCcw } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyListAction } from '@/components/ui/empty-list-action'
+import {
+  InlineListAddAction,
+  ListAddToolbarButton,
+} from '@/components/ui/list-add-actions'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { Tabs } from '@/components/ui/tabs'
 import { Tooltip } from '@/components/ui/tooltip'
+import { useListAddPlacement } from '@/components/ui/use-list-add-placement'
 import { CategoryFormDialog } from '@/features/categories/components/category-form-dialog'
 import { CategoryIcon } from '@/features/categories/category-icon'
 import type { CategoryFormValues } from '@/features/categories/category-form-schema'
@@ -154,11 +161,6 @@ export function CategoryManager({ userId }: CategoryManagerProps) {
   const [dropTargetId, setDropTargetId] = useState<string | null>(null)
   const draggedCategoryIdRef = useRef<string | null>(null)
   const suppressClickRef = useRef(false)
-  const tabRefs = useRef<Record<CategoryType, HTMLButtonElement | null>>({
-    expense: null,
-    income: null,
-  })
-
   const categories = categoriesQuery.data?.categories ?? []
   const baseCategories = categoriesQuery.data?.baseCategories ?? []
   const selectedCategories = getCategoriesForType(
@@ -174,6 +176,13 @@ export function CategoryManager({ userId }: CategoryManagerProps) {
     (category) =>
       category.category_type === activeCategoryType &&
       !copiedBaseIds.has(category.id),
+  )
+  const listAddAction = useListAddPlacement<HTMLDivElement>(
+    selectedCategories.length,
+    Boolean(categoriesQuery.data) &&
+      !categoriesQuery.isPending &&
+      !categoriesQuery.isError,
+    activeCategoryType,
   )
 
   function openCreateForm() {
@@ -295,30 +304,6 @@ export function CategoryManager({ userId }: CategoryManagerProps) {
     }
   }
 
-  function handleTabKeyDown(
-    event: KeyboardEvent<HTMLButtonElement>,
-    currentIndex: number,
-  ) {
-    let nextIndex: number | null = null
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      nextIndex = (currentIndex + 1) % categoryTypes.length
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      nextIndex =
-        (currentIndex - 1 + categoryTypes.length) % categoryTypes.length
-    } else if (event.key === 'Home') {
-      nextIndex = 0
-    } else if (event.key === 'End') {
-      nextIndex = categoryTypes.length - 1
-    }
-
-    if (nextIndex !== null) {
-      event.preventDefault()
-      const nextType = categoryTypes[nextIndex]
-      setActiveCategoryType(nextType)
-      tabRefs.current[nextType]?.focus()
-    }
-  }
-
   function nextSortOrder(categoryType: CategoryType) {
     return (
       categories
@@ -359,62 +344,37 @@ export function CategoryManager({ userId }: CategoryManagerProps) {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex h-16 w-full shrink-0 items-end">
-          <div
-            role="tablist"
-            aria-label="Tipo de categoria"
-            aria-orientation="horizontal"
-            className="flex h-full min-w-0 flex-1 items-end gap-1 overflow-x-auto self-end"
-          >
-            {categoryTypes.map((categoryType, index) => {
-              const isSelected = activeCategoryType === categoryType
+          <Tabs
+            ariaLabel="Tipo de categoria"
+            idPrefix="category-tab"
+            panelId="category-tab-panel"
+            options={categoryTypes.map((categoryType) => ({
+              value: categoryType,
+              label: getCategoryTypeLabel(categoryType),
+            }))}
+            value={activeCategoryType}
+            onValueChange={setActiveCategoryType}
+          />
 
-              return (
-                <Button
-                  key={categoryType}
-                  ref={(element) => {
-                    tabRefs.current[categoryType] = element
-                  }}
-                  type="button"
-                  role="tab"
-                  id={`category-tab-${categoryType}`}
-                  aria-selected={isSelected}
-                  aria-controls="category-tab-panel"
-                  tabIndex={isSelected ? 0 : -1}
-                  variant="ghost"
-                  className={cn(
-                    'h-full min-w-[4rem] flex-none justify-center rounded-b-none rounded-t-md px-2 py-2 sm:min-w-[8rem] sm:px-4',
-                    isSelected
-                      ? 'bg-muted/40 text-foreground hover:bg-muted/40'
-                      : 'text-muted-foreground hover:bg-muted/25',
-                  )}
-                  onClick={() => setActiveCategoryType(categoryType)}
-                  onKeyDown={(event) => handleTabKeyDown(event, index)}
-                >
-                  {getCategoryTypeLabel(categoryType)}
-                </Button>
-              )
-            })}
-          </div>
-
-          <div
-            role="group"
-            aria-label="Ações de categorias"
-            className="ml-auto flex shrink-0 items-center gap-1 self-center"
-          >
-            <Tooltip
-              type="Information"
-              content="Arraste para reorganizar. No teclado, use Alt + seta para cima ou para baixo. Categorias arquivadas ficam no final."
-            />
-            <Button
-              type="button"
-              size="icon"
-              aria-label="Nova categoria"
-              onClick={openCreateForm}
-              disabled={categoriesQuery.isSaving}
+          {selectedCategories.length > 0 && (
+            <div
+              role="group"
+              aria-label="Ações de categorias"
+              className="ml-auto flex shrink-0 items-center gap-1 self-center"
             >
-              <Plus size={19} aria-hidden="true" />
-            </Button>
-          </div>
+              <Tooltip
+                type="Information"
+                content="Arraste para reorganizar. No teclado, use Alt + seta para cima ou para baixo. Categorias arquivadas ficam no final."
+              />
+              {listAddAction.showToolbarAction && (
+                <ListAddToolbarButton
+                  label="Nova categoria"
+                  onClick={openCreateForm}
+                  disabled={categoriesQuery.isSaving}
+                />
+              )}
+            </div>
+          )}
         </div>
 
         <section
@@ -434,79 +394,97 @@ export function CategoryManager({ userId }: CategoryManagerProps) {
           )}
 
           <div
+            ref={listAddAction.viewportRef}
             role="region"
             aria-label="Lista de categorias"
             tabIndex={0}
-            className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 pt-5 outline-none sm:p-4 sm:pt-6"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pt-5 outline-none sm:p-4 sm:pt-6"
           >
-            {selectedCategories.length > 0 ? (
-              <ul className="space-y-1">
-                {selectedCategories.map((category) => (
-                  <CategoryRow
-                    key={category.id}
-                    category={category}
-                    isDragging={draggedCategoryId === category.id}
-                    isDropTarget={dropTargetId === category.id}
-                    disabled={categoriesQuery.isSaving}
-                    onOpen={(selectedCategory) => {
-                      if (suppressClickRef.current) {
-                        suppressClickRef.current = false
-                        return
-                      }
-                      openEditForm(selectedCategory)
-                    }}
-                    onDragStart={handleDragStart}
-                    onDragOver={handleDragOver}
-                    onDrop={handleDrop}
-                    onDragEnd={handleDragEnd}
-                    onKeyDown={handleCategoryKeyDown}
-                  />
-                ))}
-              </ul>
-            ) : (
-              <p className="rounded-md bg-muted/40 px-3 py-4 text-sm text-muted-foreground">
-                Ainda não há categorias de{' '}
-                {getCategoryTypeLabel(activeCategoryType).toLowerCase()}.
-              </p>
-            )}
-
-            {availableBaseCategories.length > 0 && (
-              <section
-                aria-labelledby="available-base-categories-heading"
-                className="space-y-2 pt-2"
-              >
-                <div>
-                  <h4
-                    id="available-base-categories-heading"
-                    className="text-sm font-medium"
-                  >
-                    Categorias padrão disponíveis
-                  </h4>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Modelos padrão que não estão na conta podem ser adicionados.
-                  </p>
-                </div>
-                <ul className="space-y-1">
-                  {availableBaseCategories.map((category) => (
-                    <BaseCategoryRow
-                      key={category.id}
-                      category={category}
+            <div className="space-y-2">
+              <div ref={listAddAction.contentRef} className="space-y-3">
+                {selectedCategories.length > 0 ? (
+                  <ul className="space-y-1">
+                    {selectedCategories.map((category) => (
+                      <CategoryRow
+                        key={category.id}
+                        category={category}
+                        isDragging={draggedCategoryId === category.id}
+                        isDropTarget={dropTargetId === category.id}
+                        disabled={categoriesQuery.isSaving}
+                        onOpen={(selectedCategory) => {
+                          if (suppressClickRef.current) {
+                            suppressClickRef.current = false
+                            return
+                          }
+                          openEditForm(selectedCategory)
+                        }}
+                        onDragStart={handleDragStart}
+                        onDragOver={handleDragOver}
+                        onDrop={handleDrop}
+                        onDragEnd={handleDragEnd}
+                        onKeyDown={handleCategoryKeyDown}
+                      />
+                    ))}
+                  </ul>
+                ) : (
+                  <ul>
+                    <EmptyListAction
+                      label="Clique para adicionar a primeira categoria"
+                      onClick={openCreateForm}
                       disabled={categoriesQuery.isSaving}
-                      onRestore={async (baseCategory) => {
-                        setActionError(null)
-                        try {
-                          await categoriesQuery.restoreBaseCategory(
-                            baseCategory,
-                          )
-                        } catch (error) {
-                          setActionError(getErrorMessage(error))
-                        }
-                      }}
                     />
-                  ))}
+                  </ul>
+                )}
+
+                {availableBaseCategories.length > 0 && (
+                  <section
+                    aria-labelledby="available-base-categories-heading"
+                    className="space-y-2 pt-2"
+                  >
+                    <div>
+                      <h4
+                        id="available-base-categories-heading"
+                        className="text-sm font-medium"
+                      >
+                        Categorias padrão disponíveis
+                      </h4>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Modelos padrão que não estão na conta podem ser adicionados.
+                      </p>
+                    </div>
+                    <ul className="space-y-1">
+                      {availableBaseCategories.map((category) => (
+                        <BaseCategoryRow
+                          key={category.id}
+                          category={category}
+                          disabled={categoriesQuery.isSaving}
+                          onRestore={async (baseCategory) => {
+                            setActionError(null)
+                            try {
+                              await categoriesQuery.restoreBaseCategory(
+                                baseCategory,
+                              )
+                            } catch (error) {
+                              setActionError(getErrorMessage(error))
+                            }
+                          }}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </div>
+
+              {listAddAction.showInlineAction && (
+                <ul>
+                  <InlineListAddAction
+                    label="Nova categoria"
+                    onClick={openCreateForm}
+                    disabled={categoriesQuery.isSaving}
+                  />
                 </ul>
-              </section>
-            )}
+              )}
+            </div>
           </div>
         </section>
       </div>
