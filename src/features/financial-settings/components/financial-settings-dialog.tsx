@@ -25,13 +25,13 @@ export function FinancialSettingsDialog({
       <div className="flex min-h-0 flex-1 flex-col gap-5 sm:flex-row sm:gap-6">
         <nav
           aria-label="Seções de finanças"
-          className="flex w-full shrink-0 gap-2 overflow-x-auto sm:w-44 sm:flex-col sm:overflow-visible"
+          className="flex w-full shrink-0 gap-1 overflow-x-auto rounded-md bg-muted/40 p-1 sm:w-44 sm:flex-col sm:gap-2 sm:overflow-visible sm:p-2"
         >
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             aria-current="page"
-            className="justify-start whitespace-nowrap"
+            className="min-h-10 justify-start whitespace-nowrap bg-card text-primary shadow-sm hover:bg-card sm:w-full"
           >
             <Tags size={17} aria-hidden="true" />
             Categorias

@@ -9,7 +9,6 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppProviders } from '@/app/providers'
 import { useAuth } from '@/features/auth/use-auth'
-import { checkSupabaseConnection } from '@/lib/supabase/client'
 import {
   createCategory,
   getBaseCategories,
@@ -25,10 +24,6 @@ import {
   saveUserPreferences,
 } from '@/features/settings/settings-service'
 import App from './App'
-
-vi.mock('@/lib/supabase/client', () => ({
-  checkSupabaseConnection: vi.fn(),
-}))
 
 vi.mock('@/features/settings/settings-service', () => ({
   getUserPreferences: vi.fn(),
@@ -48,7 +43,6 @@ vi.mock('@/features/auth/use-auth', () => ({
   useAuth: vi.fn(),
 }))
 
-const mockCheckSupabaseConnection = vi.mocked(checkSupabaseConnection)
 const mockGetUserPreferences = vi.mocked(getUserPreferences)
 const mockSaveUserPreferences = vi.mocked(saveUserPreferences)
 const mockUseAuth = vi.mocked(useAuth)
@@ -104,8 +98,6 @@ describe('application shell', () => {
   })
 
   beforeEach(() => {
-    mockCheckSupabaseConnection.mockReset()
-    mockCheckSupabaseConnection.mockResolvedValue()
     mockGetUserPreferences.mockReset()
     mockGetUserPreferences.mockResolvedValue({
       theme: 'arctic',
@@ -157,7 +149,6 @@ describe('application shell', () => {
     expect(screen.queryByRole('link', { name: 'Ajuda' })).not.toBeInTheDocument()
     expect(screen.queryByText('Conexão com Supabase')).not.toBeInTheDocument()
     expect(screen.queryByText('Sua vida financeira, em evolução.')).not.toBeInTheDocument()
-    expect(mockCheckSupabaseConnection).not.toHaveBeenCalled()
   })
 
   it('separates main navigation from financial settings at the sidebar bottom', async () => {
@@ -228,6 +219,11 @@ describe('application shell', () => {
       'aria-current',
       'page',
     )
+    expect(screen.queryByRole('button', { name: 'Conexão' })).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Tema' })).toBeVisible()
+    expect(
+      screen.getByRole('navigation', { name: 'Seções de configurações' }),
+    ).toHaveClass('bg-muted/40', 'sm:flex-col')
     expect(screen.getByRole('button', { name: /Arctic Fintech/ })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -256,30 +252,6 @@ describe('application shell', () => {
     })
   })
 
-  it('shows the connection check only in the connection settings tab', async () => {
-    mockCheckSupabaseConnection
-      .mockRejectedValueOnce(new Error('Supabase respondeu com HTTP 503.'))
-      .mockResolvedValueOnce()
-
-    render(
-      <AppProviders>
-        <App />
-      </AppProviders>,
-    )
-
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Abrir menu do perfil' }),
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'Configurações' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Conexão' }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('HTTP 503')
-    fireEvent.click(screen.getByRole('button', { name: 'Verificar novamente' }))
-
-    expect(await screen.findByText('Conectado')).toBeInTheDocument()
-    expect(mockCheckSupabaseConnection).toHaveBeenCalledTimes(2)
-  })
-
   it('opens financial settings and lists the user categories', async () => {
     render(
       <AppProviders>
@@ -294,6 +266,9 @@ describe('application shell', () => {
     expect(
       await screen.findByRole('dialog', { name: 'Finanças' }),
     ).toBeVisible()
+    expect(
+      screen.getByRole('navigation', { name: 'Seções de finanças' }),
+    ).toHaveClass('bg-muted/40', 'sm:flex-col')
     expect(await screen.findByText('Alimentação')).toBeVisible()
     const foodCategory = screen.getByRole('button', { name: /Alimentação/ })
     expect(foodCategory).toHaveTextContent('Ativo')

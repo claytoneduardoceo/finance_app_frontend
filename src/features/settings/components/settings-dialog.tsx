@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { Cable, Palette } from 'lucide-react'
+import { Palette } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Select } from '@/components/ui/select'
-import { SupabaseConnectionStatus } from '@/features/system-status/components/supabase-connection-status'
 import { useTheme } from '@/features/theme/use-theme'
 import type { ColorMode, ThemeName } from '@/features/theme/theme-context'
 import type { UserPreferencesQuery } from '@/features/settings/hooks/use-user-preferences'
@@ -15,7 +14,7 @@ type SettingsDialogProps = {
   preferences: UserPreferencesQuery
 }
 
-type SettingsTab = 'theme' | 'connection'
+type SettingsTab = 'theme'
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error
@@ -145,48 +144,27 @@ export function SettingsDialog({
       <div className="flex min-h-0 flex-1 flex-col gap-5 sm:flex-row sm:gap-6">
         <nav
           aria-label="Seções de configurações"
-          className="flex shrink-0 gap-1 rounded-md bg-muted/40 p-1 sm:w-40 sm:flex-col sm:gap-2 sm:self-start sm:p-2"
+          className="flex shrink-0 gap-1 rounded-md bg-muted/40 p-1 sm:w-40 sm:flex-col sm:gap-2 sm:p-2"
         >
           <Button
             type="button"
             aria-current={activeTab === 'theme' ? 'page' : undefined}
             aria-controls="settings-panel"
             variant="ghost"
-            className={`h-auto min-h-10 flex-1 justify-start px-3 sm:flex-none ${
-              activeTab === 'theme'
-                ? 'bg-card text-primary shadow-sm hover:bg-card'
-                : 'text-muted-foreground'
-            }`}
+            className="h-auto min-h-10 flex-1 justify-start bg-card px-3 text-primary shadow-sm hover:bg-card sm:flex-none"
             onClick={() => setActiveTab('theme')}
           >
             <Palette size={16} aria-hidden="true" />
             Tema
           </Button>
-          <Button
-            type="button"
-            aria-current={activeTab === 'connection' ? 'page' : undefined}
-            aria-controls="settings-panel"
-            variant="ghost"
-            className={`h-auto min-h-10 flex-1 justify-start px-3 sm:flex-none ${
-              activeTab === 'connection'
-                ? 'bg-card text-primary shadow-sm hover:bg-card'
-                : 'text-muted-foreground'
-            }`}
-            onClick={() => setActiveTab('connection')}
-          >
-            <Cable size={16} aria-hidden="true" />
-            Conexão
-          </Button>
         </nav>
 
         <section
           id="settings-panel"
-          aria-label={activeTab === 'theme' ? 'Tema' : 'Conexão'}
+          aria-label="Tema"
           className="min-h-0 min-w-0 flex-1 overflow-y-auto"
         >
-          {activeTab === 'connection' ? (
-            <SupabaseConnectionStatus />
-          ) : preferences.isPending ? (
+          {preferences.isPending ? (
             <p role="status" className="text-sm text-muted-foreground">
               Carregando preferências...
             </p>
@@ -229,7 +207,7 @@ export function SettingsDialog({
 
               <div className="space-y-2">
                 <p className="text-sm font-medium">Paleta de cores</p>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3 p-1 sm:grid-cols-2">
                   <ThemeCard
                     theme="arctic"
                     selected={theme === 'arctic'}
