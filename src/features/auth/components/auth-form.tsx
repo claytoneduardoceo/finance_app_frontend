@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
+import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import {
   authFormSchema,
   type AuthFormValues,
@@ -84,79 +86,69 @@ export function AuthForm({ initialError }: AuthFormProps) {
   }
 
   return (
-    <form className="mt-7 space-y-5" noValidate onSubmit={form.handleSubmit(onSubmit)}>
+    <form className="space-y-4" noValidate onSubmit={form.handleSubmit(onSubmit)}>
       <input type="hidden" {...form.register('mode')} />
 
+      <header className="space-y-4 pb-1 text-center">
+        <h1 className="text-xl font-semibold tracking-tight">
+          {isSignUp ? 'Criar conta' : 'Entrar'}
+        </h1>
+        <div aria-hidden="true" className="h-px w-full bg-border/50" />
+      </header>
+
       {isSignUp && (
-        <label className="block space-y-2 text-sm font-medium" htmlFor="displayName">
-          <span>Nome completo</span>
+        <FormField id="displayName" label="Nome completo" error={displayNameError}>
           <Input
             id="displayName"
             autoComplete="name"
+            placeholder="Seu nome"
             aria-invalid={Boolean(displayNameError)}
             aria-describedby={displayNameError ? 'displayName-error' : undefined}
             {...form.register('displayName')}
           />
-          {displayNameError && (
-            <span id="displayName-error" className="block text-xs font-normal text-red-600">
-              {displayNameError}
-            </span>
-          )}
-        </label>
+        </FormField>
       )}
 
-      <label className="block space-y-2 text-sm font-medium" htmlFor="email">
-        <span>Email</span>
+      <FormField id="email" label="Email" error={emailError}>
         <Input
           id="email"
           type="email"
           autoComplete="email"
+          placeholder="voce@email.com"
           aria-invalid={Boolean(emailError)}
           aria-describedby={emailError ? 'email-error' : undefined}
           {...form.register('email')}
         />
-        {emailError && (
-          <span id="email-error" className="block text-xs font-normal text-red-600">
-            {emailError}
-          </span>
-        )}
-      </label>
+      </FormField>
 
-      <label className="block space-y-2 text-sm font-medium" htmlFor="password">
-        <span>Senha</span>
-        <Input
+      <FormField id="password" label="Senha" error={passwordError}>
+        <PasswordInput
+          key={mode}
           id="password"
-          type="password"
           autoComplete={isSignUp ? 'new-password' : 'current-password'}
+          placeholder="Sua senha"
           aria-invalid={Boolean(passwordError)}
-          aria-describedby={passwordError ? 'password-error' : 'password-help'}
+          aria-describedby={passwordError ? 'password-error' : undefined}
           {...form.register('password')}
         />
-        {passwordError ? (
-          <span id="password-error" className="block text-xs font-normal text-red-600">
-            {passwordError}
-          </span>
-        ) : (
-          <span id="password-help" className="block text-xs font-normal text-muted-foreground">
-            Use pelo menos 8 caracteres.
-          </span>
-        )}
-      </label>
+      </FormField>
 
       {feedback && (
         <p
           role={feedback.kind === 'error' ? 'alert' : 'status'}
           className={`text-sm ${
-            feedback.kind === 'error'
-              ? 'text-red-600 dark:text-red-400'
-              : 'text-emerald-700 dark:text-emerald-400'
+            feedback.kind === 'error' ? 'text-destructive' : 'text-income'
           }`}
         >
           {feedback.message}
         </p>
       )}
 
-      <Button className="w-full" type="submit" disabled={form.formState.isSubmitting}>
+      <Button
+        className="w-full"
+        type="submit"
+        disabled={form.formState.isSubmitting}
+      >
         {form.formState.isSubmitting
           ? 'Aguarde...'
           : isSignUp
@@ -164,8 +156,8 @@ export function AuthForm({ initialError }: AuthFormProps) {
             : 'Entrar'}
       </Button>
 
-      <p className="text-center text-sm text-muted-foreground">
-        {isSignUp ? 'Já tem uma conta?' : 'Ainda não tem uma conta?'}{' '}
+      <p className="pt-1 text-center text-sm text-muted-foreground">
+        {isSignUp ? 'Já tem conta?' : 'Sem conta?'}{' '}
         <Button
           type="button"
           variant="link"
@@ -173,7 +165,7 @@ export function AuthForm({ initialError }: AuthFormProps) {
           onClick={toggleMode}
           disabled={form.formState.isSubmitting}
         >
-          {isSignUp ? 'Entrar' : 'Criar uma conta'}
+          {isSignUp ? 'Entrar' : 'Criar conta'}
         </Button>
       </p>
     </form>

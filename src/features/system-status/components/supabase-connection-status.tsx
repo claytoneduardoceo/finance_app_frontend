@@ -28,13 +28,13 @@ export function SupabaseConnectionStatus() {
   const statusColor = connectionQuery.isPending
     ? 'text-muted-foreground'
     : connectionQuery.isError
-      ? 'text-red-600 dark:text-red-400'
-      : 'text-emerald-700 dark:text-emerald-400'
+      ? 'text-destructive'
+      : 'text-income'
 
   return (
     <section
       aria-label="Status de conexão do Supabase"
-      className="mx-auto mb-2 flex w-full max-w-3xl flex-col gap-3 rounded-xl border border-border bg-card p-4 text-left shadow-sm sm:flex-row sm:items-center sm:justify-between"
+      className="mx-auto mb-2 flex w-full max-w-3xl flex-col gap-3 rounded-xl border border-border bg-card p-4 text-left shadow-card sm:flex-row sm:items-center sm:justify-between"
     >
       <div role="status" aria-live="polite" className={`flex items-center gap-3 ${statusColor}`}>
         <Icon

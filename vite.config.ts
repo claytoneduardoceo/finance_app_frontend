@@ -14,8 +14,8 @@ export default defineConfig({
         name: 'Finances Evolution',
         short_name: 'Finances',
         description: 'Seu espaço para evoluir sua vida financeira.',
-        theme_color: '#0d9468',
-        background_color: '#f8fafc',
+        theme_color: '#f2f7fa',
+        background_color: '#f2f7fa',
         display: 'standalone',
         start_url: '/',
         icons: [

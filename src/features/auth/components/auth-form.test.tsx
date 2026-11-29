@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthPage } from '@/features/auth/pages/auth-page'
 import { signInWithEmail, signUpWithEmail } from '@/features/auth/auth-service'
+import { ThemeProvider } from '@/features/theme/theme-provider'
 
 vi.mock('@/features/auth/auth-service', () => ({
   signInWithEmail: vi.fn(),
@@ -24,12 +25,22 @@ describe('email authentication form', () => {
   })
 
   it('submits valid sign-in credentials', async () => {
-    render(<AuthPage />)
+    render(
+      <ThemeProvider>
+        <AuthPage />
+      </ThemeProvider>,
+    )
 
     fireEvent.change(screen.getByLabelText('Email'), {
       target: { value: 'alex@example.com' },
     })
-    fireEvent.change(screen.getByLabelText(/Senha/), {
+    const passwordInput = screen.getByLabelText('Senha')
+    expect(passwordInput).toHaveAttribute('type', 'password')
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar senha' }))
+    expect(passwordInput).toHaveAttribute('type', 'text')
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar senha' }))
+    expect(passwordInput).toHaveAttribute('type', 'password')
+    fireEvent.change(passwordInput, {
       target: { value: 'password123' },
     })
     fireEvent.click(screen.getByRole('button', { name: /^Entrar$/ }))
@@ -43,9 +54,13 @@ describe('email authentication form', () => {
   })
 
   it('creates an account and explains email confirmation when required', async () => {
-    render(<AuthPage />)
+    render(
+      <ThemeProvider>
+        <AuthPage />
+      </ThemeProvider>,
+    )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Criar uma conta' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
     fireEvent.change(screen.getByLabelText('Nome completo'), {
       target: { value: 'Alex Example' },
     })
