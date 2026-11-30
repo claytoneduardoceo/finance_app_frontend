@@ -259,6 +259,37 @@ export type Database = {
           },
         ];
       };
+      holidays: {
+        Row: {
+          created_at: string;
+          date: string;
+          description: string;
+          id: string;
+          is_active: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          date: string;
+          description: string;
+          id?: string;
+          is_active?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          date?: string;
+          description?: string;
+          id?: string;
+          is_active?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           created_at: string;

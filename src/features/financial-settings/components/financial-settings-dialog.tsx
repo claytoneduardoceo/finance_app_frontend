@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Tags, WalletCards } from 'lucide-react'
+import { CalendarDays, Tags, WalletCards } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { AccountsManager } from '@/features/accounts/components/accounts-manager'
 import { CategoryManager } from '@/features/categories/components/category-manager'
+import { HolidayManager } from '@/features/holidays/components/holiday-manager'
 
-type FinancialSection = 'accounts' | 'categories'
+type FinancialSection = 'accounts' | 'categories' | 'holidays'
 
 type FinancialSettingsDialogProps = {
   open: boolean
@@ -70,18 +71,40 @@ export function FinancialSettingsDialog({
             <Tags size={17} aria-hidden="true" />
             Categorias
           </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            aria-current={activeSection === 'holidays' ? 'page' : undefined}
+            className={`min-h-10 justify-start whitespace-nowrap sm:w-full ${
+              activeSection === 'holidays'
+                ? 'bg-card text-primary shadow-sm hover:bg-card'
+                : 'text-muted-foreground'
+            }`}
+            onClick={() => setActiveSection('holidays')}
+          >
+            <CalendarDays size={17} aria-hidden="true" />
+            Feriados
+          </Button>
         </nav>
 
         <section
           id="financial-settings-panel"
-          aria-label={activeSection === 'accounts' ? 'Contas' : 'Categorias'}
+          aria-label={
+            activeSection === 'accounts'
+              ? 'Contas'
+              : activeSection === 'categories'
+                ? 'Categorias'
+                : 'Feriados'
+          }
           className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
         >
           {open &&
             (activeSection === 'accounts' ? (
               <AccountsManager userId={userId} />
-            ) : (
+            ) : activeSection === 'categories' ? (
               <CategoryManager userId={userId} />
+            ) : (
+              <HolidayManager userId={userId} />
             ))}
         </section>
       </div>
