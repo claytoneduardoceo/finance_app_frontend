@@ -27,6 +27,9 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
   ({ className, value, onValueChange, ...props }, ref) => (
     <NumberInput
       {...props}
+      autoComplete="off"
+      autoCapitalize="off"
+      spellCheck={false}
       ref={ref}
       type="text"
       inputMode="decimal"

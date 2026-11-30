@@ -100,7 +100,6 @@ export function AuthForm({ initialError }: AuthFormProps) {
         <FormField id="displayName" label="Nome completo" error={displayNameError}>
           <Input
             id="displayName"
-            autoComplete="name"
             placeholder="Seu nome"
             aria-invalid={Boolean(displayNameError)}
             aria-describedby={displayNameError ? 'displayName-error' : undefined}
@@ -113,7 +112,6 @@ export function AuthForm({ initialError }: AuthFormProps) {
         <Input
           id="email"
           type="email"
-          autoComplete="email"
           placeholder="voce@email.com"
           aria-invalid={Boolean(emailError)}
           aria-describedby={emailError ? 'email-error' : undefined}
@@ -125,7 +123,6 @@ export function AuthForm({ initialError }: AuthFormProps) {
         <PasswordInput
           key={mode}
           id="password"
-          autoComplete={isSignUp ? 'new-password' : 'current-password'}
           placeholder="Sua senha"
           aria-invalid={Boolean(passwordError)}
           aria-describedby={passwordError ? 'password-error' : undefined}

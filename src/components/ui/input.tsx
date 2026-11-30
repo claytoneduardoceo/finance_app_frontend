@@ -13,6 +13,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, ...props }, ref) => (
     <TextInput
       {...props}
+      autoComplete="off"
+      autoCapitalize="off"
+      spellCheck={false}
       ref={ref}
       classNames={{
         input: cn(

@@ -1,0 +1,139 @@
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from 'lucide-react'
+import { CategoryIcon } from '@/features/categories/category-icon'
+import { isCategoryIconName } from '@/features/categories/category-icon-data'
+import { formatCurrency, formatDate } from '@/features/accounts/account-utils'
+import type { TransactionRow } from '@/features/transactions/transaction-types'
+import { cn } from '@/lib/utils'
+
+const statusLabels: Record<TransactionRow['status'], string> = {
+  projected: 'Projetada',
+  pending: 'Pendente',
+  partially_settled: 'Parcial',
+  settled: 'Realizada',
+  cancelled: 'Cancelada',
+}
+
+const directionLabels = {
+  income: 'Entrada',
+  expense: 'Saída',
+  transfer: 'Transferência',
+}
+
+type TransactionListProps = {
+  transactions: TransactionRow[]
+  isLoading?: boolean
+}
+
+function TransactionIcon({ transaction }: { transaction: TransactionRow }) {
+  if (transaction.direction === 'transfer') {
+    return <ArrowLeftRight size={18} aria-hidden="true" />
+  }
+  if (transaction.direction === 'income') {
+    return <ArrowDownLeft size={18} aria-hidden="true" />
+  }
+  return <ArrowUpRight size={18} aria-hidden="true" />
+}
+
+function TransactionListItem({ transaction }: { transaction: TransactionRow }) {
+  const account =
+    transaction.card_account?.institution_name ||
+    transaction.card_account?.name ||
+    transaction.bank_account?.bank_name ||
+    transaction.bank_account?.name
+  const categoryIcon =
+    transaction.category && isCategoryIconName(transaction.category.icon)
+      ? transaction.category.icon
+      : undefined
+
+  return (
+    <li className="grid min-h-[4.25rem] gap-3 rounded-md border border-border bg-card px-3 py-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(8rem,0.8fr)_auto] sm:items-center sm:px-4">
+      <div className="flex min-w-0 items-center gap-3">
+        <span
+          className="grid size-10 shrink-0 place-items-center rounded-md bg-muted/50"
+          style={{ color: transaction.category?.color ?? undefined }}
+        >
+          {categoryIcon ? (
+            <CategoryIcon
+              name={categoryIcon}
+              color={transaction.category?.color}
+            />
+          ) : (
+            <TransactionIcon transaction={transaction} />
+          )}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-medium">
+            {transaction.name}
+          </span>
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+            {transaction.category?.name ?? directionLabels[transaction.direction]}
+            {account ? ` · ${account}` : ''}
+          </span>
+        </span>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 sm:block">
+        <span className="block text-xs text-muted-foreground">
+          Vencimento
+        </span>
+        <span className="block text-sm">{formatDate(transaction.due_date)}</span>
+        <span
+          className={cn(
+            'mt-1 inline-flex rounded-md px-2 py-0.5 text-xs font-medium',
+            transaction.status === 'settled'
+              ? 'bg-primary/10 text-primary'
+              : transaction.status === 'cancelled'
+                ? 'bg-destructive/10 text-destructive'
+                : 'bg-muted text-muted-foreground',
+          )}
+        >
+          {statusLabels[transaction.status]}
+        </span>
+      </div>
+
+      <span
+        className={cn(
+          'justify-self-end text-sm font-semibold',
+          transaction.direction === 'income'
+            ? 'text-green-600 dark:text-green-400'
+            : transaction.direction === 'expense'
+              ? 'text-rose-600 dark:text-rose-400'
+              : 'text-blue-600 dark:text-blue-400',
+        )}
+      >
+        {transaction.direction === 'income'
+          ? '+'
+          : transaction.direction === 'expense'
+            ? '-'
+            : ''}
+        {formatCurrency(transaction.amount)}
+      </span>
+    </li>
+  )
+}
+
+export function TransactionList({
+  transactions,
+  isLoading = false,
+}: TransactionListProps) {
+  if (isLoading && transactions.length === 0) {
+    return (
+      <ul aria-label="Lista de transações" className="space-y-2">
+        {Array.from({ length: 4 }, (_, index) => (
+          <li
+            key={index}
+            className="h-[4.25rem] animate-pulse rounded-md border border-border bg-card/60"
+          />
+        ))}
+      </ul>
+    )
+  }
+
+  return (
+    <ul aria-label="Lista de transações" className="space-y-2">
+      {transactions.map((transaction) => (
+        <TransactionListItem key={transaction.id} transaction={transaction} />
+      ))}
+    </ul>
+  )
+}

@@ -33,6 +33,9 @@ export const ColorInput = forwardRef<HTMLInputElement, ColorInputProps>(
     <MantineColorInput
       ref={ref}
       id={id}
+      autoComplete="off"
+      autoCapitalize="off"
+      spellCheck={false}
       value={value}
       format="hex"
       withEyeDropper={false}
