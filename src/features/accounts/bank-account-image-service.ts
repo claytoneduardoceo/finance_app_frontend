@@ -48,9 +48,17 @@ export async function uploadBankAccountImage(
 }
 
 export async function deleteBankAccountImage(path: string) {
+  await deleteBankAccountImages([path])
+}
+
+export async function deleteBankAccountImages(paths: string[]) {
+  if (paths.length === 0) {
+    return
+  }
+
   const { error } = await createSupabaseClient()
     .storage.from(bankAccountImageBucket)
-    .remove([path])
+    .remove(paths)
 
   if (error) {
     throw error

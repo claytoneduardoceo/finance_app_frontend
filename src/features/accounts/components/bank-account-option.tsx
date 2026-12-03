@@ -25,8 +25,6 @@ export function BankAccountOption({
       : null,
   )
   const logoUrl = catalogLogo?.src ?? uploadedLogo.data
-  const label = account.bank_name || account.name
-
   return (
     <span className="flex min-w-0 items-center gap-2">
       <BankAccountOptionLogo
@@ -35,7 +33,7 @@ export function BankAccountOption({
         logoUrl={logoUrl}
         uploadFailed={uploadedLogo.isError}
       />
-      <span className="truncate text-sm text-foreground">{label}</span>
+      <span className="truncate text-sm text-foreground">{account.name}</span>
       {checked && <span className="sr-only">Selecionada</span>}
     </span>
   )
@@ -47,7 +45,10 @@ export function BankAccountOptionLogo({
   logoUrl: providedLogoUrl,
   uploadFailed,
 }: {
-  account: BankAccount
+  account: Pick<
+    BankAccount,
+    'color' | 'image_source' | 'image_key' | 'image_path'
+  >
   userId?: string
   logoUrl?: string
   uploadFailed?: boolean

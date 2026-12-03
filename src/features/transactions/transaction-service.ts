@@ -1,10 +1,17 @@
 import { createSupabaseClient } from '@/lib/supabase/client'
 import type {
   TransactionKind,
+  FinancialSeriesRow,
   TransactionListFilters,
   TransactionRow,
 } from '@/features/transactions/transaction-types'
 import type { TransactionFormValues } from '@/features/transactions/transaction-form-schema'
+import { getInstallmentAmounts } from '@/features/transactions/installment-amount'
+import type { RecurrenceValues } from '@/features/transactions/transaction-recurrence'
+import {
+  getPayrollIncomeSeriesOptions,
+  type PayrollIncomeOption,
+} from '@/features/transactions/payroll-income-options'
 
 const selectFields = `
   id,
@@ -12,19 +19,194 @@ const selectFields = `
   direction,
   status,
   amount,
+  charge_date,
   due_date,
+  payroll_payment_date,
   budget_period,
   payment_method,
   created_at,
+  notes,
+  series_id,
+  category_id,
+  bank_account_id,
+  card_account_id,
+  bank_card_id,
+  destination_bank_account_id,
+  settlements:transaction_settlements!transaction_settlements_transaction_same_user_fkey(amount,settled_at),
+  payroll_income_relationship:transaction_relationships!transaction_relationships_target_same_user_fkey(source_transaction_id),
+  payroll_deductions:transaction_relationships!transaction_relationships_source_same_user_fkey(amount,is_active,target:transactions!transaction_relationships_target_same_user_fkey(status)),
   category:categories!transactions_category_same_user_fkey(name,color,icon),
   bank_account:bank_accounts!transactions_bank_account_same_user_fkey(name,bank_name),
+  destination_bank_account:bank_accounts!transactions_destination_bank_account_same_user_fkey(name,bank_name),
   card_account:card_accounts!transactions_card_account_same_user_fkey(name,institution_name),
-  series:recurring_series!transactions_series_same_user_fkey(name,series_type)
+  bank_card:bank_cards!transactions_bank_card_same_account_fkey(name,last_four_digits),
+  series:recurring_series!transactions_series_same_user_fkey(name,is_active,series_type,frequency,interval_count,start_date,end_date,installment_count,recurrence_kind,schedule_rule,budget_month_offset)
 `
 
 type TransactionListResult = {
   items: TransactionRow[]
   total: number
+}
+
+export type SeriesListFilters = {
+  kind: Exclude<TransactionKind, 'one_off'>
+  search: string
+  status: 'all' | 'active' | 'cancelled'
+  sort: 'start_desc' | 'start_asc' | 'created_desc' | 'amount_desc' | 'amount_asc' | 'name_asc'
+  page: number
+  pageSize: number
+}
+
+export async function getFinancialSeries(userId: string, filters: SeriesListFilters): Promise<{
+  items: FinancialSeriesRow[]
+  total: number
+}> {
+  const { error: refreshError } = await createSupabaseClient().rpc('refresh_payroll_income_occurrences')
+  if (refreshError) throw refreshError
+  let query = createSupabaseClient()
+    .from('recurring_series')
+    .select(`
+      id,name,description,direction,is_active,amount,amount_rule,start_date,end_date,
+      frequency,interval_count,recurrence_kind,installment_count,installment_total,
+      schedule_rule,category_id,payment_method,budget_month_offset,
+      category:categories!recurring_series_category_same_user_fkey(name,color,icon),
+      bank_account:bank_accounts!recurring_series_bank_account_same_user_fkey(name,bank_name),
+      card_account:card_accounts!recurring_series_card_account_same_user_fkey(name,institution_name),
+      payroll_plan:payroll_deduction_plans!payroll_deduction_plans_user_id_series_id_fkey(
+        first_installment,income:recurring_series!payroll_deduction_plans_user_id_income_series_id_fkey(name)
+      )
+    `, { count: 'exact' })
+    .eq('user_id', userId)
+    .eq('series_type', filters.kind)
+
+  if (filters.search.trim()) {
+    const search = filters.search.trim().replaceAll('%', '\\%')
+    query = query.or(`name.ilike.%${search}%,description.ilike.%${search}%`)
+  }
+  if (filters.status !== 'all') query = query.eq('is_active', filters.status === 'active')
+  const sort = {
+    start_desc: { column: 'start_date', ascending: false },
+    start_asc: { column: 'start_date', ascending: true },
+    created_desc: { column: 'created_at', ascending: false },
+    amount_desc: { column: 'amount', ascending: false },
+    amount_asc: { column: 'amount', ascending: true },
+    name_asc: { column: 'name', ascending: true },
+  }[filters.sort]
+  const from = (filters.page - 1) * filters.pageSize
+  const { data, error, count } = await query
+    .order(sort.column, { ascending: sort.ascending })
+    .order('id')
+    .range(from, from + filters.pageSize - 1)
+  if (error) throw error
+  return { items: data ?? [], total: count ?? 0 }
+}
+
+export async function updateFinancialSeries(
+  seriesId: string,
+  input: {
+    name: string
+    notes: string
+    amount: string
+    category_id: string
+    budget_month_offset: number
+    recurrence: RecurrenceValues
+  },
+) {
+  const { error } = await createSupabaseClient().rpc('update_financial_series_with_budget_offset', {
+    p_series_id: seriesId,
+    p_budget_month_offset: input.budget_month_offset,
+    p_input: {
+      name: input.name,
+      notes: input.notes,
+      amount: Number(input.amount),
+      category_id: input.category_id,
+      frequency: input.recurrence.frequency,
+      interval_count: Number(input.recurrence.interval_count),
+      end_date: input.recurrence.without_end ? null : input.recurrence.end_date || null,
+      schedule_rule: getScheduleRule(input.recurrence),
+    },
+  })
+  if (error) throw error
+}
+
+export async function cancelTransactionEntry(transactionId: string) {
+  const { error } = await createSupabaseClient().rpc('cancel_financial_entry', {
+    p_transaction_id: transactionId,
+  })
+  if (error) throw error
+}
+
+export async function cancelFinancialSeries(seriesId: string) {
+  const { error } = await createSupabaseClient().rpc('cancel_financial_series', {
+    p_series_id: seriesId,
+  })
+  if (error) throw error
+}
+
+export async function getPayrollIncomeOptions(
+  userId: string,
+  bankAccountId: string,
+  linkedIncomeId?: string,
+  recurringSeries = false,
+) {
+  const supabase = createSupabaseClient()
+  if (recurringSeries) {
+    const { error: refreshError } = await supabase.rpc(
+      'refresh_payroll_income_occurrences',
+    )
+    if (refreshError) throw refreshError
+  }
+
+  let query = supabase
+    .from('transactions')
+    .select('id,name,amount,due_date,series_id,series:recurring_series!transactions_series_same_user_fkey!inner(recurrence_kind,is_active)')
+    .eq('user_id', userId)
+    .eq('bank_account_id', bankAccountId)
+    .eq('direction', 'income')
+    .eq('series.recurrence_kind', 'recurring')
+    .eq('series.is_active', true)
+  if (recurringSeries) {
+    query = query
+      .in('status', ['pending', 'projected'])
+      .order('due_date', { ascending: true })
+  } else {
+    query = query
+      .not('status', 'in', '("cancelled","partially_settled")')
+      .order('due_date', { ascending: false })
+      .limit(24)
+  }
+
+  const { data, error } = await query
+  if (error) throw error
+  let linkedIncome: PayrollIncomeOption | null =
+    data.find((income) => income.id === linkedIncomeId) ?? null
+
+  if (linkedIncomeId && !linkedIncome) {
+    const { data: linkedOccurrence, error: linkedError } = await supabase
+      .from('transactions')
+      .select('id,name,amount,due_date,series_id')
+      .eq('user_id', userId)
+      .eq('bank_account_id', bankAccountId)
+      .eq('direction', 'income')
+      .eq('id', linkedIncomeId)
+      .maybeSingle()
+    if (linkedError) throw linkedError
+    linkedIncome = linkedOccurrence
+  }
+
+  if (recurringSeries) {
+    return getPayrollIncomeSeriesOptions(
+      data,
+      linkedIncome,
+    )
+  }
+
+  if (!linkedIncomeId || data.some((income) => income.id === linkedIncomeId)) {
+    return data
+  }
+  return linkedIncome
+    ? [...data, linkedIncome]
+    : data
 }
 
 function getSort(filters: TransactionListFilters) {
@@ -48,11 +230,15 @@ export async function getTransactions(
   userId: string,
   filters: TransactionListFilters,
 ): Promise<TransactionListResult> {
+  const { error: refreshError } = await createSupabaseClient().rpc(
+    'refresh_payroll_income_occurrences',
+  )
+  if (refreshError) throw refreshError
   const from = (filters.page - 1) * filters.pageSize
   const to = from + filters.pageSize - 1
   const sort = getSort(filters)
   const fields =
-    filters.kind === 'one_off'
+    filters.kind === 'one_off' || filters.kind === 'all'
       ? selectFields
       : selectFields.replace(
           'series:recurring_series!transactions_series_same_user_fkey(',
@@ -65,9 +251,18 @@ export async function getTransactions(
 
   if (filters.kind === 'one_off') {
     query = query.is('series_id', null)
-  } else {
+  } else if (filters.kind !== 'all') {
     query = query.not('series_id', 'is', null)
     query = query.eq('series.series_type', filters.kind)
+  }
+
+  if (filters.bankAccountId) {
+    query = query.or(
+      `bank_account_id.eq.${filters.bankAccountId},destination_bank_account_id.eq.${filters.bankAccountId}`,
+    )
+  }
+  if (filters.dueDateTo) {
+    query = query.lte('due_date', filters.dueDateTo)
   }
 
   if (filters.search.trim()) {
@@ -96,6 +291,21 @@ export async function getTransactions(
   }
 }
 
+export async function getTransactionById(
+  userId: string,
+  transactionId: string,
+): Promise<TransactionRow> {
+  const { data, error } = await createSupabaseClient()
+    .from('transactions')
+    .select(selectFields)
+    .eq('user_id', userId)
+    .eq('id', transactionId)
+    .single()
+
+  if (error) throw error
+  return data as unknown as TransactionRow
+}
+
 function getAccountId(value: string, prefix: 'bank' | 'card') {
   return value.startsWith(`${prefix}:`)
     ? value.slice(prefix.length + 1)
@@ -110,7 +320,7 @@ function getDirection(
     return 'income'
   }
   if (kind === 'one_off') {
-    return direction
+    return direction as Exclude<TransactionFormValues['direction'], ''>
   }
   return 'expense'
 }
@@ -122,22 +332,230 @@ function getBudgetPeriod(date: string, offset: number) {
     .slice(0, 10)
 }
 
+export function getScheduleRule(values: Pick<TransactionFormValues,
+  'schedule_type' | 'schedule_offset' | 'schedule_business_direction' |
+  'schedule_ordinal' | 'schedule_relative_anchor' | 'schedule_relative_days' |
+  'schedule_day' | 'schedule_weekday_policy' | 'schedule_consider_holidays' |
+  'schedule_adjustment'
+>) {
+  switch (values.schedule_type) {
+    case 'last_day_of_month':
+      return { type: 'last_day_of_month' }
+    case 'penultimate_day_of_month':
+      return { type: 'penultimate_day_of_month' }
+    case 'last_business_day':
+      return {
+        type: 'last_business_day',
+        offset: Number(values.schedule_offset),
+      }
+    case 'business_day':
+      return values.schedule_business_direction === 'end'
+        ? {
+            type: 'last_business_day',
+            offset: -(Number(values.schedule_ordinal) - 1),
+          }
+        : {
+            type: 'business_day',
+            ordinal: Number(values.schedule_ordinal),
+          }
+    case 'relative':
+      return {
+        type: 'relative',
+        anchor: values.schedule_relative_anchor,
+        days: Number(values.schedule_relative_days),
+      }
+    default:
+      return {
+        type: 'fixed_day',
+        day: Number(values.schedule_day),
+        exclude_weekdays:
+          values.schedule_weekday_policy === 'weekends'
+            ? [6, 7]
+            : values.schedule_weekday_policy === 'sunday'
+              ? [7]
+              : [],
+        consider_holidays: values.schedule_consider_holidays,
+        adjustment: values.schedule_adjustment,
+      }
+  }
+}
+
+async function savePayrollDeduction(
+  values: TransactionFormValues,
+  transactionId?: string,
+) {
+  const { data, error } = await createSupabaseClient().rpc(
+    'save_payroll_deduction',
+    {
+      p_input: {
+        name: values.name,
+        notes: values.notes,
+        amount: Number(values.amount),
+        category_id: values.category_id,
+        bank_account_id: getAccountId(values.financial_account, 'bank'),
+        payroll_income_transaction_id: values.payroll_income_transaction_id,
+      },
+      ...(transactionId ? { p_transaction_id: transactionId } : {}),
+    },
+  )
+
+  if (error) throw error
+  return data
+}
+
+async function createPayrollDeductionPlan(
+  kind: TransactionKind,
+  values: TransactionFormValues,
+) {
+  const isInstallment = values.series_mode === 'installment'
+  const installmentAmounts =
+    isInstallment && values.amount_mode === 'total'
+      ? getInstallmentAmounts(values.amount, values.installment_count)
+      : null
+  if (isInstallment && values.amount_mode === 'total' && !installmentAmounts) {
+    throw new Error('Não foi possível calcular o valor das parcelas.')
+  }
+  const { data, error } = await createSupabaseClient().rpc(
+    'create_payroll_deduction_plan',
+    {
+      p_input: {
+        name: values.name,
+        notes: values.notes,
+        amount: Number(installmentAmounts?.installment ?? values.amount),
+        installment_total: installmentAmounts ? Number(values.amount) : null,
+        category_id: values.category_id,
+        bank_account_id: getAccountId(values.financial_account, 'bank'),
+        payroll_income_transaction_id: values.payroll_income_transaction_id,
+        series_type: kind,
+        recurrence_kind: values.series_mode,
+        installment_count: isInstallment ? Number(values.installment_count) : null,
+        first_installment: isInstallment ? Number(values.first_pending_installment) : 1,
+        end_date: isInstallment || values.without_end ? null : values.end_date,
+      },
+    },
+  )
+
+  if (error) throw error
+  return data
+}
+
 export async function createTransactionEntry(
   kind: TransactionKind,
   values: TransactionFormValues,
 ) {
-  const isOneOff = kind === 'one_off'
-  const isInstallment = kind === 'debt' || kind === 'installment'
+  if (values.payment_method === 'payroll_deduction') {
+    return kind === 'one_off'
+      ? savePayrollDeduction(values)
+      : createPayrollDeductionPlan(kind, values)
+  }
+  const params = buildCreateFinancialEntryParams(kind, values)
+  const { data, error } = await createSupabaseClient().rpc(
+    'create_financial_entry_with_budget_offset',
+    params,
+  )
+
+  if (error) {
+    throw error
+  }
+
+  return data
+}
+
+export function buildCreateFinancialEntryParams(
+  kind: TransactionKind,
+  values: TransactionFormValues,
+) {
+  const isOneOff =
+    kind === 'one_off'
+  const isInstallment = !isOneOff && values.series_mode === 'installment'
+  const isCreditInstallment = isInstallment && values.payment_method === 'credit'
+  const installmentAmounts =
+    isInstallment && !isOneOff && values.amount_mode === 'total'
+      ? getInstallmentAmounts(values.amount, values.installment_count)
+      : null
+  if (isInstallment && !isOneOff && values.amount_mode === 'total' && !installmentAmounts) {
+    throw new Error('Não foi possível calcular o valor das parcelas.')
+  }
+  const direction = getDirection(kind, values.direction)
+  const monthOffset =
+    kind === 'one_off'
+      ? 0
+      : values.budget_month_offset === 'custom'
+      ? Number(values.budget_custom_offset)
+      : Number(values.budget_month_offset || 0)
+  return {
+    p_input: {
+      entry_kind: isOneOff ? 'one_off' : 'series',
+      name: values.name,
+      notes: values.notes,
+      direction,
+      amount: Number(installmentAmounts?.installment ?? values.amount),
+      installment_total: installmentAmounts ? Number(values.amount) : null,
+      date: values.date,
+      budget_period: getBudgetPeriod(values.date, monthOffset),
+      category_id:
+        direction === 'transfer' ? null : values.category_id,
+      bank_account_id: getAccountId(values.financial_account, 'bank'),
+      card_account_id:
+        values.payment_method === 'credit'
+          ? values.credit_account_id
+          : null,
+      bank_card_id: values.bank_card_id || null,
+      destination_bank_account_id:
+        direction === 'transfer'
+          ? getAccountId(values.destination_bank_account, 'bank')
+          : null,
+      payment_method: values.payment_method,
+      credit_account_id:
+        values.payment_method === 'credit'
+          ? values.credit_account_id
+          : null,
+      series_type: isOneOff ? null : kind,
+      recurrence_kind: isInstallment ? 'installment' : 'recurring',
+      frequency: isCreditInstallment ? 'monthly' : values.frequency,
+      interval_count: isCreditInstallment ? 1 : Number(values.interval_count),
+      end_date: isInstallment || values.without_end ? null : values.end_date || null,
+      installment_count: isInstallment
+        ? Number(values.installment_count)
+        : null,
+      first_pending_installment:
+        isInstallment
+          ? Number(values.first_pending_installment || 1)
+          : values.settled
+            ? 2
+            : 1,
+      schedule_rule: isOneOff || isCreditInstallment
+        ? { type: 'fixed_day', day: Number(values.date.slice(-2)) }
+        : getScheduleRule(values),
+      amount_rule: 'fixed',
+      settled: values.settled,
+      settled_at: values.settled
+        ? `${values.date}T12:00:00.000Z`
+        : null,
+    },
+    p_bank_card_id: values.bank_card_id || null,
+    p_budget_month_offset: monthOffset,
+  }
+}
+
+export async function updateTransactionEntry(
+  transactionId: string,
+  kind: TransactionKind,
+  values: TransactionFormValues,
+) {
+  if (values.payment_method === 'payroll_deduction') {
+    return savePayrollDeduction(values, transactionId)
+  }
   const direction = getDirection(kind, values.direction)
   const monthOffset =
     values.budget_month_offset === 'custom'
       ? Number(values.budget_custom_offset)
-      : Number(values.budget_month_offset)
+      : Number(values.budget_month_offset || 0)
   const { data, error } = await createSupabaseClient().rpc(
-    'create_financial_entry',
+    'update_financial_entry',
     {
+      p_transaction_id: transactionId,
       p_input: {
-        entry_kind: isOneOff ? 'one_off' : 'series',
         name: values.name,
         notes: values.notes,
         direction,
@@ -147,32 +565,50 @@ export async function createTransactionEntry(
         category_id:
           direction === 'transfer' ? null : values.category_id,
         bank_account_id: getAccountId(values.financial_account, 'bank'),
-        card_account_id: getAccountId(values.financial_account, 'card'),
+        card_account_id:
+          values.payment_method === 'credit'
+            ? values.credit_account_id
+            : null,
         destination_bank_account_id:
           direction === 'transfer'
             ? getAccountId(values.destination_bank_account, 'bank')
             : null,
         payment_method: values.payment_method,
-        series_type: isOneOff ? null : kind,
-        recurrence_kind: isInstallment ? 'installment' : 'recurring',
+        credit_account_id:
+          values.payment_method === 'credit'
+            ? values.credit_account_id
+            : null,
+        recurrence_configured: values.recurrence_configured,
+        series_type: kind === 'one_off' ? null : kind,
+        recurrence_kind: values.series_mode === 'installment'
+          ? 'installment'
+          : 'recurring',
         frequency: values.frequency,
         interval_count: Number(values.interval_count),
-        end_date: values.end_date || null,
-        installment_count: isInstallment
-          ? Number(values.installment_count)
-          : null,
-        amount_rule: 'fixed',
+        end_date: values.without_end ? null : values.end_date || null,
+        installment_count:
+          values.series_mode === 'installment'
+            ? Number(values.installment_count)
+            : null,
+        schedule_rule: getScheduleRule(values),
         settled: values.settled,
         settled_at: values.settled
           ? `${values.date}T12:00:00.000Z`
           : null,
       },
+      p_bank_card_id: values.bank_card_id || null,
     },
   )
 
   if (error) {
     throw error
   }
+
+  const { error: unlinkError } = await createSupabaseClient().rpc(
+    'unlink_payroll_deduction',
+    { p_target_transaction_id: transactionId },
+  )
+  if (unlinkError) throw unlinkError
 
   return data
 }

@@ -1,17 +1,37 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { FocusEvent as ReactFocusEvent, ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import { Repeat2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CurrencyInput } from '@/components/ui/currency-input'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Dialog } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
+import { FormValidationSummary } from '@/components/ui/form-validation-summary'
 import { Input } from '@/components/ui/input'
 import { Select, type SelectOption } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
+import { SwitchField } from '@/components/ui/switch-field'
+import {
+  BankAccountOption,
+  BankAccountOptionLogo,
+} from '@/features/accounts/components/bank-account-option'
+import { BankCardOption } from '@/features/accounts/components/bank-card-option'
 import { useAccounts } from '@/features/accounts/hooks/use-accounts'
+import { CategorySelect } from '@/features/categories/components/category-select'
 import { useCategories } from '@/features/categories/hooks/use-categories'
 import { useCreateTransaction } from '@/features/transactions/hooks/use-create-transaction'
+import { getPayrollIncomeOptions } from '@/features/transactions/transaction-service'
+import { getBankCardTransactionSelection } from '@/features/transactions/transaction-card-selection'
+import { RecurrenceFormDialog } from '@/features/transactions/components/recurrence-form-dialog'
+import { TransactionCancelDialog } from '@/features/transactions/components/transaction-cancel-dialog'
+import { getInstallmentAmounts } from '@/features/transactions/installment-amount'
+import {
+  getRecurrenceSummary,
+  getSeriesDefaults,
+  type RecurrenceValues,
+} from '@/features/transactions/transaction-recurrence'
 import {
   getTransactionFormSchema,
   type TransactionFormValues,
@@ -19,23 +39,45 @@ import {
 import {
   transactionKindLabels,
   type TransactionKind,
+  type TransactionRow,
 } from '@/features/transactions/transaction-types'
 
 type TransactionFormDialogProps = {
   open: boolean
   userId: string
   kind: TransactionKind
+  transaction?: TransactionRow | null
+  initialBankAccountId?: string
+  fixedBankAccountId?: string
+  initialDirection?: TransactionFormValues['direction']
+  fixedDirection?: TransactionFormValues['direction']
+  defaultScheduleType?: TransactionFormValues['schedule_type']
+  fixedFrequency?: TransactionFormValues['frequency']
+  title?: string
+  initialValues?: Partial<TransactionFormValues>
+  onSubmitOverride?: (values: TransactionFormValues) => Promise<void>
+  onAutoSave?: (values: TransactionFormValues) => Promise<void>
+  onSaved?: () => Promise<void> | void
+  submitLabel?: string
+  hideCloseButton?: boolean
+  hideSubmitButton?: boolean
+  autoSaveTransaction?: boolean
+  requireValidSubmit?: boolean
+  submitDisabled?: boolean
+  submitDisabledMessage?: string
+  submitGuard?: (values: Partial<TransactionFormValues>) => boolean
+  submitGuardMessage?: string
+  confirmDiscardChanges?: boolean
+  footerActions?: ReactNode
+  footerActionItems?: Array<{
+    label: string
+    onClick: () => void
+    disabled?: boolean
+  }>
   onOpenChange: (open: boolean) => void
 }
 
-const frequencyOptions: SelectOption[] = [
-  { value: 'daily', label: 'Diariamente' },
-  { value: 'weekly', label: 'Semanalmente' },
-  { value: 'monthly', label: 'Mensalmente' },
-  { value: 'yearly', label: 'Anualmente' },
-]
-
-const paymentMethodOptions: SelectOption[] = [
+const allPaymentMethodOptions: SelectOption[] = [
   { value: 'pix', label: 'Pix' },
   { value: 'debit', label: 'Cartão de débito' },
   { value: 'credit', label: 'Cartão de crédito' },
@@ -48,6 +90,31 @@ const paymentMethodOptions: SelectOption[] = [
   { value: 'other', label: 'Outro' },
 ]
 
+const validationLabels: Record<string, string> = {
+  name: 'Descrição',
+  direction: 'Tipo',
+  amount: 'Valor',
+  series_mode: 'Tipo de lançamento',
+  date: 'Data',
+  budget_custom_offset: 'Competência',
+  category_id: 'Categoria',
+  financial_account: 'Conta',
+  destination_bank_account: 'Conta de destino',
+  credit_account_id: 'Conta de crédito',
+  bank_card_id: 'Cartão físico',
+  payroll_income_transaction_id: 'Renda vinculada',
+  payment_method: 'Forma de pagamento',
+  interval_count: 'Intervalo da recorrência',
+  end_date: 'Data final',
+  installment_count: 'Quantidade de parcelas',
+  first_pending_installment: 'Parcela inicial',
+  recurrence_configured: 'Recorrência',
+  schedule_day: 'Dia do mês',
+  schedule_ordinal: 'Dia útil',
+  schedule_relative_days: 'Dias de deslocamento',
+  notes: 'Observações',
+}
+
 function getLocalDate() {
   const now = new Date()
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
@@ -55,62 +122,304 @@ function getLocalDate() {
     .slice(0, 10)
 }
 
-function getDefaultDirection(kind: TransactionKind) {
-  return kind === 'income' ? 'income' : 'expense'
+function getDefaultDirection(
+  kind: TransactionKind,
+): TransactionFormValues['direction'] {
+  return kind === 'one_off'
+    ? ''
+    : kind === 'income'
+      ? 'income'
+      : 'expense'
 }
 
 function getErrorMessage(error: unknown) {
-  return error instanceof Error
-    ? error.message
-    : 'Não foi possível criar a movimentação.'
+  if (error && typeof error === 'object' && 'message' in error) {
+    const message = String(error.message)
+    const detail =
+      'details' in error && error.details ? `: ${String(error.details)}` : ''
+    return `${message}${detail}`
+  }
+
+  return 'Não foi possível criar a movimentação.'
+}
+
+function createPromiseQueue() {
+  let current = Promise.resolve()
+  return {
+    enqueue<T>(operation: () => Promise<T>) {
+      const task = current.then(operation)
+      current = task.then(
+        () => undefined,
+        () => undefined,
+      )
+      return task
+    },
+    wait: () => current,
+  }
 }
 
 export function TransactionFormDialog({
   open,
   userId,
   kind,
+  transaction = null,
+  initialBankAccountId,
+  fixedBankAccountId,
+  initialDirection,
+  fixedDirection,
+  defaultScheduleType,
+  fixedFrequency,
+  title,
+  initialValues,
+  onSubmitOverride,
+  onAutoSave,
+  onSaved,
+  submitLabel,
+  hideCloseButton = false,
+  hideSubmitButton = false,
+  autoSaveTransaction = false,
+  requireValidSubmit = false,
+  submitDisabled = false,
+  submitDisabledMessage,
+  submitGuard,
+  submitGuardMessage,
+  confirmDiscardChanges = false,
+  footerActions,
+  footerActionItems,
   onOpenChange,
 }: TransactionFormDialogProps) {
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [customSavePending, setCustomSavePending] = useState(false)
+  const [autoSaveStatus, setAutoSaveStatus] = useState<
+    'idle' | 'saving' | 'saved' | 'error'
+  >('idle')
+  const [isRecurrenceDialogOpen, setIsRecurrenceDialogOpen] = useState(false)
+  const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false)
+  const [isDiscardDialogOpen, setIsDiscardDialogOpen] = useState(false)
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null)
+  const [autoSaveTimer, setAutoSaveTimer] =
+    useState<ReturnType<typeof setTimeout> | null>(null)
+  const [autoSaveQueue] = useState(createPromiseQueue)
   const accountsQuery = useAccounts(userId)
   const categoriesQuery = useCategories(userId)
-  const createMutation = useCreateTransaction(userId, kind)
+  const createMutation = useCreateTransaction(userId, kind, transaction?.id)
+  const seriesDefaults = getSeriesDefaults(transaction?.series ?? null)
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(getTransactionFormSchema(kind)),
     mode: 'onChange',
     defaultValues: {
-      name: '',
-      direction: getDefaultDirection(kind),
-      amount: '',
-      date: getLocalDate(),
-      budget_month_offset: '0',
+      name: transaction?.name ?? '',
+      direction:
+        transaction?.direction ??
+        fixedDirection ??
+        initialDirection ??
+        getDefaultDirection(kind),
+      amount: String(transaction?.amount ?? ''),
+      amount_mode: 'installment',
+      series_mode: transaction?.series?.recurrence_kind ?? '',
+      date: transaction?.payment_method === 'credit'
+        ? transaction.charge_date ?? transaction.due_date
+        : transaction?.due_date ?? getLocalDate(),
+      budget_month_offset: '',
       budget_custom_offset: '0',
-      category_id: '',
-      financial_account: '',
-      destination_bank_account: '',
-      payment_method: 'pix',
-      frequency: 'monthly',
-      interval_count: '1',
-      end_date: '',
-      installment_count: '12',
-      settled: false,
-      notes: '',
+      category_id: transaction?.category_id ?? '',
+      financial_account: transaction?.bank_account_id
+        ? `bank:${transaction.bank_account_id}`
+        : initialBankAccountId
+          ? `bank:${initialBankAccountId}`
+          : '',
+      credit_account_id: transaction?.card_account_id ?? '',
+      bank_card_id: transaction?.bank_card_id ?? '',
+      payroll_income_transaction_id:
+        transaction?.payroll_income_relationship?.[0]?.source_transaction_id ?? '',
+      destination_bank_account: transaction?.destination_bank_account_id
+        ? `bank:${transaction.destination_bank_account_id}`
+        : '',
+      payment_method:
+        (transaction?.payment_method as
+          | TransactionFormValues['payment_method']
+          | null) ?? '',
+      ...seriesDefaults,
+      frequency:
+        transaction?.series
+          ? seriesDefaults.frequency
+          : fixedFrequency ?? seriesDefaults.frequency,
+      schedule_type:
+        transaction?.series
+          ? seriesDefaults.schedule_type
+          : defaultScheduleType ?? seriesDefaults.schedule_type,
+      recurrence_configured: Boolean(transaction?.series),
+      settled: transaction?.status === 'settled',
+      notes: transaction?.notes ?? '',
+      ...initialValues,
     },
   })
+  const triggerFormValidation = form.trigger
+  useEffect(() => {
+    if (requireValidSubmit) void triggerFormValidation()
+  }, [requireValidSubmit, triggerFormValidation])
+  useEffect(() => {
+    if (autoSaveTimer !== null) return () => clearTimeout(autoSaveTimer)
+  }, [autoSaveTimer])
+  const cancelAutoSaveTimer = useCallback(() => {
+    if (autoSaveTimer !== null) clearTimeout(autoSaveTimer)
+    setAutoSaveTimer(null)
+  }, [autoSaveTimer])
+  const persistAutoSave = useCallback(
+    (values: TransactionFormValues) =>
+      autoSaveQueue.enqueue(async () => {
+        setAutoSaveStatus('saving')
+        if (onAutoSave) {
+          await onAutoSave(values)
+        } else {
+          await createMutation.mutateAsync(values)
+        }
+        const valuesAreCurrent =
+          JSON.stringify(form.getValues()) === JSON.stringify(values)
+        if (valuesAreCurrent) {
+          form.reset(values)
+        }
+        await onSaved?.()
+        return valuesAreCurrent
+      }),
+    [autoSaveQueue, createMutation, form, onAutoSave, onSaved],
+  )
+  const scheduleAutoSave = useCallback((delay: number) => {
+    if (!onAutoSave && !autoSaveTransaction) return
+    setAutoSaveStatus('idle')
+    cancelAutoSaveTimer()
+    const timer = setTimeout(() => {
+      setAutoSaveTimer(null)
+      if (!form.formState.isDirty) return
+      const values = form.getValues()
+      void persistAutoSave(values).then(
+        (valuesAreCurrent) => {
+          setAutoSaveStatus(valuesAreCurrent ? 'saved' : 'idle')
+          setSaveError(null)
+        },
+        (error: unknown) => {
+          setAutoSaveStatus('error')
+          setSaveError(getErrorMessage(error))
+        },
+      )
+    }, delay)
+    setAutoSaveTimer(timer)
+  }, [
+    autoSaveTransaction,
+    cancelAutoSaveTimer,
+    form,
+    onAutoSave,
+    persistAutoSave,
+  ])
+  const requestAction = useCallback((action: () => void) => {
+    cancelAutoSaveTimer()
+    if (autoSaveTransaction && form.formState.isDirty) {
+      void persistAutoSave(form.getValues()).then(
+        () => action(),
+        (error: unknown) => {
+          setAutoSaveStatus('error')
+          setSaveError(getErrorMessage(error))
+        },
+      )
+      return
+    }
+    const proceed = () => {
+      void autoSaveQueue.wait().then(() => {
+        action()
+      })
+    }
+    if (confirmDiscardChanges && form.formState.isDirty) {
+      setPendingAction(() => proceed)
+      setIsDiscardDialogOpen(true)
+      return
+    }
+    proceed()
+  }, [
+    autoSaveQueue,
+    autoSaveTransaction,
+    cancelAutoSaveTimer,
+    confirmDiscardChanges,
+    form,
+    persistAutoSave,
+  ])
+  const requestClose = useCallback(() => {
+    requestAction(() => onOpenChange(false))
+  }, [onOpenChange, requestAction])
+  const handleFormChange = useCallback(
+    () => scheduleAutoSave(500),
+    [scheduleAutoSave],
+  )
+  const handleFormBlur = useCallback(
+    (event: ReactFocusEvent<HTMLFormElement>) => {
+      if (
+        event.relatedTarget instanceof Element &&
+        event.relatedTarget.closest('[data-skip-autosave]')
+      ) {
+        cancelAutoSaveTimer()
+        return
+      }
+      scheduleAutoSave(150)
+    },
+    [cancelAutoSaveTimer, scheduleAutoSave],
+  )
   const direction = useWatch({ control: form.control, name: 'direction' })
   const financialAccount = useWatch({
     control: form.control,
     name: 'financial_account',
   })
   const settled = useWatch({ control: form.control, name: 'settled' })
+  const paymentMethod = useWatch({
+    control: form.control,
+    name: 'payment_method',
+  })
+  const bankCardId = useWatch({ control: form.control, name: 'bank_card_id' })
+  const destinationBankAccount = useWatch({
+    control: form.control,
+    name: 'destination_bank_account',
+  })
+  const watchedValues = useWatch({ control: form.control })
   const budgetMonthOffset = useWatch({
     control: form.control,
     name: 'budget_month_offset',
   })
+  const recurrenceConfigured = useWatch({
+    control: form.control,
+    name: 'recurrence_configured',
+  })
+  const amountMode = useWatch({ control: form.control, name: 'amount_mode' })
+  const seriesMode = useWatch({ control: form.control, name: 'series_mode' })
+  const amount = useWatch({ control: form.control, name: 'amount' })
+  const installmentCount = useWatch({
+    control: form.control,
+    name: 'installment_count',
+  })
+  const withoutEnd = useWatch({ control: form.control, name: 'without_end' })
   const isOneOff = kind === 'one_off'
-  const isInstallment = kind === 'debt' || kind === 'installment'
-  const isRecurring = !isOneOff
+  const isOneOffCredit = isOneOff && paymentMethod === 'credit'
+  const isInstallment = !isOneOff && seriesMode === 'installment'
   const isTransfer = isOneOff && direction === 'transfer'
+  const isPayrollDeduction = paymentMethod === 'payroll_deduction'
+  const isPayrollSeries = isPayrollDeduction && !isOneOff
+  const isEditingPayrollSeries =
+    Boolean(transaction?.series_id) && transaction?.payment_method === 'payroll_deduction'
+  const canCancelTransaction = transaction
+    ? transaction.series_id
+      ? Boolean(transaction.series?.is_active)
+      : (transaction.status === 'pending' || transaction.status === 'projected') &&
+        transaction.settlements.length === 0
+    : false
+  const showSeriesChoice =
+    !isOneOff && kind !== 'income' &&
+    (paymentMethod === 'credit' || isPayrollDeduction)
+  const isCreditInstallment = isInstallment && paymentMethod === 'credit'
+  const isRecurring =
+    !isOneOff && Boolean(paymentMethod) && !isPayrollDeduction &&
+    !isCreditInstallment && (!showSeriesChoice || seriesMode === 'recurring')
+  const showInstallments = isInstallment
+  const installmentAmounts =
+    showInstallments && amountMode === 'total'
+      ? getInstallmentAmounts(amount, installmentCount)
+      : null
   const accounts = accountsQuery.data
   const categories = categoriesQuery.data?.categories ?? []
 
@@ -119,21 +428,140 @@ export function TransactionFormDialog({
       .filter((account) => account.is_active)
       .map((account) => ({
         value: `bank:${account.id}`,
-        label: account.bank_name
-          ? `${account.bank_name} · ${account.name}`
-          : account.name,
+        label: account.name,
       }))
-    const cardOptions =
-      isTransfer || kind === 'income'
-        ? []
-        : (accounts?.cardAccounts ?? [])
-            .filter((account) => account.is_active)
-            .map((account) => ({
-              value: `card:${account.id}`,
-              label: `${account.institution_name} · ${account.name}`,
-            }))
-    return [...bankOptions, ...cardOptions]
-  }, [accounts, isTransfer, kind])
+    return bankOptions
+  }, [accounts])
+  const selectedBankAccount = accounts?.bankAccounts.find(
+    (account) => `bank:${account.id}` === financialAccount,
+  )
+  useEffect(() => {
+    if (selectedBankAccount?.account_type === 'benefits') {
+      if (form.getValues('payment_method') !== 'benefit_card') {
+        form.setValue('payment_method', 'benefit_card', {
+          shouldValidate: true,
+        })
+      }
+    } else if (
+      selectedBankAccount &&
+      form.getValues('payment_method') === 'benefit_card'
+    ) {
+      form.setValue('payment_method', '', { shouldValidate: true })
+    }
+  }, [form, selectedBankAccount])
+  const selectedCreditAccounts = accounts?.cardAccounts.filter(
+    (account) =>
+      account.is_active &&
+      account.bank_account_id === selectedBankAccount?.id,
+  ) ?? []
+  const selectedBankCard = accounts?.bankCards.find(
+    (card) => card.id === bankCardId,
+  )
+  const selectedBankCardAccount = accounts?.bankAccounts.find(
+    (account) => account.id === selectedBankCard?.bank_account_id,
+  )
+  const selectedDestinationBankAccount = accounts?.bankAccounts.find(
+    (account) => `bank:${account.id}` === destinationBankAccount,
+  )
+  const linkedIncomeId =
+    transaction?.payroll_income_relationship?.[0]?.source_transaction_id
+  const payrollIncomeQuery = useQuery({
+    queryKey: [
+      'payroll-income-options',
+      userId,
+      selectedBankAccount?.id,
+      linkedIncomeId,
+      kind !== 'one_off',
+    ],
+    queryFn: () =>
+      getPayrollIncomeOptions(
+        userId,
+        selectedBankAccount?.id ?? '',
+        linkedIncomeId,
+        kind !== 'one_off',
+      ),
+    enabled: Boolean(selectedBankAccount?.id),
+  })
+  const hasSingleCreditAccount = selectedCreditAccounts.length === 1
+  const bankCardOptions = useMemo<SelectOption[]>(() => {
+    const bankAccounts = accounts?.bankAccounts ?? []
+    const cards = (accounts?.bankCards ?? []).filter((card) => {
+      const bankAccount = bankAccounts.find(
+        (account) => account.id === card.bank_account_id,
+      )
+      return (
+        card.id === transaction?.bank_card_id ||
+        (card.is_active && bankAccount?.is_active)
+      )
+    })
+    return cards.map((card) => {
+      const bankAccount = bankAccounts.find(
+        (account) => account.id === card.bank_account_id,
+      )
+      return {
+        value: card.id,
+        label: `${bankAccount?.name ?? 'Conta bancária'} · Final ${card.last_four_digits}${card.name ? ` · ${card.name}` : ''}`,
+      }
+    })
+  }, [accounts, transaction?.bank_card_id])
+  const selectedPaymentMethods = useMemo(() => {
+    if (
+      !selectedBankAccount ||
+      selectedBankAccount.account_type === 'benefits'
+    ) {
+      return []
+    }
+    const configured = allPaymentMethodOptions.filter((option) =>
+      selectedBankAccount?.payment_methods.includes(
+        option.value as never,
+      ) &&
+      (option.value !== 'benefit_card' ||
+        selectedBankAccount.account_type === 'benefits'),
+    )
+    if (direction === 'transfer') {
+      return configured.filter(
+        (option) => option.value === 'bank_transfer' || option.value === 'pix',
+      )
+    }
+    const accountSpecific = [...configured]
+    const defaultCardMethod =
+      selectedBankAccount.account_type === 'benefits'
+        ? 'benefit_card'
+        : 'debit'
+    if (
+      !accountSpecific.some((option) => option.value === defaultCardMethod)
+    ) {
+      const defaultOption = allPaymentMethodOptions.find(
+        (option) => option.value === defaultCardMethod,
+      )
+      if (defaultOption) {
+        accountSpecific.push(defaultOption)
+      }
+    }
+    if (selectedCreditAccounts.length > 0) {
+      accountSpecific.push({
+        value: 'credit',
+        label: 'Cartão de crédito',
+      })
+    }
+    if (
+      direction === 'expense' &&
+      payrollIncomeQuery.data?.length &&
+      (!transaction?.series_id || transaction.payment_method === 'payroll_deduction')
+    ) {
+      accountSpecific.push({
+        value: 'payroll_deduction',
+        label: 'Desconto em folha',
+      })
+    }
+    return accountSpecific
+  }, [
+    direction,
+    selectedBankAccount,
+    selectedCreditAccounts.length,
+    payrollIncomeQuery.data?.length,
+    transaction,
+  ])
 
   const destinationOptions = useMemo<SelectOption[]>(
     () =>
@@ -145,66 +573,76 @@ export function TransactionFormDialog({
         )
         .map((account) => ({
           value: `bank:${account.id}`,
-          label: account.bank_name
-            ? `${account.bank_name} · ${account.name}`
-            : account.name,
+          label: account.name,
         })),
     [accounts, financialAccount],
   )
 
-  const categoryOptions = categories
-    .filter(
-      (category) =>
-        category.is_active &&
-        (direction === 'income'
-          ? category.category_type === 'income'
-          : category.category_type === 'expense'),
-    )
-    .map((category) => ({
-      value: category.id,
-      label: category.name,
-    }))
-
-  useEffect(() => {
-    if (!form.getValues('financial_account') && financialAccountOptions[0]) {
-      form.setValue('financial_account', financialAccountOptions[0].value, {
-        shouldValidate: true,
-      })
+  function resetTotalAmount() {
+    if (form.getValues('amount_mode') === 'total') {
+      form.setValue('amount', '', { shouldDirty: true, shouldValidate: true })
+      form.setValue('amount_mode', 'installment', { shouldValidate: true })
     }
-    if (!form.getValues('category_id') && categoryOptions[0] && !isTransfer) {
-      form.setValue('category_id', categoryOptions[0].value, {
-        shouldValidate: true,
-      })
-    }
-  }, [categoryOptions, financialAccountOptions, form, isTransfer])
+  }
 
   async function submit(values: TransactionFormValues) {
     setSaveError(null)
     try {
-      await createMutation.mutateAsync(values)
+      if (autoSaveTransaction) {
+        cancelAutoSaveTimer()
+        await persistAutoSave(values)
+        return
+      } else if (onSubmitOverride) {
+        setCustomSavePending(true)
+        cancelAutoSaveTimer()
+        await autoSaveQueue.wait()
+        await onSubmitOverride(values)
+      } else {
+        await createMutation.mutateAsync(values)
+      }
+      await onSaved?.()
       onOpenChange(false)
     } catch (error) {
       setSaveError(getErrorMessage(error))
+    } finally {
+      setCustomSavePending(false)
     }
   }
 
   const errors = form.formState.errors
   const isLoading = accountsQuery.isPending || categoriesQuery.isPending
+  const isSaving = createMutation.isPending || customSavePending
+  const submitGuardFailed =
+    submitGuard !== undefined && !submitGuard(watchedValues)
+  const recurrenceValues = form.getValues() as TransactionFormValues
 
   return (
     <Dialog
       open={open}
-      title={`Nova movimentação · ${transactionKindLabels[kind]}`}
-      onOpenChange={onOpenChange}
+      title={
+        title ??
+        `${transaction ? 'Editar' : 'Nova'} movimentação · ${transactionKindLabels[kind]}`
+      }
+      onOpenChange={(nextOpen) => {
+        if (
+          !nextOpen &&
+          !isCancelDialogOpen &&
+          !isDiscardDialogOpen
+        ) {
+          requestClose()
+        }
+      }}
       className="max-w-2xl"
     >
       <form
         className="space-y-4"
         noValidate
+        onChangeCapture={handleFormChange}
+        onBlurCapture={handleFormBlur}
         onSubmit={form.handleSubmit(submit)}
       >
-        {isOneOff && (
-          <FormField id="transaction-direction" label="Tipo">
+        {isOneOff && !fixedDirection && (
+          <FormField id="transaction-direction" label="Tipo" error={errors.direction?.message}>
             <Controller
               control={form.control}
               name="direction"
@@ -213,16 +651,30 @@ export function TransactionFormDialog({
                   id="transaction-direction"
                   value={field.value}
                   options={[
+                    { value: '', label: 'Selecione o tipo' },
                     { value: 'expense', label: 'Saída' },
                     { value: 'income', label: 'Entrada' },
                     { value: 'transfer', label: 'Transferência' },
                   ]}
                   aria-label="Tipo da movimentação"
+                  aria-invalid={Boolean(errors.direction)}
+                  aria-describedby={errors.direction ? 'transaction-direction-error' : undefined}
                   onValueChange={(value) => {
                     field.onChange(value)
                     form.setValue('category_id', '', {
                       shouldValidate: true,
                     })
+                    if (value !== 'expense') {
+                      form.setValue('bank_card_id', '', {
+                        shouldValidate: true,
+                      })
+                    }
+                    if (form.getValues('payment_method') === 'payroll_deduction') {
+                      form.setValue('payment_method', '', { shouldValidate: true })
+                      form.setValue('payroll_income_transaction_id', '', {
+                        shouldValidate: true,
+                      })
+                    }
                   }}
                 />
               )}
@@ -248,48 +700,6 @@ export function TransactionFormDialog({
               {...form.register('name')}
             />
           </FormField>
-          <FormField
-            id="transaction-amount"
-            label={isRecurring && isInstallment ? 'Valor da parcela' : 'Valor'}
-            error={errors.amount?.message}
-          >
-            <Controller
-              control={form.control}
-              name="amount"
-              render={({ field }) => (
-                <CurrencyInput
-                  id="transaction-amount"
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  ref={field.ref}
-                  aria-invalid={Boolean(errors.amount)}
-                />
-              )}
-            />
-          </FormField>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField
-            id="transaction-date"
-            label={isRecurring ? 'Primeira ocorrência' : 'Data'}
-            error={errors.date?.message}
-          >
-            <Controller
-              control={form.control}
-              name="date"
-              render={({ field }) => (
-                <DatePicker
-                  id="transaction-date"
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  ref={field.ref}
-                  aria-invalid={Boolean(errors.date)}
-                />
-              )}
-            />
-          </FormField>
-
           {!isTransfer ? (
             <FormField
               id="transaction-category"
@@ -300,10 +710,12 @@ export function TransactionFormDialog({
                 control={form.control}
                 name="category_id"
                 render={({ field }) => (
-                  <Select
+                  <CategorySelect
                     id="transaction-category"
+                    userId={userId}
                     value={field.value}
-                    options={categoryOptions}
+                    categories={categories}
+                    categoryType={direction === 'income' ? 'income' : 'expense'}
                     disabled={isLoading}
                     aria-label="Categoria"
                     onValueChange={field.onChange}
@@ -325,6 +737,28 @@ export function TransactionFormDialog({
                     id="transaction-destination"
                     value={field.value}
                     options={destinationOptions}
+                    renderOption={({ option, checked }) => {
+                      const account = accounts?.bankAccounts.find(
+                        (item) => `bank:${item.id}` === option.value,
+                      )
+                      return account ? (
+                        <BankAccountOption
+                          account={account}
+                          userId={userId}
+                          checked={checked}
+                        />
+                      ) : (
+                        option.label
+                      )
+                    }}
+                    leftSection={
+                      selectedDestinationBankAccount ? (
+                        <BankAccountOptionLogo
+                          account={selectedDestinationBankAccount}
+                          userId={userId}
+                        />
+                      ) : undefined
+                    }
                     disabled={isLoading}
                     aria-label="Conta de destino"
                     onValueChange={field.onChange}
@@ -336,9 +770,93 @@ export function TransactionFormDialog({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
+          {direction === 'expense' && bankCardOptions.length > 0 && (
+            <FormField
+              id="transaction-bank-card"
+              label="Cartão físico (opcional)"
+              error={errors.bank_card_id?.message}
+            >
+              <Controller
+                control={form.control}
+                name="bank_card_id"
+                render={({ field }) => (
+                  <Select
+                    id="transaction-bank-card"
+                    value={field.value}
+                    options={[
+                      { value: '', label: 'Nenhum cartão físico' },
+                      ...bankCardOptions,
+                    ]}
+                    renderOption={({ option, checked }) => {
+                      const card = accounts?.bankCards.find(
+                        (item) => item.id === option.value,
+                      )
+                      if (!card) return option.label
+                      const account = accounts?.bankAccounts.find(
+                        (item) => item.id === card.bank_account_id,
+                      )
+                      return (
+                        <BankCardOption
+                          card={card}
+                          account={account}
+                          userId={userId}
+                          checked={checked}
+                        />
+                      )
+                    }}
+                    leftSection={
+                      selectedBankCard && selectedBankCardAccount ? (
+                        <BankAccountOptionLogo
+                          account={selectedBankCardAccount}
+                          userId={userId}
+                        />
+                      ) : undefined
+                    }
+                    disabled={isLoading}
+                    aria-label="Cartão físico"
+                    onValueChange={(value) => {
+                      field.onChange(value)
+                      const card = accounts?.bankCards.find(
+                        (item) => item.id === value,
+                      )
+                      if (!card) {
+                        return
+                      }
+
+                      const selection = getBankCardTransactionSelection(
+                        card,
+                        form.getValues('payment_method'),
+                        accounts?.cardAccounts ?? [],
+                      )
+                      form.setValue(
+                        'financial_account',
+                        selection.financialAccount,
+                        { shouldValidate: true },
+                      )
+                      form.setValue(
+                        'payment_method',
+                        selection.paymentMethod,
+                        { shouldValidate: true },
+                      )
+                      form.setValue(
+                        'credit_account_id',
+                        selection.creditAccountId,
+                        { shouldValidate: true },
+                      )
+                    }}
+                  />
+                )}
+              />
+              {selectedBankCard && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  A conta e a função disponíveis são determinadas pelo cartão.
+                </p>
+              )}
+            </FormField>
+          )}
           <FormField
             id="transaction-account"
-            label={isTransfer ? 'Conta de origem' : 'Conta ou cartão'}
+            label={isTransfer ? 'Conta de origem' : 'Conta bancária'}
             error={errors.financial_account?.message}
           >
             <Controller
@@ -348,114 +866,383 @@ export function TransactionFormDialog({
                 <Select
                   id="transaction-account"
                   value={field.value}
-                  options={
-                    isTransfer
-                      ? financialAccountOptions.filter((option) =>
-                          option.value.startsWith('bank:'),
-                        )
-                      : financialAccountOptions
+                  options={[
+                    { value: '', label: 'Selecione uma conta' },
+                    ...financialAccountOptions,
+                  ]}
+                  renderOption={({ option, checked }) => {
+                    const account = accounts?.bankAccounts.find(
+                      (item) => `bank:${item.id}` === option.value,
+                    )
+                    return account ? (
+                      <BankAccountOption
+                        account={account}
+                        userId={userId}
+                        checked={checked}
+                      />
+                    ) : (
+                      option.label
+                    )
+                  }}
+                  leftSection={
+                    selectedBankAccount ? (
+                      <BankAccountOptionLogo
+                        account={selectedBankAccount}
+                        userId={userId}
+                      />
+                    ) : undefined
                   }
-                  disabled={isLoading}
+                  disabled={
+                    isLoading ||
+                    isEditingPayrollSeries ||
+                    Boolean(fixedBankAccountId)
+                  }
                   aria-label={
-                    isTransfer ? 'Conta de origem' : 'Conta ou cartão'
+                    isTransfer ? 'Conta de origem' : 'Conta bancária'
                   }
-                  onValueChange={field.onChange}
+                  onValueChange={(value) => {
+                    field.onChange(value)
+                    if (!transaction) {
+                      resetTotalAmount()
+                      form.setValue('series_mode', '', { shouldValidate: true })
+                    }
+                    form.setValue('payment_method', '', {
+                      shouldValidate: true,
+                    })
+                    form.setValue('credit_account_id', '', {
+                      shouldValidate: true,
+                    })
+                    form.setValue('bank_card_id', '', {
+                      shouldValidate: true,
+                    })
+                    form.setValue('payroll_income_transaction_id', '', {
+                      shouldValidate: true,
+                    })
+                  }}
                 />
               )}
             />
           </FormField>
-          <FormField id="transaction-payment-method" label="Forma de pagamento">
-            <Controller
-              control={form.control}
-              name="payment_method"
-              render={({ field }) => (
-                <Select
-                  id="transaction-payment-method"
-                  value={field.value}
-                  options={paymentMethodOptions}
-                  aria-label="Forma de pagamento"
-                  onValueChange={field.onChange}
-                />
-              )}
-            />
-          </FormField>
-        </div>
-
-        {isRecurring && (
-          <section
-            aria-labelledby="recurrence-fields-heading"
-            className="space-y-4 rounded-md border border-border bg-muted/20 p-4"
-          >
-            <div>
-              <h3
-                id="recurrence-fields-heading"
-                className="text-sm font-medium"
+          {selectedBankAccount?.account_type !== 'benefits' && (
+            <FormField
+              id="transaction-payment-method"
+              label="Forma de pagamento"
+              error={errors.payment_method?.message}
+            >
+              <Controller
+                control={form.control}
+                name="payment_method"
+                render={({ field }) => (
+                  <Select
+                    id="transaction-payment-method"
+                    value={field.value}
+                    options={[
+                      {
+                        value: '',
+                        label: selectedBankAccount
+                          ? 'Selecione uma forma de pagamento'
+                          : 'Selecione uma conta primeiro',
+                      },
+                      ...selectedPaymentMethods,
+                    ]}
+                    disabled={!selectedBankAccount || isEditingPayrollSeries}
+                    aria-label="Forma de pagamento"
+                    aria-invalid={Boolean(errors.payment_method)}
+                    aria-describedby={errors.payment_method ? 'transaction-payment-method-error' : undefined}
+                    onValueChange={(value) => {
+                      field.onChange(value)
+                      if (!transaction) {
+                        resetTotalAmount()
+                        form.setValue('series_mode', '', { shouldValidate: true })
+                      }
+                      if (
+                        isOneOff &&
+                        value === 'credit' &&
+                        transaction?.payment_method !== 'credit'
+                      ) {
+                        form.setValue('budget_month_offset', '')
+                        form.setValue('budget_custom_offset', '0')
+                        form.setValue('settled', false)
+                      }
+                      if (value === 'credit' && hasSingleCreditAccount) {
+                        form.setValue(
+                          'credit_account_id',
+                          selectedCreditAccounts[0].id,
+                          { shouldValidate: true },
+                        )
+                      } else if (value !== 'credit') {
+                        form.setValue('credit_account_id', '', {
+                          shouldValidate: true,
+                        })
+                      }
+                      if (
+                        selectedBankCard &&
+                        !selectedBankCard.payment_methods.some(
+                          (method) => method === value,
+                        )
+                      ) {
+                        form.setValue('bank_card_id', '', {
+                          shouldValidate: true,
+                        })
+                      }
+                      if (value !== 'payroll_deduction') {
+                        form.setValue('payroll_income_transaction_id', '', {
+                          shouldValidate: true,
+                        })
+                      }
+                    }}
+                  />
+                )}
+              />
+            </FormField>
+          )}
+          {paymentMethod === 'credit' &&
+            !hasSingleCreditAccount && (
+              <FormField
+                id="transaction-credit-account"
+                label="Conta de crédito"
+                error={errors.credit_account_id?.message}
               >
-                {isInstallment ? 'Parcelamento' : 'Recorrência'}
-              </h3>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {isInstallment
-                  ? 'A regra informa o número total de ocorrências; a primeira já será adicionada à lista.'
-                  : 'A regra ficará ativa para gerar futuras ocorrências sem preencher meses infinitamente.'}
-              </p>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField id="transaction-frequency" label="Frequência">
                 <Controller
                   control={form.control}
-                  name="frequency"
+                  name="credit_account_id"
                   render={({ field }) => (
                     <Select
-                      id="transaction-frequency"
+                      id="transaction-credit-account"
                       value={field.value}
-                      options={frequencyOptions}
-                      aria-label="Frequência"
+                      options={[
+                        { value: '', label: 'Selecione uma conta de crédito' },
+                        ...selectedCreditAccounts.map((account) => ({
+                          value: account.id,
+                          label: `${account.institution_name} · ${account.name}`,
+                        })),
+                      ]}
+                      aria-label="Conta de crédito"
                       onValueChange={field.onChange}
                     />
                   )}
                 />
               </FormField>
-              <FormField
-                id="transaction-interval"
-                label="A cada"
-                error={errors.interval_count?.message}
-              >
-                <Input
-                  id="transaction-interval"
-                  inputMode="numeric"
-                  placeholder="1"
-                  {...form.register('interval_count')}
-                />
-              </FormField>
-            </div>
+            )}
+        </div>
 
-            {isInstallment ? (
-              <FormField
-                id="transaction-installments"
-                label="Quantidade de parcelas"
-                error={errors.installment_count?.message}
-              >
-                <Input
-                  id="transaction-installments"
-                  inputMode="numeric"
-                  placeholder="12"
-                  {...form.register('installment_count')}
+        {selectedBankAccount && payrollIncomeQuery.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            Não foi possível carregar as rendas vinculadas à conta.
+          </p>
+        )}
+
+        {showSeriesChoice && (
+          <FormField
+            id="transaction-series-mode"
+            label={isPayrollDeduction ? 'Tipo de desconto' : 'Tipo de lançamento no crédito'}
+            error={errors.series_mode?.message}
+          >
+            <Controller
+              control={form.control}
+              name="series_mode"
+              render={({ field }) => (
+                <Select
+                  id="transaction-series-mode"
+                  value={field.value}
+                  disabled={Boolean(transaction)}
+                  options={[
+                    { value: '', label: 'Selecione o tipo de lançamento' },
+                    { value: 'installment', label: isPayrollDeduction ? 'Parcelado' : 'Compra parcelada' },
+                    { value: 'recurring', label: isPayrollDeduction ? 'Recorrente' : 'Cobrança recorrente' },
+                  ]}
+                  onValueChange={(value) => {
+                    resetTotalAmount()
+                    field.onChange(value)
+                  }}
                 />
-              </FormField>
-            ) : (
-              <FormField
-                id="transaction-end-date"
-                label="Término (opcional)"
-                error={errors.end_date?.message}
-              >
+              )}
+            />
+          </FormField>
+        )}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          {isPayrollDeduction && (
+            <FormField
+              id="transaction-payroll-income"
+              label="Renda vinculada"
+              error={errors.payroll_income_transaction_id?.message}
+            >
+              <Controller
+                control={form.control}
+                name="payroll_income_transaction_id"
+                render={({ field }) => (
+                  <Select
+                    id="transaction-payroll-income"
+                    value={field.value}
+                    disabled={Boolean(transaction?.series_id)}
+                    options={[
+                      {
+                        value: '',
+                        label: isPayrollSeries
+                          ? 'Selecione a renda recorrente'
+                          : 'Selecione a ocorrência da renda',
+                      },
+                      ...(payrollIncomeQuery.data ?? []).map((income) => ({
+                        value: income.id,
+                        label: isPayrollSeries
+                          ? income.name
+                          : `${income.name} · ${new Intl.DateTimeFormat(
+                            'pt-BR',
+                          ).format(new Date(`${income.due_date}T00:00:00`))}`,
+                      })),
+                    ]}
+                    aria-label="Renda vinculada ao desconto em folha"
+                    onValueChange={field.onChange}
+                  />
+                )}
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                {isPayrollSeries
+                  ? 'O vínculo é com a renda recorrente; o desconto começa na próxima ocorrência em aberto.'
+                  : 'Selecione a ocorrência de renda à qual este desconto será vinculado.'}
+              </p>
+            </FormField>
+          )}
+          {showInstallments && !transaction && !isPayrollDeduction && (
+            <FormField id="transaction-amount-mode" label="Informar">
+              <Controller
+                control={form.control}
+                name="amount_mode"
+                render={({ field }) => (
+                  <Select
+                    id="transaction-amount-mode"
+                    value={field.value}
+                    options={[
+                      { value: 'installment', label: 'Valor da parcela' },
+                      { value: 'total', label: 'Valor total' },
+                    ]}
+                    onValueChange={(value) => {
+                      field.onChange(value)
+                      form.setValue('amount', '', {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }}
+                  />
+                )}
+              />
+            </FormField>
+          )}
+          <div
+            className={
+              !isOneOffCredit &&
+              !isPayrollDeduction &&
+              (!showInstallments || transaction)
+                ? 'sm:col-span-2'
+                : undefined
+            }
+          >
+            <FormField
+              id="transaction-amount"
+              label={showInstallments ? amountMode === 'total' ? 'Valor total' : 'Valor da parcela' : 'Valor'}
+              error={errors.amount?.message}
+            >
+              <Controller
+                control={form.control}
+                name="amount"
+                render={({ field }) => (
+                  <CurrencyInput
+                    id="transaction-amount"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    ref={field.ref}
+                    aria-invalid={Boolean(errors.amount)}
+                  />
+                )}
+              />
+            </FormField>
+            {installmentAmounts && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Parcelas de {Number(installmentAmounts.installment).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })};
+                última parcela de {Number(installmentAmounts.last).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.
+              </p>
+            )}
+          </div>
+          {isOneOffCredit && (
+            <FormField
+              id="transaction-date"
+              label="Data da compra"
+              error={errors.date?.message}
+            >
+              <Controller
+                control={form.control}
+                name="date"
+                render={({ field }) => (
+                  <DatePicker
+                    id="transaction-date"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    ref={field.ref}
+                    aria-invalid={Boolean(errors.date)}
+                  />
+                )}
+              />
+            </FormField>
+          )}
+        </div>
+
+        {isPayrollDeduction && showInstallments && !transaction && (
+          <FormField id="transaction-payroll-amount-mode" label="Informar">
+            <Controller
+              control={form.control}
+              name="amount_mode"
+              render={({ field }) => (
+                <Select
+                  id="transaction-payroll-amount-mode"
+                  value={field.value}
+                  options={[
+                    { value: 'installment', label: 'Valor da parcela' },
+                    { value: 'total', label: 'Valor total' },
+                  ]}
+                  onValueChange={(value) => {
+                    field.onChange(value)
+                    form.setValue('amount', '', {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }}
+                />
+              )}
+            />
+          </FormField>
+        )}
+
+        {isPayrollSeries && seriesMode === 'recurring' && (
+          <section className="space-y-4 rounded-md border border-border bg-muted/20 p-4">
+            <p className="text-sm text-muted-foreground">
+              O desconto ocorre a cada recebimento da renda vinculada.
+            </p>
+            <Controller
+              control={form.control}
+              name="without_end"
+              render={({ field }) => (
+                <SwitchField
+                  label="Sem data final"
+                  checked={field.value}
+                  disabled={Boolean(transaction)}
+                  onCheckedChange={(checked) => {
+                    field.onChange(checked)
+                    if (checked) form.setValue('end_date', '', { shouldValidate: true })
+                  }}
+                />
+              )}
+            />
+            {!withoutEnd && (
+              <FormField id="transaction-payroll-end-date" label="Data final" error={errors.end_date?.message}>
                 <Controller
                   control={form.control}
                   name="end_date"
                   render={({ field }) => (
                     <DatePicker
-                      id="transaction-end-date"
+                      id="transaction-payroll-end-date"
                       value={field.value}
+                      disabled={Boolean(transaction)}
                       onValueChange={field.onChange}
                       ref={field.ref}
                     />
@@ -466,31 +1253,144 @@ export function TransactionFormDialog({
           </section>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField
-            id="transaction-budget-period"
-            label="Competência orçamentária"
+        {isRecurring && !isPayrollDeduction && (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-auto min-h-20 w-full justify-start whitespace-normal rounded-md border-dashed p-4 text-left"
+            onClick={() => setIsRecurrenceDialogOpen(true)}
           >
-            <Controller
-              control={form.control}
-              name="budget_month_offset"
-              render={({ field }) => (
-                <Select
-                  id="transaction-budget-period"
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  options={[
-                    { value: '0', label: 'Mês atual' },
-                    { value: '1', label: 'Mês seguinte (+1)' },
-                    { value: '-1', label: 'Mês anterior (-1)' },
-                    { value: 'custom', label: 'Outro período' },
-                  ]}
-                  aria-label="Competência orçamentária"
-                />
+            <span className="grid size-10 shrink-0 place-items-center rounded-md bg-muted text-primary">
+              <Repeat2 size={18} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">
+                {isInstallment ? 'Recorrência do parcelamento' : 'Recorrência'}
+              </span>
+              <span className="mt-1 block whitespace-normal text-xs text-muted-foreground">
+                {recurrenceConfigured
+                  ? getRecurrenceSummary(isInstallment, recurrenceValues)
+                  : 'Clique aqui para configurar as regras de recorrência.'}
+              </span>
+              {recurrenceConfigured && (
+                <span className="mt-1 block text-xs font-medium text-primary">
+                  Clique para editar
+                </span>
               )}
-            />
-          </FormField>
-          {budgetMonthOffset === 'custom' && (
+            </span>
+          </Button>
+        )}
+
+        {showInstallments && (
+          <section className="space-y-4 rounded-md border border-border bg-muted/20 p-4">
+            <div>
+              <h3 className="text-sm font-medium">
+                {isPayrollDeduction ? 'Parcelas do desconto' : isCreditInstallment ? 'Parcelamento no crédito' : 'Parcelas'}
+              </h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {isPayrollDeduction
+                  ? 'Cada parcela acompanha uma ocorrência da renda vinculada.'
+                  : isCreditInstallment
+                  ? 'O vencimento é calculado pela conta de crédito.'
+                  : 'Configure o vencimento das parcelas nas regras acima.'}
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField
+                id="transaction-installment-count"
+                label="Quantidade total"
+                error={errors.installment_count?.message}
+              >
+                <Input
+                  id="transaction-installment-count"
+                  inputMode="numeric"
+                  disabled={Boolean(transaction)}
+                  {...form.register('installment_count')}
+                />
+              </FormField>
+              {!transaction && (
+              <FormField
+                id="transaction-first-installment"
+                label="Parcela inicial"
+                error={errors.first_pending_installment?.message}
+              >
+                <Input
+                  id="transaction-first-installment"
+                  inputMode="numeric"
+                  {...form.register('first_pending_installment')}
+                />
+              </FormField>
+              )}
+            </div>
+            {!transaction && (
+              <p className="text-xs text-muted-foreground">
+                {isPayrollDeduction
+                  ? 'A parcela inicial será vinculada à renda selecionada; as anteriores não serão criadas.'
+                  : 'As parcelas anteriores à parcela inicial serão registradas como realizadas.'}
+              </p>
+            )}
+            {transaction && (
+              <p className="text-xs text-muted-foreground">
+                A quantidade não pode ser alterada na edição de uma ocorrência.
+              </p>
+            )}
+          </section>
+        )}
+
+        {!isPayrollDeduction && !isOneOffCredit && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {(isOneOff || isCreditInstallment || (isRecurring && recurrenceConfigured)) && (
+            <FormField
+              id="transaction-date"
+              label={
+                paymentMethod === 'credit'
+                  ? 'Data da compra'
+                  : isRecurring ? 'Primeira ocorrência' : 'Data'
+              }
+              error={errors.date?.message}
+            >
+              <Controller
+                control={form.control}
+                name="date"
+                render={({ field }) => (
+                  <DatePicker
+                    id="transaction-date"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    ref={field.ref}
+                    aria-invalid={Boolean(errors.date)}
+                  />
+                )}
+              />
+            </FormField>
+          )}
+          {!isOneOff && !transaction?.series_id && (
+            <FormField
+              id="transaction-budget-period"
+              label="Competência orçamentária"
+            >
+              <Controller
+                control={form.control}
+                name="budget_month_offset"
+                render={({ field }) => (
+                  <Select
+                    id="transaction-budget-period"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    options={[
+                      { value: '', label: 'Selecione a competência' },
+                      { value: '0', label: 'Mês do vencimento' },
+                      { value: '1', label: 'Mês seguinte (+1)' },
+                      { value: '-1', label: 'Mês anterior (-1)' },
+                      { value: 'custom', label: 'Outro período' },
+                    ]}
+                    aria-label="Competência orçamentária"
+                  />
+                )}
+              />
+            </FormField>
+          )}
+          {!isOneOff && !transaction?.series_id && budgetMonthOffset === 'custom' && (
             <FormField
               id="transaction-budget-custom-offset"
               label="Deslocamento em meses (-12 a 12)"
@@ -504,63 +1404,229 @@ export function TransactionFormDialog({
               />
             </FormField>
           )}
-          <FormField id="transaction-notes" label="Observações (opcional)">
-            <Input
-              id="transaction-notes"
-              maxLength={1000}
-              placeholder="Informações adicionais"
-              {...form.register('notes')}
-            />
-          </FormField>
         </div>
+        )}
 
-        <div className="flex items-center justify-between gap-4 rounded-md bg-muted/60 px-3 py-3">
-          <div>
-            <p className="text-sm font-medium">Já foi realizada?</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              A primeira ocorrência será registrada como liquidada.
-            </p>
-          </div>
+        <FormField id="transaction-notes" label="Observações (opcional)">
+          <Input
+            id="transaction-notes"
+            maxLength={1000}
+            placeholder="Informações adicionais"
+            {...form.register('notes')}
+          />
+        </FormField>
+
+        {!isPayrollDeduction &&
+          !isOneOffCredit &&
+          (transaction || !isCreditInstallment) && (
           <Controller
             control={form.control}
             name="settled"
             render={({ field }) => (
-              <Switch
+              <SwitchField
+                label="Já foi realizada?"
+                description="A primeira ocorrência será registrada como liquidada."
                 checked={settled}
                 onCheckedChange={field.onChange}
-                aria-label="Movimentação já realizada"
               />
             )}
           />
-        </div>
+        )}
 
+        <FormValidationSummary
+          errors={errors}
+          labels={validationLabels}
+          submitted={form.formState.submitCount > 0}
+        />
         {saveError && (
           <p role="alert" className="text-sm text-destructive">
             Não foi possível salvar: {saveError}
           </p>
         )}
+        {autoSaveStatus === 'saving' && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Salvando alterações automaticamente...
+          </p>
+        )}
+        {autoSaveStatus === 'saved' && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Alterações salvas.
+          </p>
+        )}
+        {submitDisabled && submitDisabledMessage && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {submitDisabledMessage}
+          </p>
+        )}
+        {submitGuardFailed && submitGuardMessage && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {submitGuardMessage}
+          </p>
+        )}
 
-        <div className="flex justify-end gap-2 pt-2">
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={createMutation.isPending}
-            onClick={() => onOpenChange(false)}
-          >
-            Cancelar
-          </Button>
-          <Button
-            type="submit"
-            disabled={
-              createMutation.isPending ||
-              isLoading ||
-              !form.formState.isValid
-            }
-          >
-            {createMutation.isPending ? 'Criando...' : 'Criar movimentação'}
-          </Button>
+        {isRecurrenceDialogOpen && (
+          <RecurrenceFormDialog
+            open={isRecurrenceDialogOpen}
+            isInstallment={isInstallment}
+            userId={userId}
+            referenceDate={form.getValues('date')}
+            values={recurrenceValues as RecurrenceValues}
+            fixedFrequency={fixedFrequency}
+            onOpenChange={setIsRecurrenceDialogOpen}
+            onSave={(values) => {
+              const fields: (keyof RecurrenceValues)[] = [
+                'frequency', 'interval_count', 'end_date', 'without_end',
+                'schedule_type', 'schedule_day', 'schedule_ordinal',
+                'schedule_business_direction', 'schedule_relative_days',
+                'schedule_relative_anchor', 'schedule_weekday_policy',
+                'schedule_consider_holidays', 'schedule_adjustment',
+              ]
+              fields.forEach((field) => {
+                form.setValue(field, values[field], {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              })
+              form.setValue('recurrence_configured', true, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }}
+          />
+        )}
+
+        {transaction && !canCancelTransaction && (
+          <p className="text-xs text-muted-foreground">
+            {transaction.series_id
+              ? 'Esta série já está encerrada.'
+              : transaction.status === 'cancelled'
+                ? 'Esta movimentação já está cancelada.'
+                : 'Movimentações realizadas ou parcialmente realizadas não podem ser canceladas sem estorno.'}
+          </p>
+        )}
+        {transaction?.status === 'cancelled' && (
+          <p className="text-xs text-muted-foreground">
+            Uma ocorrência cancelada não pode ser editada.
+          </p>
+        )}
+        <div
+          className="flex flex-wrap justify-end gap-2 pt-2"
+          data-skip-autosave
+        >
+          {footerActions}
+          {footerActionItems?.map((action) => (
+            <Button
+              key={action.label}
+              type="button"
+              variant="outline"
+              disabled={isSaving || action.disabled}
+              onClick={() => requestAction(action.onClick)}
+            >
+              {action.label}
+            </Button>
+          ))}
+          {transaction && (
+            <Button
+              type="button"
+              variant="destructive"
+              className="mr-auto"
+              disabled={!canCancelTransaction || isSaving}
+              onClick={() => setIsCancelDialogOpen(true)}
+            >
+              {transaction.series_id
+                ? transaction.series?.recurrence_kind === 'installment'
+                  ? 'Cancelar parcelamento'
+                  : 'Cancelar recorrência'
+                : 'Cancelar movimentação'}
+            </Button>
+          )}
+          {!hideCloseButton && (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={isSaving}
+              onClick={requestClose}
+            >
+              Fechar
+            </Button>
+          )}
+          {!hideSubmitButton && (
+            <Button
+              type="submit"
+              disabled={
+                isSaving ||
+                isLoading ||
+                transaction?.status === 'cancelled' ||
+                submitDisabled ||
+                (requireValidSubmit && !form.formState.isValid) ||
+                submitGuardFailed
+              }
+            >
+              {isSaving
+                ? 'Salvando...'
+                : submitLabel ??
+                  (transaction
+                    ? 'Salvar alterações'
+                    : 'Criar movimentação')}
+            </Button>
+          )}
         </div>
       </form>
+      {confirmDiscardChanges && (
+        <Dialog
+          open={isDiscardDialogOpen}
+          title="Descartar alterações?"
+          onOpenChange={(isOpen) => {
+            if (!isOpen) {
+              setIsDiscardDialogOpen(false)
+              setPendingAction(null)
+            }
+          }}
+          className="max-w-md"
+        >
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Há alterações que ainda não foram salvas. Deseja descartá-las e continuar?
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setIsDiscardDialogOpen(false)
+                  setPendingAction(null)
+                }}
+              >
+                Continuar editando
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => {
+                  const action = pendingAction
+                  setIsDiscardDialogOpen(false)
+                  setPendingAction(null)
+                  action?.()
+                }}
+              >
+                Descartar alterações
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+      {transaction && isCancelDialogOpen && (
+        <TransactionCancelDialog
+          transaction={transaction}
+          userId={userId}
+          hasUnsavedChanges={form.formState.isDirty}
+          onClose={() => setIsCancelDialogOpen(false)}
+          onCancelled={async () => {
+            await onSaved?.()
+            onOpenChange(false)
+          }}
+        />
+      )}
     </Dialog>
   )
 }

@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { CalendarDays, Tags, WalletCards } from 'lucide-react'
+import { CalendarDays, Gift, Tags, WalletCards } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { AccountsManager } from '@/features/accounts/components/accounts-manager'
 import { CategoryManager } from '@/features/categories/components/category-manager'
+import { BenefitsManager } from '@/features/benefits/components/benefits-manager'
 import { HolidayManager } from '@/features/holidays/components/holiday-manager'
 
-type FinancialSection = 'accounts' | 'categories' | 'holidays'
+type FinancialSection = 'accounts' | 'benefits' | 'categories' | 'holidays'
 
 type FinancialSettingsDialogProps = {
   open: boolean
@@ -60,6 +61,20 @@ export function FinancialSettingsDialog({
           <Button
             type="button"
             variant="ghost"
+            aria-current={activeSection === 'benefits' ? 'page' : undefined}
+            className={`min-h-10 justify-start whitespace-nowrap sm:w-full ${
+              activeSection === 'benefits'
+                ? 'bg-card text-primary shadow-sm hover:bg-card'
+                : 'text-muted-foreground'
+            }`}
+            onClick={() => setActiveSection('benefits')}
+          >
+            <Gift size={17} aria-hidden="true" />
+            Benefícios
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
             aria-current={activeSection === 'categories' ? 'page' : undefined}
             className={`min-h-10 justify-start whitespace-nowrap sm:w-full ${
               activeSection === 'categories'
@@ -92,6 +107,8 @@ export function FinancialSettingsDialog({
           aria-label={
             activeSection === 'accounts'
               ? 'Contas'
+              : activeSection === 'benefits'
+                ? 'Benefícios'
               : activeSection === 'categories'
                 ? 'Categorias'
                 : 'Feriados'
@@ -101,6 +118,8 @@ export function FinancialSettingsDialog({
           {open &&
             (activeSection === 'accounts' ? (
               <AccountsManager userId={userId} />
+            ) : activeSection === 'benefits' ? (
+              <BenefitsManager userId={userId} />
             ) : activeSection === 'categories' ? (
               <CategoryManager userId={userId} />
             ) : (

@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button'
 import { ColorInput } from '@/components/ui/color-input'
 import { Dialog } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
+import { FormValidationSummary } from '@/components/ui/form-validation-summary'
 import { Input } from '@/components/ui/input'
 import { Select, type SelectOption } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
+import { SwitchField } from '@/components/ui/switch-field'
 import { CategoryIconPicker } from '@/features/categories/components/category-icon-picker'
 import {
   isCategoryIconName,
@@ -31,6 +32,7 @@ type CategoryFormDialogProps = {
   category: Category | null
   initialCategoryType: CategoryType
   nextSortOrderByType: Record<CategoryType, number>
+  fixedCategoryType?: boolean
   isSaving: boolean
   onOpenChange: (open: boolean) => void
   onSave: (values: CategoryFormValues) => Promise<unknown>
@@ -47,6 +49,7 @@ export function CategoryFormDialog({
   category,
   initialCategoryType,
   nextSortOrderByType,
+  fixedCategoryType = false,
   isSaving,
   onOpenChange,
   onSave,
@@ -114,33 +117,35 @@ export function CategoryFormDialog({
           />
         </FormField>
 
-        <FormField
-          id="category-type"
-          label="Tipo"
-          error={typeError}
-        >
-          <Select
+        {!fixedCategoryType && (
+          <FormField
             id="category-type"
-            value={categoryType}
-            options={categoryTypeOptions}
-            aria-label="Tipo"
-            aria-invalid={Boolean(typeError)}
-            aria-describedby={typeError ? 'category-type-error' : undefined}
-            onValueChange={(value) => {
-              if (value === 'expense' || value === 'income') {
-                form.setValue('category_type', value, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                })
-                if (!form.getFieldState('sort_order').isDirty && !category) {
-                  form.setValue('sort_order', nextSortOrderByType[value], {
+            label="Tipo"
+            error={typeError}
+          >
+            <Select
+              id="category-type"
+              value={categoryType}
+              options={categoryTypeOptions}
+              aria-label="Tipo"
+              aria-invalid={Boolean(typeError)}
+              aria-describedby={typeError ? 'category-type-error' : undefined}
+              onValueChange={(value) => {
+                if (value === 'expense' || value === 'income') {
+                  form.setValue('category_type', value, {
+                    shouldDirty: true,
                     shouldValidate: true,
                   })
+                  if (!form.getFieldState('sort_order').isDirty && !category) {
+                    form.setValue('sort_order', nextSortOrderByType[value], {
+                      shouldValidate: true,
+                    })
+                  }
                 }
-              }
-            }}
-          />
-        </FormField>
+              }}
+            />
+          </FormField>
+        )}
 
         <FormField id="category-icon" label="Ícone" error={iconError}>
           <CategoryIconPicker
@@ -178,34 +183,29 @@ export function CategoryFormDialog({
         </FormField>
 
         {category && (
-          <FormField id="category-active" label="Status">
-            <div className="flex items-center justify-between gap-4 rounded-md bg-muted/60 px-3 py-3">
-              <div>
-                <p className="text-sm font-medium">
-                  {isActive ? 'Ativa' : 'Arquivada'}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {isActive
-                    ? 'Disponível para usar nas movimentações.'
-                    : 'Fica no fim da lista e não aparece nas opções ativas.'}
-                </p>
-              </div>
-              <Switch
-                id="category-active"
-                aria-label="Categoria ativa"
-                checked={isActive}
-                disabled={isSaving}
-                onCheckedChange={(checked) =>
-                  form.setValue('is_active', checked, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  })
-                }
-              />
-            </div>
-          </FormField>
+          <SwitchField
+            id="category-active"
+            label={isActive ? 'Categoria ativa' : 'Categoria arquivada'}
+            description={
+              isActive
+                ? 'Disponível para usar nas movimentações.'
+                : 'Fica no fim da lista e não aparece nas opções ativas.'
+            }
+            checked={isActive}
+            disabled={isSaving}
+            onCheckedChange={(checked) =>
+              form.setValue('is_active', checked, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+          />
         )}
 
+        <FormValidationSummary
+          errors={form.formState.errors}
+          submitted={form.formState.submitCount > 0}
+        />
         {saveError && (
           <p role="alert" className="text-sm text-destructive">
             {saveError}
@@ -223,7 +223,7 @@ export function CategoryFormDialog({
           </Button>
           <Button
             type="submit"
-            disabled={isSaving || !form.formState.isValid}
+            disabled={isSaving}
           >
             {isSaving
               ? 'Salvando...'

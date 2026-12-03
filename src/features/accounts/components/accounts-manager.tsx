@@ -4,6 +4,7 @@ import { EmptyListAction } from '@/components/ui/empty-list-action'
 import {
   ListAddToolbarButton,
 } from '@/components/ui/list-add-actions'
+import { Dialog } from '@/components/ui/dialog'
 import { Tabs } from '@/components/ui/tabs'
 import { Tooltip } from '@/components/ui/tooltip'
 import { useListAddPlacement } from '@/components/ui/use-list-add-placement'
@@ -12,14 +13,20 @@ import {
   CardAccountList,
 } from '@/features/accounts/components/account-lists'
 import { BankAccountFormDialog } from '@/features/accounts/components/bank-account-form-dialog'
+import { BankAccountCardsDialog } from '@/features/accounts/components/bank-account-cards-dialog'
+import { BankCardFormDialog } from '@/features/accounts/components/bank-card-form-dialog'
 import { CardAccountDetailsDialog } from '@/features/accounts/components/card-account-details-dialog'
 import { CardAccountFormDialog } from '@/features/accounts/components/card-account-form-dialog'
-import { CreditCardFormDialog } from '@/features/accounts/components/credit-card-form-dialog'
+import { AccountCreationChoiceDialog } from '@/features/accounts/onboarding/components/account-creation-choice-dialog'
+import { AccountOnboardingWizard } from '@/features/accounts/onboarding/components/account-onboarding-wizard'
+import { PendingAccountOnboardingList } from '@/features/accounts/onboarding/components/pending-account-onboarding-list'
+import type { AccountOnboardingDraft } from '@/features/accounts/onboarding/account-onboarding-service'
+import { useAccountOnboardingDrafts } from '@/features/accounts/onboarding/use-account-onboarding-drafts'
 import { uploadedBankLogoKey } from '@/features/accounts/account-utils'
 import {
   type BankAccountFormValues,
   type CardAccountFormValues,
-  type CreditCardFormValues,
+  type BankCardFormValues,
 } from '@/features/accounts/account-form-schemas'
 import { useAccounts } from '@/features/accounts/hooks/use-accounts'
 import {
@@ -31,12 +38,15 @@ import type {
   BankAccountInput,
   CardAccount,
   CardAccountInput,
-  CreditCard,
-  CreditCardInput,
+  BankCard,
+  BankCardInput,
 } from '@/features/accounts/accounts-service'
 
 type AccountsManagerProps = {
   userId: string
+  scope?: 'regular' | 'benefits'
+  onManageCredits?: (account: BankAccount) => void
+  accountBalances?: Record<string, number>
 }
 
 type AccountSection = 'bank' | 'credit'
@@ -47,21 +57,40 @@ function getErrorMessage(error: unknown) {
     : 'Não foi possível concluir a operação.'
 }
 
-export function AccountsManager({ userId }: AccountsManagerProps) {
+export function AccountsManager({
+  userId,
+  scope = 'regular',
+  onManageCredits,
+  accountBalances,
+}: AccountsManagerProps) {
   const accountsQuery = useAccounts(userId)
+  const onboardingDraftsQuery = useAccountOnboardingDrafts(
+    userId,
+    scope === 'regular',
+  )
   const [activeSection, setActiveSection] = useState<AccountSection>('bank')
   const [editingBankAccount, setEditingBankAccount] =
     useState<BankAccount | null>(null)
   const [isBankFormOpen, setIsBankFormOpen] = useState(false)
+  const [isBankCreationChoiceOpen, setIsBankCreationChoiceOpen] =
+    useState(false)
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false)
+  const [onboardingDraft, setOnboardingDraft] =
+    useState<AccountOnboardingDraft | null>(null)
+  const [draftToRemove, setDraftToRemove] =
+    useState<AccountOnboardingDraft | null>(null)
+  const [draftActionError, setDraftActionError] = useState<string | null>(null)
   const [editingCardAccount, setEditingCardAccount] =
     useState<CardAccount | null>(null)
   const [isCardAccountFormOpen, setIsCardAccountFormOpen] = useState(false)
   const [selectedCardAccountId, setSelectedCardAccountId] = useState<
     string | null
   >(null)
-  const [editingCreditCard, setEditingCreditCard] =
-    useState<CreditCard | null>(null)
-  const [isCreditCardFormOpen, setIsCreditCardFormOpen] = useState(false)
+  const [selectedBankAccountId, setSelectedBankAccountId] = useState<
+    string | null
+  >(null)
+  const [editingBankCard, setEditingBankCard] = useState<BankCard | null>(null)
+  const [isBankCardFormOpen, setIsBankCardFormOpen] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [draggedBankAccountId, setDraggedBankAccountId] =
     useState<string | null>(null)
@@ -69,11 +98,21 @@ export function AccountsManager({ userId }: AccountsManagerProps) {
     useState<string | null>(null)
   const draggedBankAccountIdRef = useRef<string | null>(null)
 
-  const bankAccounts = accountsQuery.data?.bankAccounts ?? []
-  const cardAccounts = accountsQuery.data?.cardAccounts ?? []
-  const creditCards = accountsQuery.data?.creditCards ?? []
+  const bankAccounts = (accountsQuery.data?.bankAccounts ?? []).filter(
+    (account) =>
+      scope === 'benefits'
+        ? account.account_type === 'benefits'
+        : account.account_type !== 'benefits',
+  )
+  const bankAccountIds = new Set(bankAccounts.map((account) => account.id))
+  const cardAccounts = (accountsQuery.data?.cardAccounts ?? []).filter(
+    (account) => bankAccountIds.has(account.bank_account_id),
+  )
+  const bankCards = (accountsQuery.data?.bankCards ?? []).filter((card) =>
+    bankAccountIds.has(card.bank_account_id),
+  )
   const orderedBankAccounts = getOrderedBankAccounts(bankAccounts)
-  const canUseCreditAccounts = bankAccounts.length > 0
+  const canUseCreditAccounts = scope !== 'benefits' && bankAccounts.length > 0
   const isBankSection = activeSection === 'bank'
   const currentItemCount = isBankSection
     ? bankAccounts.length
@@ -87,10 +126,52 @@ export function AccountsManager({ userId }: AccountsManagerProps) {
   )
   const selectedCardAccount =
     cardAccounts.find((account) => account.id === selectedCardAccountId) ?? null
+  const selectedBankAccount =
+    bankAccounts.find((account) => account.id === selectedBankAccountId) ?? null
+  const selectedAccountHasCredit = selectedBankAccount
+    ? cardAccounts.some(
+        (account) =>
+          account.bank_account_id === selectedBankAccount.id &&
+          account.is_active,
+      )
+    : false
 
   function openCreateBankAccount() {
     setEditingBankAccount(null)
+    if (scope === 'benefits') {
+      setIsBankFormOpen(true)
+      return
+    }
+    setIsBankCreationChoiceOpen(true)
+  }
+
+  function openManualBankAccountForm() {
+    setIsBankCreationChoiceOpen(false)
+    setEditingBankAccount(null)
     setIsBankFormOpen(true)
+  }
+
+  function openAccountOnboarding(draft: AccountOnboardingDraft | null = null) {
+    setIsBankCreationChoiceOpen(false)
+    setOnboardingDraft(draft)
+    setIsOnboardingOpen(true)
+  }
+
+  function closeAccountOnboarding() {
+    setIsOnboardingOpen(false)
+    setOnboardingDraft(null)
+  }
+
+  async function removeOnboardingDraft() {
+    if (!draftToRemove || onboardingDraftsQuery.isDeleting) return
+
+    setDraftActionError(null)
+    try {
+      await onboardingDraftsQuery.deleteDraft(draftToRemove.id)
+      setDraftToRemove(null)
+    } catch (error) {
+      setDraftActionError(getErrorMessage(error))
+    }
   }
 
   function openEditBankAccount(account: BankAccount) {
@@ -111,7 +192,8 @@ export function AccountsManager({ userId }: AccountsManagerProps) {
     const input: BankAccountInput = {
       name: values.name.trim(),
       bank_name: values.bank_name.trim() || null,
-      account_type: values.account_type,
+      account_type:
+        scope === 'benefits' ? 'benefits' : values.account_type,
       initial_balance: Number(values.initial_balance),
       initial_balance_date: values.initial_balance_date,
       color: values.color || null,
@@ -144,6 +226,8 @@ export function AccountsManager({ userId }: AccountsManagerProps) {
             .map((account) => account.sort_order),
         ) +
           10),
+      payment_methods:
+        scope === 'benefits' ? ['benefit_card'] : values.payment_methods,
     }
 
     const previousImagePath =
@@ -331,43 +415,56 @@ export function AccountsManager({ userId }: AccountsManagerProps) {
     }
   }
 
-  function openCreateCreditCard() {
-    setEditingCreditCard(null)
-    setIsCreditCardFormOpen(true)
+  function openBankAccountCards(account: BankAccount) {
+    setActionError(null)
+    setSelectedBankAccountId(account.id)
   }
 
-  function openEditCreditCard(card: CreditCard) {
-    setEditingCreditCard(card)
-    setIsCreditCardFormOpen(true)
+  function openCreateBankCard() {
+    setEditingBankCard(null)
+    setIsBankCardFormOpen(true)
   }
 
-  async function saveCreditCard(values: CreditCardFormValues) {
-    if (!selectedCardAccountId) {
-      throw new Error('Selecione uma conta de crédito para este cartão.')
+  function openEditBankCard(card: BankCard) {
+    setEditingBankCard(card)
+    setIsBankCardFormOpen(true)
+  }
+
+  async function saveBankCard(values: BankCardFormValues) {
+    if (!selectedBankAccount) {
+      throw new Error('Selecione uma conta bancária para este cartão.')
     }
 
-    if (editingCreditCard) {
-      await accountsQuery.updateCreditCard(editingCreditCard.id, {
+    if (editingBankCard) {
+      await accountsQuery.updateBankCard(editingBankCard.id, {
         name: values.name.trim() || null,
         last_four_digits: values.last_four_digits,
+        payment_methods:
+          selectedBankAccount.account_type === 'benefits'
+            ? ['benefit_card']
+            : values.payment_methods,
         is_active: values.is_active,
       })
       return
     }
 
-    const input: CreditCardInput = {
-      card_account_id: selectedCardAccountId,
+    const input: BankCardInput = {
+      bank_account_id: selectedBankAccount.id,
       name: values.name.trim() || null,
       last_four_digits: values.last_four_digits,
+      payment_methods:
+        selectedBankAccount.account_type === 'benefits'
+          ? ['benefit_card']
+          : values.payment_methods,
       is_active: values.is_active,
     }
-    await accountsQuery.createCreditCard(input)
+    await accountsQuery.createBankCard(input)
   }
 
-  async function toggleCreditCard(card: CreditCard, isActive: boolean) {
+  async function toggleBankCard(card: BankCard, isActive: boolean) {
     setActionError(null)
     try {
-      await accountsQuery.updateCreditCard(card.id, {
+      await accountsQuery.updateBankCard(card.id, {
         is_active: isActive,
       })
     } catch (error) {
@@ -406,23 +503,27 @@ export function AccountsManager({ userId }: AccountsManagerProps) {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex h-16 w-full shrink-0 items-end">
-          <Tabs
-            ariaLabel="Tipo de conta"
-            idPrefix="account-tab"
-            panelId="account-tab-panel"
-            options={[
-              { value: 'bank', label: 'Bancárias' },
-              {
-                value: 'credit',
-                label: 'Crédito',
-                disabled: !canUseCreditAccounts,
-                disabledReason:
-                  'Para cadastrar uma conta de crédito, primeiro adicione uma conta bancária.',
-              },
-            ]}
-            value={activeSection}
-            onValueChange={setActiveSection}
-          />
+          {scope === 'benefits' ? (
+            <h2 className="pb-2 text-sm font-medium">Contas de benefícios</h2>
+          ) : (
+            <Tabs
+              ariaLabel="Tipo de conta"
+              idPrefix="account-tab"
+              panelId="account-tab-panel"
+              options={[
+                { value: 'bank', label: 'Bancárias' },
+                {
+                  value: 'credit',
+                  label: 'Crédito',
+                  disabled: !canUseCreditAccounts,
+                  disabledReason:
+                    'Para cadastrar uma conta de crédito, primeiro adicione uma conta bancária.',
+                },
+              ]}
+              value={activeSection}
+              onValueChange={setActiveSection}
+            />
+          )}
           {(listAddAction.showToolbarAction ||
             (isBankSection && bankAccounts.length > 1)) && (
             <div
@@ -440,7 +541,9 @@ export function AccountsManager({ userId }: AccountsManagerProps) {
                 <ListAddToolbarButton
                   label={
                     isBankSection
-                      ? 'Nova conta bancária'
+                      ? scope === 'benefits'
+                        ? 'Nova conta de benefícios'
+                        : 'Nova conta bancária'
                       : 'Nova conta de crédito'
                   }
                   onClick={
@@ -457,8 +560,13 @@ export function AccountsManager({ userId }: AccountsManagerProps) {
 
         <section
           id="account-tab-panel"
-          role="tabpanel"
-          aria-labelledby={`account-tab-${activeSection}`}
+          role={scope === 'benefits' ? undefined : 'tabpanel'}
+          aria-labelledby={
+            scope === 'benefits'
+              ? undefined
+              : `account-tab-${activeSection}`
+          }
+          aria-label={scope === 'benefits' ? 'Contas de benefícios' : undefined}
           tabIndex={-1}
           className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-md rounded-tr-md bg-muted/40"
         >
@@ -476,18 +584,54 @@ export function AccountsManager({ userId }: AccountsManagerProps) {
             role="region"
             aria-label={
               isBankSection
-                ? 'Lista de contas bancárias'
+                ? scope === 'benefits'
+                  ? 'Lista de contas de benefícios'
+                  : 'Lista de contas bancárias'
                 : 'Lista de contas de crédito'
             }
             tabIndex={0}
             className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 pt-5 outline-none sm:p-4 sm:pt-6"
           >
+            {scope === 'regular' &&
+              isBankSection &&
+              onboardingDraftsQuery.isError && (
+                <div className="space-y-2 rounded-md border border-destructive/30 bg-destructive/5 p-3">
+                  <p role="alert" className="text-sm text-destructive">
+                    Não foi possível carregar as configurações de conta em
+                    andamento.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void onboardingDraftsQuery.refetch()}
+                  >
+                    Tentar novamente
+                  </Button>
+                </div>
+              )}
+            {scope === 'regular' &&
+              isBankSection &&
+              !onboardingDraftsQuery.isError &&
+              onboardingDraftsQuery.data && (
+                <PendingAccountOnboardingList
+                  drafts={onboardingDraftsQuery.data}
+                  isRemoving={onboardingDraftsQuery.isDeleting}
+                  onResume={(draft) => openAccountOnboarding(draft)}
+                  onRemove={(draft) => {
+                    setDraftActionError(null)
+                    setDraftToRemove(draft)
+                  }}
+                />
+              )}
             {isCurrentSectionEmpty ? (
               <ul className="space-y-1">
                 <EmptyListAction
                   label={
                     isBankSection
-                      ? 'Clique para adicionar a primeira conta bancária'
+                      ? scope === 'benefits'
+                        ? 'Clique para adicionar a primeira conta de benefícios'
+                        : 'Clique para adicionar a primeira conta bancária'
                       : 'Clique para adicionar a primeira conta de crédito'
                   }
                   onClick={
@@ -505,8 +649,20 @@ export function AccountsManager({ userId }: AccountsManagerProps) {
                 isSaving={accountsQuery.isSaving}
                 contentRef={listAddAction.contentRef}
                 showInlineAddAction={listAddAction.showInlineAction}
-                addActionLabel="Adicionar conta bancária"
+                addActionLabel={
+                  scope === 'benefits'
+                    ? 'Adicionar conta de benefícios'
+                    : 'Adicionar conta bancária'
+                }
+                additionalActionLabel={
+                  scope === 'benefits' && onManageCredits
+                    ? 'Créditos'
+                    : undefined
+                }
+                onAdditionalAction={onManageCredits}
+                accountBalances={accountBalances}
                 onEdit={openEditBankAccount}
+                onManageCards={openBankAccountCards}
                 onAdd={openCreateBankAccount}
                 draggedAccountId={draggedBankAccountId}
                 dropTargetId={bankAccountDropTargetId}
@@ -519,7 +675,6 @@ export function AccountsManager({ userId }: AccountsManagerProps) {
             ) : (
               <CardAccountList
                 accounts={cardAccounts}
-                cards={creditCards}
                 isSaving={accountsQuery.isSaving}
                 contentRef={listAddAction.contentRef}
                 showInlineAddAction={listAddAction.showInlineAction}
@@ -537,6 +692,9 @@ export function AccountsManager({ userId }: AccountsManagerProps) {
         <BankAccountFormDialog
           open={isBankFormOpen}
           account={editingBankAccount}
+          fixedAccountType={
+            scope === 'benefits' ? 'benefits' : undefined
+          }
           userId={userId}
           isSaving={accountsQuery.isSaving}
           onOpenChange={(open) => {
@@ -568,9 +726,6 @@ export function AccountsManager({ userId }: AccountsManagerProps) {
 
       <CardAccountDetailsDialog
         account={selectedCardAccount}
-        cards={creditCards}
-        isSaving={accountsQuery.isSaving}
-        actionError={actionError}
         onOpenChange={(open) => {
           if (!open) {
             setSelectedCardAccountId(null)
@@ -582,24 +737,99 @@ export function AccountsManager({ userId }: AccountsManagerProps) {
             openEditCardAccount(selectedCardAccount)
           }
         }}
-        onAddCard={openCreateCreditCard}
-        onEditCard={openEditCreditCard}
-        onToggleCardActive={toggleCreditCard}
       />
 
-      {isCreditCardFormOpen && (
-        <CreditCardFormDialog
-          open={isCreditCardFormOpen}
-          card={editingCreditCard}
+      <BankAccountCardsDialog
+        account={selectedBankAccount}
+        cards={bankCards}
+        isSaving={accountsQuery.isSaving}
+        actionError={actionError}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedBankAccountId(null)
+            setActionError(null)
+          }
+        }}
+        onAddCard={openCreateBankCard}
+        onEditCard={openEditBankCard}
+        onToggleCardActive={toggleBankCard}
+      />
+
+      {isBankCardFormOpen && selectedBankAccount && (
+        <BankCardFormDialog
+          open={isBankCardFormOpen}
+          account={selectedBankAccount}
+          card={editingBankCard}
+          hasCreditAccount={selectedAccountHasCredit}
           isSaving={accountsQuery.isSaving}
           onOpenChange={(open) => {
-            setIsCreditCardFormOpen(open)
+            setIsBankCardFormOpen(open)
             if (!open) {
-              setEditingCreditCard(null)
+              setEditingBankCard(null)
             }
           }}
-          onSave={saveCreditCard}
+          onSave={saveBankCard}
         />
+      )}
+
+      {scope === 'regular' && (
+        <>
+          <AccountCreationChoiceDialog
+            open={isBankCreationChoiceOpen}
+            onOpenChange={setIsBankCreationChoiceOpen}
+            onImport={() => openAccountOnboarding()}
+            onForm={openManualBankAccountForm}
+          />
+          {isOnboardingOpen && (
+            <AccountOnboardingWizard
+              key={onboardingDraft?.id ?? 'new'}
+              userId={userId}
+              draft={onboardingDraft}
+              onClose={closeAccountOnboarding}
+            />
+          )}
+          <Dialog
+            open={draftToRemove !== null}
+            title="Remover configuração?"
+            onOpenChange={(open) => {
+              if (!open && !onboardingDraftsQuery.isDeleting) {
+                setDraftToRemove(null)
+                setDraftActionError(null)
+              }
+            }}
+            className="max-w-md"
+          >
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Os dados extraídos e o progresso desta importação serão
+                removidos. Nenhuma conta financeira foi criada.
+              </p>
+              {draftActionError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {draftActionError}
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setDraftToRemove(null)}
+                  disabled={onboardingDraftsQuery.isDeleting}
+                >
+                  Voltar
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={() => void removeOnboardingDraft()}
+                  disabled={onboardingDraftsQuery.isDeleting}
+                >
+                  {onboardingDraftsQuery.isDeleting ? 'Removendo...' : 'Remover'}
+                </Button>
+              </div>
+            </div>
+          </Dialog>
+        </>
       )}
     </div>
   )

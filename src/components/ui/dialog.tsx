@@ -8,6 +8,10 @@ type DialogProps = PropsWithChildren<{
   onOpenChange: (open: boolean) => void
   className?: string
   contentClassName?: string
+  fullScreen?: boolean
+  hideCloseButton?: boolean
+  closeOnClickOutside?: boolean
+  closeOnEscape?: boolean
 }>
 
 export function Dialog({
@@ -16,6 +20,10 @@ export function Dialog({
   onOpenChange,
   className,
   contentClassName,
+  fullScreen = false,
+  hideCloseButton = false,
+  closeOnClickOutside = true,
+  closeOnEscape = true,
   children,
 }: DialogProps) {
   return (
@@ -23,15 +31,21 @@ export function Dialog({
       opened={open}
       title={title}
       onClose={() => onOpenChange(false)}
-      centered
-      size="auto"
+      centered={!fullScreen}
+      fullScreen={fullScreen}
+      size={fullScreen ? undefined : 'auto'}
       padding={0}
       radius="sm"
+      withCloseButton={!hideCloseButton}
+      closeOnClickOutside={closeOnClickOutside}
+      closeOnEscape={closeOnEscape}
       closeButtonProps={{ 'aria-label': 'Fechar janela' }}
       overlayProps={{ backgroundOpacity: 0.6 }}
       classNames={{
         content: cn(
-          'max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto rounded-lg border-0 bg-card p-0 text-foreground shadow-card',
+          fullScreen
+            ? 'h-dvh max-h-dvh w-screen max-w-none rounded-none border-0 bg-card p-0 text-foreground shadow-none'
+            : 'max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto rounded-lg border-0 bg-card p-0 text-foreground shadow-card',
           className,
         ),
         header:

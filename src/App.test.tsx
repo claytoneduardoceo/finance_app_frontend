@@ -43,6 +43,14 @@ vi.mock('@/features/accounts/components/accounts-manager', () => ({
   AccountsManager: () => null,
 }))
 
+vi.mock('@/features/automation/hooks/use-automation-review-count', () => ({
+  useAutomationReviewCount: () => ({ data: 0, isError: false }),
+}))
+
+vi.mock('@/features/benefits/components/benefits-manager', () => ({
+  BenefitsManager: () => null,
+}))
+
 vi.mock('@/features/auth/use-auth', () => ({
   useAuth: vi.fn(),
 }))
@@ -296,7 +304,7 @@ describe('application shell', () => {
       within(financialSections)
         .getAllByRole('button')
         .map((button) => button.textContent?.trim()),
-    ).toEqual(['Contas', 'Categorias'])
+    ).toEqual(['Contas', 'Benefícios', 'Categorias', 'Feriados'])
     expect(
       within(financialSections).getByRole('button', { name: 'Contas' }),
     ).toHaveAttribute('aria-current', 'page')
@@ -353,9 +361,9 @@ describe('application shell', () => {
       ),
     ).toBeVisible()
     expect(newCategoryButton).not.toHaveTextContent('Nova categoria')
-    const informationButton = screen.getByRole('button', {
-      name: 'Informações',
-    })
+    const informationButton = within(
+      screen.getByRole('group', { name: 'Ações de categorias' }),
+    ).getByRole('button', { name: 'Informações' })
     fireEvent.mouseEnter(informationButton)
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
       'Categorias arquivadas ficam no final.',

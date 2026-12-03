@@ -16,6 +16,7 @@ type SelectProps = {
   value: string
   options: SelectOption[]
   disabled?: boolean
+  searchable?: boolean
   className?: string
   'aria-label'?: string
   'aria-labelledby'?: string
@@ -33,6 +34,7 @@ export function Select({
   value,
   options,
   disabled = false,
+  searchable = false,
   className,
   onValueChange,
   'aria-label': ariaLabel,
@@ -59,7 +61,7 @@ export function Select({
       data={data}
       disabled={disabled}
       allowDeselect={false}
-      searchable={false}
+      searchable={searchable}
       clearable={false}
       maxDropdownHeight={240}
       renderOption={renderOption}

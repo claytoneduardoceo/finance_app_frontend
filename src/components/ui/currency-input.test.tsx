@@ -17,6 +17,7 @@ describe('currency input', () => {
 
     const input = screen.getByRole('textbox', { name: 'Saldo' })
     expect(input).toHaveValue('R$ 1.234,50')
+    expect(input).toHaveStyle({ textAlign: 'left' })
 
     fireEvent.focus(input)
     fireEvent.change(input, { target: { value: '-1.234,56' } })

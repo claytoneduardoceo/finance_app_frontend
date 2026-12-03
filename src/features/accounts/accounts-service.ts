@@ -7,7 +7,7 @@ import type {
 
 export type BankAccount = Tables<'bank_accounts'>
 export type CardAccount = Tables<'card_accounts'>
-export type CreditCard = Tables<'credit_cards'>
+export type BankCard = Tables<'bank_cards'>
 
 export type BankAccountType =
   | 'checking'
@@ -31,6 +31,7 @@ export type BankAccountInput = Pick<
   | 'image_path'
   | 'is_active'
   | 'sort_order'
+  | 'payment_methods'
 >
 export type BankAccountChanges = Pick<
   TablesUpdate<'bank_accounts'>,
@@ -52,24 +53,24 @@ export type CardAccountChanges = Pick<
   keyof CardAccountInput
 >
 
-export type CreditCardInput = Pick<
-  TablesInsert<'credit_cards'>,
-  'card_account_id' | 'name' | 'last_four_digits' | 'is_active'
+export type BankCardInput = Pick<
+  TablesInsert<'bank_cards'>,
+  'bank_account_id' | 'name' | 'last_four_digits' | 'payment_methods' | 'is_active'
 >
-export type CreditCardChanges = Pick<
-  TablesUpdate<'credit_cards'>,
-  'name' | 'last_four_digits' | 'is_active'
+export type BankCardChanges = Pick<
+  TablesUpdate<'bank_cards'>,
+  'name' | 'last_four_digits' | 'payment_methods' | 'is_active'
 >
 
 export type AccountsData = {
   bankAccounts: BankAccount[]
   cardAccounts: CardAccount[]
-  creditCards: CreditCard[]
+  bankCards: BankCard[]
 }
 
 export async function getAccounts(userId: string): Promise<AccountsData> {
   const client = createSupabaseClient()
-  const [bankAccountsResult, cardAccountsResult, creditCardsResult] =
+  const [bankAccountsResult, cardAccountsResult, bankCardsResult] =
     await Promise.all([
       client
         .from('bank_accounts')
@@ -83,7 +84,7 @@ export async function getAccounts(userId: string): Promise<AccountsData> {
         .eq('user_id', userId)
         .order('name'),
       client
-        .from('credit_cards')
+        .from('bank_cards')
         .select('*')
         .eq('user_id', userId)
         .order('last_four_digits'),
@@ -95,15 +96,40 @@ export async function getAccounts(userId: string): Promise<AccountsData> {
   if (cardAccountsResult.error) {
     throw cardAccountsResult.error
   }
-  if (creditCardsResult.error) {
-    throw creditCardsResult.error
+  if (bankCardsResult.error) {
+    throw bankCardsResult.error
   }
 
   return {
     bankAccounts: bankAccountsResult.data,
     cardAccounts: cardAccountsResult.data,
-    creditCards: creditCardsResult.data,
+    bankCards: bankCardsResult.data,
   }
+}
+
+export type BankAccountBalance = {
+  bank_account_id: string
+  current_balance: number
+}
+
+export async function getBankAccountBalances(): Promise<BankAccountBalance[]> {
+  const { data, error } = await createSupabaseClient().rpc(
+    'get_bank_account_balances',
+  )
+
+  if (error) throw error
+
+  return data.map((balance) => {
+    const currentBalance = Number(balance.current_balance)
+    if (!Number.isFinite(currentBalance)) {
+      throw new Error('O cálculo retornou um saldo bancário inválido.')
+    }
+
+    return {
+      bank_account_id: balance.bank_account_id,
+      current_balance: currentBalance,
+    }
+  })
 }
 
 export async function createBankAccount(
@@ -194,11 +220,11 @@ export async function updateCardAccount(
   return data
 }
 
-export async function createCreditCard(
-  input: CreditCardInput,
-): Promise<CreditCard> {
+export async function createBankCard(
+  input: BankCardInput,
+): Promise<BankCard> {
   const { data, error } = await createSupabaseClient()
-    .from('credit_cards')
+    .from('bank_cards')
     .insert(input)
     .select('*')
     .single()
@@ -210,13 +236,13 @@ export async function createCreditCard(
   return data
 }
 
-export async function updateCreditCard(
+export async function updateBankCard(
   userId: string,
   cardId: string,
-  changes: CreditCardChanges,
-): Promise<CreditCard> {
+  changes: BankCardChanges,
+): Promise<BankCard> {
   const { data, error } = await createSupabaseClient()
-    .from('credit_cards')
+    .from('bank_cards')
     .update(changes)
     .eq('user_id', userId)
     .eq('id', cardId)

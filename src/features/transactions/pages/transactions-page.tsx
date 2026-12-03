@@ -7,12 +7,14 @@ import { Pagination } from '@/components/ui/pagination'
 import { Select } from '@/components/ui/select'
 import { TransactionList } from '@/features/transactions/components/transaction-list'
 import { TransactionFormDialog } from '@/features/transactions/components/transaction-form-dialog'
+import { SeriesPage } from '@/features/transactions/pages/series-page'
 import { useTransactions } from '@/features/transactions/hooks/use-transactions'
 import {
   transactionKindLabels,
   type TransactionDirection,
   type TransactionKind,
   type TransactionListFilters,
+  type TransactionRow,
   type TransactionSort,
   type TransactionStatus,
 } from '@/features/transactions/transaction-types'
@@ -48,6 +50,11 @@ const sortOptions = [
 ]
 
 export function TransactionsPage({ userId, kind }: TransactionsPageProps) {
+  if (kind !== 'one_off') return <SeriesPage userId={userId} kind={kind} />
+  return <OneOffTransactionsPage userId={userId} kind={kind} />
+}
+
+function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, 300)
   const [direction, setDirection] =
@@ -57,6 +64,8 @@ export function TransactionsPage({ userId, kind }: TransactionsPageProps) {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [isFormOpen, setIsFormOpen] = useState(false)
+  const [editingTransaction, setEditingTransaction] =
+    useState<TransactionRow | null>(null)
   const filters: TransactionListFilters = {
     kind,
     search: debouncedSearch,
@@ -98,7 +107,10 @@ export function TransactionsPage({ userId, kind }: TransactionsPageProps) {
           size="icon"
           className="shrink-0"
           aria-label={`Adicionar ${transactionKindLabels[kind].toLowerCase()}`}
-          onClick={() => setIsFormOpen(true)}
+          onClick={() => {
+            setEditingTransaction(null)
+            setIsFormOpen(true)
+          }}
         >
           <Plus size={19} aria-hidden="true" />
         </Button>
@@ -108,7 +120,11 @@ export function TransactionsPage({ userId, kind }: TransactionsPageProps) {
           open={isFormOpen}
           userId={userId}
           kind={kind}
-          onOpenChange={setIsFormOpen}
+          transaction={editingTransaction}
+          onOpenChange={(open) => {
+            setIsFormOpen(open)
+            if (!open) setEditingTransaction(null)
+          }}
         />
       )}
 
@@ -182,6 +198,10 @@ export function TransactionsPage({ userId, kind }: TransactionsPageProps) {
             <TransactionList
               transactions={transactions}
               isLoading={query.isPending || query.isFetching}
+              onEdit={(transaction) => {
+                setEditingTransaction(transaction)
+                setIsFormOpen(true)
+              }}
             />
           </div>
         ) : (

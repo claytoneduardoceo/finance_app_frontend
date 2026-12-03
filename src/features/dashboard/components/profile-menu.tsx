@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { LogOut, Settings2, UserRound } from 'lucide-react'
+import { LogOut, Settings2, Trash2, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { AiMonthlySpend } from '@/features/ai/components/ai-monthly-spend'
+import { AccountResetDialog } from '@/features/dashboard/components/account-reset-dialog'
 import type { AuthUser } from '@/features/auth/auth-context'
 
 type ProfileMenuProps = {
@@ -15,6 +17,7 @@ function getErrorMessage(error: unknown): string {
 
 export function ProfileMenu({ user, onOpenSettings, signOut }: ProfileMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
+  const [isResetDialogOpen, setIsResetDialogOpen] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState<string | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -74,6 +77,7 @@ export function ProfileMenu({ user, onOpenSettings, signOut }: ProfileMenuProps)
         aria-label="Abrir menu do perfil"
         title="Perfil"
         size="icon"
+        className="rounded-full bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
         onClick={() => {
           setSignOutError(null)
           setIsOpen((open) => !open)
@@ -99,6 +103,12 @@ export function ProfileMenu({ user, onOpenSettings, signOut }: ProfileMenuProps)
 
           <div aria-hidden="true" className="h-px bg-border/70" />
 
+          <div className="px-3 py-2">
+            <AiMonthlySpend userId={user.id} />
+          </div>
+
+          <div aria-hidden="true" className="h-px bg-border/70" />
+
           <Button
             type="button"
             variant="ghost"
@@ -110,6 +120,18 @@ export function ProfileMenu({ user, onOpenSettings, signOut }: ProfileMenuProps)
           >
             <Settings2 size={16} aria-hidden="true" />
             Configurações
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="w-full justify-start text-destructive hover:text-destructive"
+            onClick={() => {
+              setIsOpen(false)
+              setIsResetDialogOpen(true)
+            }}
+          >
+            <Trash2 size={16} aria-hidden="true" />
+            Zerar conta
           </Button>
           <Button
             type="button"
@@ -129,6 +151,12 @@ export function ProfileMenu({ user, onOpenSettings, signOut }: ProfileMenuProps)
           )}
         </div>
       )}
+
+      <AccountResetDialog
+        userId={user.id}
+        open={isResetDialogOpen}
+        onOpenChange={setIsResetDialogOpen}
+      />
     </div>
   )
 }

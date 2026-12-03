@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type Ref } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { ImagePlus, ImageOff } from 'lucide-react'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -8,9 +8,11 @@ import { CurrencyInput } from '@/components/ui/currency-input'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Dialog } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
+import { FormValidationSummary } from '@/components/ui/form-validation-summary'
 import { Input } from '@/components/ui/input'
 import { Select, type SelectOption } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
+import { SwitchField } from '@/components/ui/switch-field'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Tooltip } from '@/components/ui/tooltip'
 import {
   bankAccountFormSchema,
@@ -21,7 +23,10 @@ import {
   bankAccountTypeLabels,
   uploadedBankLogoKey,
 } from '@/features/accounts/account-utils'
-import type { BankAccount } from '@/features/accounts/accounts-service'
+import type {
+  BankAccount,
+  BankAccountType,
+} from '@/features/accounts/accounts-service'
 import {
   findBankLogoKey,
   getBankLogoAsset,
@@ -29,18 +34,26 @@ import {
 import { BankLogoPickerDialog } from '@/features/accounts/components/bank-logo-picker-dialog'
 import { useBankAccountImageUrl } from '@/features/accounts/hooks/use-bank-account-image-url'
 
-const accountTypeOptions: SelectOption[] = bankAccountTypes.map((value) => ({
-  value,
-  label: bankAccountTypeLabels[value],
-}))
+const accountTypeOptions: SelectOption[] = bankAccountTypes
+  .filter((value) => value !== 'benefits')
+  .map((value) => ({
+    value,
+    label: bankAccountTypeLabels[value],
+  }))
 
 type BankAccountFormDialogProps = {
   open: boolean
   account: BankAccount | null
+  fixedAccountType?: BankAccountType
   userId: string
   isSaving: boolean
+  presentation?: 'dialog' | 'embedded'
+  formRef?: Ref<HTMLFormElement>
+  initialValues?: Partial<BankAccountFormValues>
+  onValuesChange?: (values: Partial<BankAccountFormValues>) => void
+  onAdvance?: (values: BankAccountFormValues) => void | Promise<void>
   onOpenChange: (open: boolean) => void
-  onSave: (
+  onSave?: (
     values: BankAccountFormValues,
     logoFile: File | null,
   ) => Promise<unknown>
@@ -53,11 +66,15 @@ function getLocalDate() {
     .slice(0, 10)
 }
 
-function getDefaultValues(account: BankAccount | null): BankAccountFormValues {
-  return {
+function getDefaultValues(
+  account: BankAccount | null,
+  fixedAccountType?: BankAccountType,
+  initialValues?: Partial<BankAccountFormValues>,
+): BankAccountFormValues {
+  const defaults: BankAccountFormValues = {
     name: account?.name ?? '',
     bank_name: account?.bank_name ?? '',
-    account_type:
+    account_type: fixedAccountType ??
       bankAccountTypes.find((type) => type === account?.account_type) ??
       'checking',
     initial_balance: String(account?.initial_balance ?? 0),
@@ -69,7 +86,20 @@ function getDefaultValues(account: BankAccount | null): BankAccountFormValues {
         : account?.image_source === 'upload'
           ? uploadedBankLogoKey
           : '',
+    payment_methods: fixedAccountType === 'benefits'
+      ? ['benefit_card']
+      : account?.payment_methods.filter(
+          (method) =>
+            method !== 'credit' &&
+            method !== 'payroll_deduction' &&
+            method !== 'benefit_card',
+        ) ?? [],
     is_active: account?.is_active ?? true,
+  }
+  return {
+    ...defaults,
+    ...initialValues,
+    ...(fixedAccountType ? { account_type: fixedAccountType } : {}),
   }
 }
 
@@ -82,8 +112,14 @@ function getErrorMessage(error: unknown) {
 export function BankAccountFormDialog({
   open,
   account,
+  fixedAccountType,
   userId,
   isSaving,
+  presentation = 'dialog',
+  formRef,
+  initialValues,
+  onValuesChange,
+  onAdvance,
   onOpenChange,
   onSave,
 }: BankAccountFormDialogProps) {
@@ -95,15 +131,22 @@ export function BankAccountFormDialog({
   const form = useForm<BankAccountFormValues>({
     resolver: zodResolver(bankAccountFormSchema),
     mode: 'onChange',
-    defaultValues: getDefaultValues(account),
+    defaultValues: getDefaultValues(account, fixedAccountType, initialValues),
   })
 
   useEffect(() => {
-    form.reset(getDefaultValues(account))
+    form.reset(getDefaultValues(account, fixedAccountType, initialValues))
     if (account?.image_source) {
       manualLogoSelection.current = true
     }
-  }, [account, form])
+  }, [account, fixedAccountType, form, initialValues])
+
+  useEffect(() => {
+    if (!onValuesChange) return
+    onValuesChange(form.getValues())
+    const subscription = form.watch((values) => onValuesChange(values))
+    return () => subscription.unsubscribe()
+  }, [form, onValuesChange])
 
   const imageKey =
     useWatch({ control: form.control, name: 'image_key' }) ?? ''
@@ -162,6 +205,16 @@ export function BankAccountFormDialog({
     setSaveError(null)
 
     try {
+      if (presentation === 'embedded') {
+        if (!onAdvance) {
+          throw new Error('A ação para avançar não foi configurada.')
+        }
+        await onAdvance(values)
+        return
+      }
+      if (!onSave) {
+        throw new Error('A ação para salvar a conta não foi configurada.')
+      }
       await onSave(values, selectedLogoFile)
       onOpenChange(false)
     } catch (error) {
@@ -216,19 +269,13 @@ export function BankAccountFormDialog({
     localLogoUrl ??
     (imageKey === uploadedBankLogoKey ? existingImageQuery.data : undefined)
 
-  return (
-    <>
-      <Dialog
-        open={open}
-        title={account ? 'Editar conta bancária' : 'Nova conta bancária'}
-        onOpenChange={onOpenChange}
-        className="max-w-xl"
-      >
-        <form
-          className="space-y-4"
-          noValidate
-          onSubmit={form.handleSubmit(submit)}
-        >
+  const formContent = (
+    <form
+      ref={presentation === 'embedded' ? formRef : undefined}
+      className="space-y-4"
+      noValidate
+      onSubmit={form.handleSubmit(submit)}
+    >
           <div className="flex items-start gap-3">
             <Button
               type="button"
@@ -316,31 +363,32 @@ export function BankAccountFormDialog({
           )}
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField
-              id="bank-account-type"
-              label="Tipo de conta"
-              error={errors.account_type?.message}
-            >
-              <Select
+            {!fixedAccountType && (
+              <FormField
                 id="bank-account-type"
-                value={accountType}
-                options={accountTypeOptions}
-                aria-label="Tipo de conta"
-                aria-invalid={Boolean(errors.account_type)}
-                onValueChange={(value) => {
-                  const selectedType = bankAccountTypes.find(
-                    (type) => type === value,
-                  )
-                  if (selectedType) {
-                    form.setValue('account_type', selectedType, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    })
-                  }
-                }}
-              />
-            </FormField>
-
+                label="Tipo de conta"
+                error={errors.account_type?.message}
+              >
+                <Select
+                  id="bank-account-type"
+                  value={accountType}
+                  options={accountTypeOptions}
+                  aria-label="Tipo de conta"
+                  aria-invalid={Boolean(errors.account_type)}
+                  onValueChange={(value) => {
+                    const selectedType = bankAccountTypes.find(
+                      (type) => type === value,
+                    )
+                    if (selectedType) {
+                      form.setValue('account_type', selectedType, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
+                  }}
+                />
+              </FormField>
+            )}
             <FormField
               id="bank-account-color"
               label="Cor da conta"
@@ -423,61 +471,134 @@ export function BankAccountFormDialog({
                   />
                 )}
               />
+              <p className="text-xs text-muted-foreground">
+                Movimentações liquidadas nesta data também entram no cálculo
+                do saldo.
+              </p>
             </FormField>
           </div>
 
           {account && (
-            <FormField id="bank-account-active" label="Status">
-              <div className="flex items-center justify-between gap-4 rounded-md bg-muted/60 px-3 py-3">
-                <div>
-                  <p className="text-sm font-medium">
-                    {isActive ? 'Ativa' : 'Arquivada'}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Contas arquivadas continuam preservadas.
-                  </p>
-                </div>
-                <Switch
-                  id="bank-account-active"
-                  aria-label="Conta bancária ativa"
-                  checked={isActive}
-                  disabled={isSaving}
-                  onCheckedChange={(checked) =>
-                    form.setValue('is_active', checked, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    })
-                  }
-                />
-              </div>
-            </FormField>
+            <SwitchField
+              id="bank-account-active"
+              label={isActive ? 'Conta ativa' : 'Conta arquivada'}
+              description="Contas arquivadas continuam preservadas."
+              checked={isActive}
+              disabled={isSaving}
+              onCheckedChange={(checked) =>
+                form.setValue('is_active', checked, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            />
           )}
 
+          {fixedAccountType === 'benefits' ? (
+            <p className="text-xs text-muted-foreground">
+              As movimentações desta conta usam cartão de benefícios.
+            </p>
+          ) : (
+            <section className="space-y-3">
+              <div>
+                <h3 className="text-sm font-medium">
+                  Formas de pagamento habilitadas
+                </h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Crédito é habilitado separadamente quando a conta possui uma
+                  conta de crédito vinculada.
+                </p>
+              </div>
+              <Controller
+                control={form.control}
+                name="payment_methods"
+                render={({ field }) => (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {[
+                      ['pix', 'Pix'],
+                      ['debit', 'Cartão de débito'],
+                      ['bank_transfer', 'Transferência bancária'],
+                      ['direct_debit', 'Débito automático'],
+                      ['boleto', 'Boleto'],
+                      ['cash', 'Dinheiro'],
+                      ['other', 'Outro'],
+                    ].map(([value, label]) => (
+                      <Checkbox
+                        key={value}
+                        label={label}
+                        checked={field.value.includes(
+                          value as BankAccountFormValues['payment_methods'][number],
+                        )}
+                        onChange={(event) => {
+                          const selectedValue =
+                            value as BankAccountFormValues['payment_methods'][number]
+                          field.onChange(
+                            event.currentTarget.checked
+                              ? [...field.value, selectedValue]
+                              : field.value.filter(
+                                  (method) => method !== selectedValue,
+                                ),
+                          )
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              />
+            </section>
+          )}
+
+          <FormValidationSummary errors={errors} submitted={form.formState.submitCount > 0} />
           {saveError && (
             <p role="alert" className="text-sm text-destructive">
               {saveError}
             </p>
           )}
 
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={isSaving}
-              onClick={() => onOpenChange(false)}
-            >
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={isSaving || !form.formState.isValid}>
-              {isSaving
-                ? 'Salvando...'
-                : account
-                  ? 'Salvar alterações'
-                  : 'Criar conta'}
-            </Button>
-          </div>
-        </form>
-      </Dialog>
+          {presentation === 'dialog' && (
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={isSaving}
+                onClick={() => onOpenChange(false)}
+              >
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={isSaving}>
+                {isSaving
+                  ? 'Salvando...'
+                  : account
+                    ? 'Salvar alterações'
+                    : 'Criar conta'}
+              </Button>
+            </div>
+          )}
+    </form>
+  )
+
+  return (
+    <>
+      {presentation === 'embedded' ? (
+        formContent
+      ) : (
+        <Dialog
+          open={open}
+          title={
+            fixedAccountType === 'benefits'
+              ? account
+                ? 'Editar conta de benefícios'
+                : 'Nova conta de benefícios'
+              : account
+                ? 'Editar conta bancária'
+                : 'Nova conta bancária'
+          }
+          onOpenChange={onOpenChange}
+          className="max-w-xl"
+        >
+          {formContent}
+        </Dialog>
+      )}
 
       <BankLogoPickerDialog
         open={isLogoPickerOpen}

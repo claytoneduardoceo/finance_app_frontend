@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   bankAccountFormSchema,
+  bankCardFormSchema,
   cardAccountFormSchema,
-  creditCardFormSchema,
 } from '@/features/accounts/account-form-schemas'
 
 describe('financial account form schemas', () => {
@@ -15,6 +15,7 @@ describe('financial account form schemas', () => {
       initial_balance_date: '2026-02-28',
       color: '#64748B',
       image_key: '',
+      payment_methods: ['debit'],
       is_active: true,
     }
 
@@ -52,18 +53,25 @@ describe('financial account form schemas', () => {
     ).toBe(false)
   })
 
-  it('accepts only four numeric digits for a credit card', () => {
+  it('accepts a physical card with supported functions and four numeric digits', () => {
     const validCard = {
       name: '',
       last_four_digits: '5495',
+      payment_methods: ['debit', 'credit'],
       is_active: true,
     }
 
-    expect(creditCardFormSchema.safeParse(validCard).success).toBe(true)
+    expect(bankCardFormSchema.safeParse(validCard).success).toBe(true)
     expect(
-      creditCardFormSchema.safeParse({
+      bankCardFormSchema.safeParse({
         ...validCard,
         last_four_digits: '54A5',
+      }).success,
+    ).toBe(false)
+    expect(
+      bankCardFormSchema.safeParse({
+        ...validCard,
+        payment_methods: [],
       }).success,
     ).toBe(false)
   })

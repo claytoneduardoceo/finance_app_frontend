@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react'
 import { Tabs as MantineTabs, Tooltip } from '@mantine/core'
 import { Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export type TabOption<Value extends string> = {
   value: Value
-  label: string
+  label: ReactNode
   disabled?: boolean
   disabledReason?: string
 }

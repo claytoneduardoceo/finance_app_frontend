@@ -1,767 +1,851 @@
-﻿export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
-  graphql_public: {
-    Tables: {
-      [_ in never]: never;
-    };
-    Views: {
-      [_ in never]: never;
-    };
-    Functions: {
-      graphql: {
-        Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json };
-        Returns: Json;
-      };
-    };
-    Enums: {
-      [_ in never]: never;
-    };
-    CompositeTypes: {
-      [_ in never]: never;
-    };
-  };
-  public: {
-    Tables: {
-      bank_accounts: {
-        Row: {
-          account_type: string;
-          bank_name: string | null;
-          color: string | null;
-          created_at: string;
-          id: string;
-          image_key: string | null;
-          image_path: string | null;
-          image_source: string | null;
-          initial_balance: number;
-          initial_balance_date: string;
-          is_active: boolean;
-          name: string;
-          sort_order: number;
-          updated_at: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          account_type: string;
-          bank_name?: string | null;
-          color?: string | null;
-          created_at?: string;
-          id?: string;
-          image_key?: string | null;
-          image_path?: string | null;
-          image_source?: string | null;
-          initial_balance: number;
-          initial_balance_date: string;
-          is_active?: boolean;
-          name: string;
-          sort_order?: number;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Update: {
-          account_type?: string;
-          bank_name?: string | null;
-          color?: string | null;
-          created_at?: string;
-          id?: string;
-          image_key?: string | null;
-          image_path?: string | null;
-          image_source?: string | null;
-          initial_balance?: number;
-          initial_balance_date?: string;
-          is_active?: boolean;
-          name?: string;
-          sort_order?: number;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Relationships: [];
-      };
-      card_accounts: {
-        Row: {
-          bank_account_id: string;
-          closing_day: number | null;
-          created_at: string;
-          credit_limit: number | null;
-          due_day: number | null;
-          id: string;
-          institution_name: string;
-          is_active: boolean;
-          name: string;
-          updated_at: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          bank_account_id: string;
-          closing_day?: number | null;
-          created_at?: string;
-          credit_limit?: number | null;
-          due_day?: number | null;
-          id?: string;
-          institution_name: string;
-          is_active?: boolean;
-          name: string;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Update: {
-          bank_account_id?: string;
-          closing_day?: number | null;
-          created_at?: string;
-          credit_limit?: number | null;
-          due_day?: number | null;
-          id?: string;
-          institution_name?: string;
-          is_active?: boolean;
-          name?: string;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "card_accounts_bank_account_same_user_fkey";
-            columns: ["user_id", "bank_account_id"];
-            isOneToOne: false;
-            referencedRelation: "bank_accounts";
-            referencedColumns: ["user_id", "id"];
-          },
-        ];
-      };
-      categories: {
-        Row: {
-          base_category_id: string | null;
-          category_type: Database["public"]["Enums"]["category_type"];
-          color: string;
-          created_at: string;
-          icon: string;
-          id: string;
-          is_active: boolean;
-          name: string;
-          sort_order: number;
-          updated_at: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          base_category_id?: string | null;
-          category_type: Database["public"]["Enums"]["category_type"];
-          color: string;
-          created_at?: string;
-          icon: string;
-          id?: string;
-          is_active?: boolean;
-          name: string;
-          sort_order?: number;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Update: {
-          base_category_id?: string | null;
-          category_type?: Database["public"]["Enums"]["category_type"];
-          color?: string;
-          created_at?: string;
-          icon?: string;
-          id?: string;
-          is_active?: boolean;
-          name?: string;
-          sort_order?: number;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "categories_base_category_id_fkey";
-            columns: ["base_category_id"];
-            isOneToOne: false;
-            referencedRelation: "categories_base";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      categories_base: {
-        Row: {
-          category_type: Database["public"]["Enums"]["category_type"];
-          color: string;
-          created_at: string;
-          icon: string;
-          id: string;
-          is_active: boolean;
-          name: string;
-          sort_order: number;
-          updated_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          category_type: Database["public"]["Enums"]["category_type"];
-          color: string;
-          created_at?: string;
-          icon: string;
-          id?: string;
-          is_active?: boolean;
-          name: string;
-          sort_order?: number;
-          updated_at?: string;
-        };
-        Update: {
-          category_type?: Database["public"]["Enums"]["category_type"];
-          color?: string;
-          created_at?: string;
-          icon?: string;
-          id?: string;
-          is_active?: boolean;
-          name?: string;
-          sort_order?: number;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      credit_cards: {
-        Row: {
-          card_account_id: string;
-          created_at: string;
-          id: string;
-          is_active: boolean;
-          last_four_digits: string;
-          name: string | null;
-          updated_at: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          card_account_id: string;
-          created_at?: string;
-          id?: string;
-          is_active?: boolean;
-          last_four_digits: string;
-          name?: string | null;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Update: {
-          card_account_id?: string;
-          created_at?: string;
-          id?: string;
-          is_active?: boolean;
-          last_four_digits?: string;
-          name?: string | null;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "credit_cards_card_account_same_user_fkey";
-            columns: ["user_id", "card_account_id"];
-            isOneToOne: false;
-            referencedRelation: "card_accounts";
-            referencedColumns: ["user_id", "id"];
-          },
-        ];
-      };
-      holidays: {
-        Row: {
-          created_at: string;
-          date: string;
-          description: string;
-          id: string;
-          is_active: boolean;
-          updated_at: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          created_at?: string;
-          date: string;
-          description: string;
-          id?: string;
-          is_active?: boolean;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Update: {
-          created_at?: string;
-          date?: string;
-          description?: string;
-          id?: string;
-          is_active?: boolean;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Relationships: [];
-      };
-      profiles: {
-        Row: {
-          created_at: string;
-          display_name: string | null;
-          id: string;
-          preferences: NonNullable<Json>;
-          updated_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          created_at?: string;
-          display_name?: string | null;
-          id: string;
-          preferences?: NonNullable<Json>;
-          updated_at?: string;
-        };
-        Update: {
-          created_at?: string;
-          display_name?: string | null;
-          id?: string;
-          preferences?: NonNullable<Json>;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      recurring_series: {
-        Row: {
-          amount: number | null;
-          amount_rule: Database["public"]["Enums"]["transaction_amount_rule"];
-          bank_account_id: string | null;
-          card_account_id: string | null;
-          category_id: string | null;
-          created_at: string;
-          description: string | null;
-          destination_bank_account_id: string | null;
-          direction: Database["public"]["Enums"]["transaction_direction"];
-          end_date: string | null;
-          frequency: Database["public"]["Enums"]["transaction_recurrence_frequency"];
-          id: string;
-          installment_count: number | null;
-          interval_count: number;
-          is_active: boolean;
-          name: string;
-          payment_method: Database["public"]["Enums"]["transaction_payment_method"] | null;
-          recurrence_kind: Database["public"]["Enums"]["transaction_recurrence_kind"];
-          series_type: Database["public"]["Enums"]["recurring_series_type"];
-          start_date: string;
-          updated_at: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          amount?: number | null;
-          amount_rule?: Database["public"]["Enums"]["transaction_amount_rule"];
-          bank_account_id?: string | null;
-          card_account_id?: string | null;
-          category_id?: string | null;
-          created_at?: string;
-          description?: string | null;
-          destination_bank_account_id?: string | null;
-          direction: Database["public"]["Enums"]["transaction_direction"];
-          end_date?: string | null;
-          frequency: Database["public"]["Enums"]["transaction_recurrence_frequency"];
-          id?: string;
-          installment_count?: number | null;
-          interval_count?: number;
-          is_active?: boolean;
-          name: string;
-          payment_method?: Database["public"]["Enums"]["transaction_payment_method"] | null;
-          recurrence_kind: Database["public"]["Enums"]["transaction_recurrence_kind"];
-          series_type: Database["public"]["Enums"]["recurring_series_type"];
-          start_date: string;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Update: {
-          amount?: number | null;
-          amount_rule?: Database["public"]["Enums"]["transaction_amount_rule"];
-          bank_account_id?: string | null;
-          card_account_id?: string | null;
-          category_id?: string | null;
-          created_at?: string;
-          description?: string | null;
-          destination_bank_account_id?: string | null;
-          direction?: Database["public"]["Enums"]["transaction_direction"];
-          end_date?: string | null;
-          frequency?: Database["public"]["Enums"]["transaction_recurrence_frequency"];
-          id?: string;
-          installment_count?: number | null;
-          interval_count?: number;
-          is_active?: boolean;
-          name?: string;
-          payment_method?: Database["public"]["Enums"]["transaction_payment_method"] | null;
-          recurrence_kind?: Database["public"]["Enums"]["transaction_recurrence_kind"];
-          series_type?: Database["public"]["Enums"]["recurring_series_type"];
-          start_date?: string;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "recurring_series_bank_account_same_user_fkey";
-            columns: ["user_id", "bank_account_id"];
-            isOneToOne: false;
-            referencedRelation: "bank_accounts";
-            referencedColumns: ["user_id", "id"];
-          },
-          {
-            foreignKeyName: "recurring_series_card_account_same_user_fkey";
-            columns: ["user_id", "card_account_id"];
-            isOneToOne: false;
-            referencedRelation: "card_accounts";
-            referencedColumns: ["user_id", "id"];
-          },
-          {
-            foreignKeyName: "recurring_series_category_same_user_fkey";
-            columns: ["user_id", "category_id"];
-            isOneToOne: false;
-            referencedRelation: "categories";
-            referencedColumns: ["user_id", "id"];
-          },
-          {
-            foreignKeyName: "recurring_series_destination_bank_account_same_user_fkey";
-            columns: ["user_id", "destination_bank_account_id"];
-            isOneToOne: false;
-            referencedRelation: "bank_accounts";
-            referencedColumns: ["user_id", "id"];
-          },
-        ];
-      };
-      transaction_settlements: {
-        Row: {
-          amount: number;
-          bank_account_id: string | null;
-          card_account_id: string | null;
-          created_at: string;
-          external_reference: string | null;
-          id: string;
-          notes: string | null;
-          payment_method: Database["public"]["Enums"]["transaction_payment_method"];
-          settled_at: string;
-          transaction_id: string;
-          updated_at: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          amount: number;
-          bank_account_id?: string | null;
-          card_account_id?: string | null;
-          created_at?: string;
-          external_reference?: string | null;
-          id?: string;
-          notes?: string | null;
-          payment_method: Database["public"]["Enums"]["transaction_payment_method"];
-          settled_at: string;
-          transaction_id: string;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Update: {
-          amount?: number;
-          bank_account_id?: string | null;
-          card_account_id?: string | null;
-          created_at?: string;
-          external_reference?: string | null;
-          id?: string;
-          notes?: string | null;
-          payment_method?: Database["public"]["Enums"]["transaction_payment_method"];
-          settled_at?: string;
-          transaction_id?: string;
-          updated_at?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "transaction_settlements_bank_account_same_user_fkey";
-            columns: ["user_id", "bank_account_id"];
-            isOneToOne: false;
-            referencedRelation: "bank_accounts";
-            referencedColumns: ["user_id", "id"];
-          },
-          {
-            foreignKeyName: "transaction_settlements_card_account_same_user_fkey";
-            columns: ["user_id", "card_account_id"];
-            isOneToOne: false;
-            referencedRelation: "card_accounts";
-            referencedColumns: ["user_id", "id"];
-          },
-          {
-            foreignKeyName: "transaction_settlements_transaction_same_user_fkey";
-            columns: ["user_id", "transaction_id"];
-            isOneToOne: false;
-            referencedRelation: "transactions";
-            referencedColumns: ["user_id", "id"];
-          },
-        ];
-      };
-      transactions: {
-        Row: {
-          amount: number;
-          bank_account_id: string | null;
-          budget_period: string;
-          card_account_id: string | null;
-          category_id: string | null;
-          created_at: string;
-          destination_bank_account_id: string | null;
-          direction: Database["public"]["Enums"]["transaction_direction"];
-          due_date: string;
-          id: string;
-          is_exception: boolean;
-          is_manual: boolean;
-          name: string;
-          notes: string | null;
-          payment_method: Database["public"]["Enums"]["transaction_payment_method"] | null;
-          recurrence_sequence: number | null;
-          series_id: string | null;
-          status: Database["public"]["Enums"]["transaction_status"];
-          updated_at: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          amount: number;
-          bank_account_id?: string | null;
-          budget_period: string;
-          card_account_id?: string | null;
-          category_id?: string | null;
-          created_at?: string;
-          destination_bank_account_id?: string | null;
-          direction: Database["public"]["Enums"]["transaction_direction"];
-          due_date: string;
-          id?: string;
-          is_exception?: boolean;
-          is_manual?: boolean;
-          name: string;
-          notes?: string | null;
-          payment_method?: Database["public"]["Enums"]["transaction_payment_method"] | null;
-          recurrence_sequence?: number | null;
-          series_id?: string | null;
-          status?: Database["public"]["Enums"]["transaction_status"];
-          updated_at?: string;
-          user_id?: string;
-        };
-        Update: {
-          amount?: number;
-          bank_account_id?: string | null;
-          budget_period?: string;
-          card_account_id?: string | null;
-          category_id?: string | null;
-          created_at?: string;
-          destination_bank_account_id?: string | null;
-          direction?: Database["public"]["Enums"]["transaction_direction"];
-          due_date?: string;
-          id?: string;
-          is_exception?: boolean;
-          is_manual?: boolean;
-          name?: string;
-          notes?: string | null;
-          payment_method?: Database["public"]["Enums"]["transaction_payment_method"] | null;
-          recurrence_sequence?: number | null;
-          series_id?: string | null;
-          status?: Database["public"]["Enums"]["transaction_status"];
-          updated_at?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "transactions_bank_account_same_user_fkey";
-            columns: ["user_id", "bank_account_id"];
-            isOneToOne: false;
-            referencedRelation: "bank_accounts";
-            referencedColumns: ["user_id", "id"];
-          },
-          {
-            foreignKeyName: "transactions_card_account_same_user_fkey";
-            columns: ["user_id", "card_account_id"];
-            isOneToOne: false;
-            referencedRelation: "card_accounts";
-            referencedColumns: ["user_id", "id"];
-          },
-          {
-            foreignKeyName: "transactions_category_same_user_fkey";
-            columns: ["user_id", "category_id"];
-            isOneToOne: false;
-            referencedRelation: "categories";
-            referencedColumns: ["user_id", "id"];
-          },
-          {
-            foreignKeyName: "transactions_destination_bank_account_same_user_fkey";
-            columns: ["user_id", "destination_bank_account_id"];
-            isOneToOne: false;
-            referencedRelation: "bank_accounts";
-            referencedColumns: ["user_id", "id"];
-          },
-          {
-            foreignKeyName: "transactions_series_same_user_fkey";
-            columns: ["user_id", "series_id"];
-            isOneToOne: false;
-            referencedRelation: "recurring_series";
-            referencedColumns: ["user_id", "id"];
-          },
-        ];
-      };
-    };
-    Views: {
-      [_ in never]: never;
-    };
-    Functions: {
-      create_financial_entry: { Args: { p_input: Json }; Returns: string };
-      sync_transaction_settlement_status: {
-        Args: { transaction_user_uuid: string; transaction_uuid: string };
-        Returns: undefined;
-      };
-      update_profile_appearance: { Args: { p_color_mode: string; p_theme: string }; Returns: Json };
-    };
-    Enums: {
-      category_type: "expense" | "income";
-      recurring_series_type: "bill" | "income" | "subscription" | "debt" | "installment";
-      transaction_amount_rule: "fixed" | "variable";
-      transaction_direction: "income" | "expense" | "transfer";
-      transaction_payment_method:
-        | "cash"
-        | "pix"
-        | "debit"
-        | "credit"
-        | "bank_transfer"
-        | "direct_debit"
-        | "payroll_deduction"
-        | "benefit_card"
-        | "boleto"
-        | "other";
-      transaction_recurrence_frequency: "daily" | "weekly" | "monthly" | "yearly";
-      transaction_recurrence_kind: "recurring" | "installment";
-      transaction_status: "projected" | "pending" | "partially_settled" | "settled" | "cancelled";
-    };
-    CompositeTypes: {
-      [_ in never]: never;
-    };
-  };
-};
+  
+  "public": {
+          Tables: {
+            "automation_candidates": {
+                  Row: {
+                    "candidate_number": number,"candidate_type": string | null,"created_at": string,"extracted_data": NonNullable<Json>,"extraction_confidence": number | null,"id": string,"ingestion_event_id": string,"mapping_confidence": number | null,"missing_fields": (string)[],"read_at": string | null,"status": string,"transaction_id": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "candidate_number": number,"candidate_type"?: string | null,"created_at"?: string,"extracted_data"?: NonNullable<Json>,"extraction_confidence"?: number | null,"id"?: string,"ingestion_event_id": string,"mapping_confidence"?: number | null,"missing_fields"?: (string)[],"read_at"?: string | null,"status"?: string,"transaction_id"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "candidate_number"?: number,"candidate_type"?: string | null,"created_at"?: string,"extracted_data"?: NonNullable<Json>,"extraction_confidence"?: number | null,"id"?: string,"ingestion_event_id"?: string,"mapping_confidence"?: number | null,"missing_fields"?: (string)[],"read_at"?: string | null,"status"?: string,"transaction_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "automation_candidates_event_same_user_fkey"
+      columns: ["user_id","ingestion_event_id"]
+isOneToOne: false
+      referencedRelation: "automation_ingestion_events"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "automation_candidates_transaction_same_user_fkey"
+      columns: ["user_id","transaction_id"]
+isOneToOne: false
+      referencedRelation: "transactions"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"automation_exception_rule_targets": {
+                  Row: {
+                    "auto_settle_confidence_threshold": number | null,"bank_account_id": string | null,"bank_card_id": string | null,"card_account_id": string | null,"category_id": string | null,"created_at": string,"description_value": string | null,"id": string,"payment_method": Database["public"]['Enums']["transaction_payment_method"] | null,"recurring_series_id": string | null,"rule_id": string,"target_type": string,"transaction_direction": Database["public"]['Enums']["transaction_direction"] | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auto_settle_confidence_threshold"?: number | null,"bank_account_id"?: string | null,"bank_card_id"?: string | null,"card_account_id"?: string | null,"category_id"?: string | null,"created_at"?: string,"description_value"?: string | null,"id"?: string,"payment_method"?: Database["public"]['Enums']["transaction_payment_method"] | null,"recurring_series_id"?: string | null,"rule_id": string,"target_type": string,"transaction_direction"?: Database["public"]['Enums']["transaction_direction"] | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "auto_settle_confidence_threshold"?: number | null,"bank_account_id"?: string | null,"bank_card_id"?: string | null,"card_account_id"?: string | null,"category_id"?: string | null,"created_at"?: string,"description_value"?: string | null,"id"?: string,"payment_method"?: Database["public"]['Enums']["transaction_payment_method"] | null,"recurring_series_id"?: string | null,"rule_id"?: string,"target_type"?: string,"transaction_direction"?: Database["public"]['Enums']["transaction_direction"] | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "automation_exception_rule_targets_bank_account_same_user_fkey"
+      columns: ["user_id","bank_account_id"]
+isOneToOne: false
+      referencedRelation: "bank_accounts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "automation_exception_rule_targets_bank_card_same_account_fkey"
+      columns: ["user_id","bank_account_id","bank_card_id"]
+isOneToOne: false
+      referencedRelation: "bank_cards"
+      referencedColumns: ["user_id","bank_account_id","id"]
+    },{
+      foreignKeyName: "automation_exception_rule_targets_card_account_same_user_fkey"
+      columns: ["user_id","card_account_id"]
+isOneToOne: false
+      referencedRelation: "card_accounts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "automation_exception_rule_targets_category_same_user_fkey"
+      columns: ["user_id","category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "automation_exception_rule_targets_commitment_same_user_fkey"
+      columns: ["user_id","recurring_series_id"]
+isOneToOne: false
+      referencedRelation: "recurring_series"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "automation_exception_rule_targets_rule_same_user_fkey"
+      columns: ["user_id","rule_id"]
+isOneToOne: false
+      referencedRelation: "automation_exception_rules"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"automation_exception_rules": {
+                  Row: {
+                    "created_at": string,"enabled": boolean,"id": string,"match_mode": string,"match_value": string,"priority": number,"source": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"enabled"?: boolean,"id"?: string,"match_mode"?: string,"match_value": string,"priority"?: number,"source"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"enabled"?: boolean,"id"?: string,"match_mode"?: string,"match_value"?: string,"priority"?: number,"source"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"automation_ingestion_events": {
+                  Row: {
+                    "created_at": string,"id": string,"idempotency_key": string,"payload_hash": string,"processed_at": string | null,"processing_claim_id": string | null,"processing_result": Json | null,"processing_status": string,"source": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"idempotency_key": string,"payload_hash": string,"processed_at"?: string | null,"processing_claim_id"?: string | null,"processing_result"?: Json | null,"processing_status"?: string,"source": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"idempotency_key"?: string,"payload_hash"?: string,"processed_at"?: string | null,"processing_claim_id"?: string | null,"processing_result"?: Json | null,"processing_status"?: string,"source"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"automation_ingestion_logs": {
+                  Row: {
+                    "error_code": string | null,"id": string,"ingestion_event_id": string,"outcome": string,"payload_hash": string,"raw_request": string | null,"raw_request_expires_at": string,"received_at": string,"request_origin": string,"source": string,"token_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "error_code"?: string | null,"id"?: string,"ingestion_event_id": string,"outcome": string,"payload_hash": string,"raw_request"?: string | null,"raw_request_expires_at"?: string,"received_at"?: string,"request_origin"?: string,"source": string,"token_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "error_code"?: string | null,"id"?: string,"ingestion_event_id"?: string,"outcome"?: string,"payload_hash"?: string,"raw_request"?: string | null,"raw_request_expires_at"?: string,"received_at"?: string,"request_origin"?: string,"source"?: string,"token_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "automation_ingestion_logs_event_same_user_fkey"
+      columns: ["user_id","ingestion_event_id"]
+isOneToOne: false
+      referencedRelation: "automation_ingestion_events"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "automation_ingestion_logs_token_same_user_fkey"
+      columns: ["user_id","token_id"]
+isOneToOne: false
+      referencedRelation: "automation_ingestion_tokens"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"automation_ingestion_tokens": {
+                  Row: {
+                    "created_at": string,"id": string,"label": string,"last_used_at": string | null,"rate_limit_window_started_at": string | null,"requests_in_window": number,"revoked_at": string | null,"token_hash": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"label": string,"last_used_at"?: string | null,"rate_limit_window_started_at"?: string | null,"requests_in_window"?: number,"revoked_at"?: string | null,"token_hash": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"label"?: string,"last_used_at"?: string | null,"rate_limit_window_started_at"?: string | null,"requests_in_window"?: number,"revoked_at"?: string | null,"token_hash"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"automation_source_contexts": {
+                  Row: {
+                    "base_context": string,"created_at": string,"enabled": boolean,"id": string,"key_mappings": NonNullable<Json>,"source": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "base_context"?: string,"created_at"?: string,"enabled"?: boolean,"id"?: string,"key_mappings"?: NonNullable<Json>,"source": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "base_context"?: string,"created_at"?: string,"enabled"?: boolean,"id"?: string,"key_mappings"?: NonNullable<Json>,"source"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"account_onboarding_drafts": {
+                  Row: {
+                    "account_form_values": NonNullable<Json>,"completed_at": string | null,"conversation_state": NonNullable<Json>,"created_at": string,"created_bank_account_id": string | null,"current_step": number,"extracted_text": string,"id": string,"source_file_name": string,"source_file_type": string,"statement_period_end": string,"statement_period_start": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_form_values": NonNullable<Json>,"completed_at"?: string | null,"conversation_state"?: NonNullable<Json>,"created_at"?: string,"created_bank_account_id"?: string | null,"current_step"?: number,"extracted_text": string,"id"?: string,"source_file_name": string,"source_file_type": string,"statement_period_end": string,"statement_period_start": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "account_form_values"?: NonNullable<Json>,"completed_at"?: string | null,"conversation_state"?: NonNullable<Json>,"created_at"?: string,"created_bank_account_id"?: string | null,"current_step"?: number,"extracted_text"?: string,"id"?: string,"source_file_name"?: string,"source_file_type"?: string,"statement_period_end"?: string,"statement_period_start"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"account_onboarding_items": {
+                  Row: {
+                    "created_at": string,"data": NonNullable<Json>,"draft_id": string,"group_key": string | null,"id": string,"review_status": string,"source_key": string,"stage": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"data": NonNullable<Json>,"draft_id": string,"group_key"?: string | null,"id"?: string,"review_status": string,"source_key": string,"stage": number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"data"?: NonNullable<Json>,"draft_id"?: string,"group_key"?: string | null,"id"?: string,"review_status"?: string,"source_key"?: string,"stage"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "account_onboarding_items_draft_same_user_fkey"
+      columns: ["user_id","draft_id"]
+isOneToOne: false
+      referencedRelation: "account_onboarding_drafts"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"bank_accounts": {
+                  Row: {
+                    "account_type": string,"bank_name": string | null,"color": string | null,"created_at": string,"id": string,"image_key": string | null,"image_path": string | null,"image_source": string | null,"initial_balance": number,"initial_balance_date": string,"is_active": boolean,"name": string,"payment_methods": (Database["public"]['Enums']["transaction_payment_method"])[],"sort_order": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_type": string,"bank_name"?: string | null,"color"?: string | null,"created_at"?: string,"id"?: string,"image_key"?: string | null,"image_path"?: string | null,"image_source"?: string | null,"initial_balance": number,"initial_balance_date": string,"is_active"?: boolean,"name": string,"payment_methods"?: (Database["public"]['Enums']["transaction_payment_method"])[],"sort_order"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "account_type"?: string,"bank_name"?: string | null,"color"?: string | null,"created_at"?: string,"id"?: string,"image_key"?: string | null,"image_path"?: string | null,"image_source"?: string | null,"initial_balance"?: number,"initial_balance_date"?: string,"is_active"?: boolean,"name"?: string,"payment_methods"?: (Database["public"]['Enums']["transaction_payment_method"])[],"sort_order"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"bank_cards": {
+                  Row: {
+                    "bank_account_id": string,"created_at": string,"id": string,"is_active": boolean,"last_four_digits": string,"name": string | null,"payment_methods": (Database["public"]['Enums']["transaction_payment_method"])[],"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bank_account_id": string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"last_four_digits": string,"name"?: string | null,"payment_methods"?: (Database["public"]['Enums']["transaction_payment_method"])[],"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "bank_account_id"?: string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"last_four_digits"?: string,"name"?: string | null,"payment_methods"?: (Database["public"]['Enums']["transaction_payment_method"])[],"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bank_cards_bank_account_same_user_fkey"
+      columns: ["user_id","bank_account_id"]
+isOneToOne: false
+      referencedRelation: "bank_accounts"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"card_accounts": {
+                  Row: {
+                    "bank_account_id": string,"closing_day": number | null,"created_at": string,"credit_limit": number | null,"due_day": number | null,"id": string,"institution_name": string,"is_active": boolean,"name": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bank_account_id": string,"closing_day"?: number | null,"created_at"?: string,"credit_limit"?: number | null,"due_day"?: number | null,"id"?: string,"institution_name": string,"is_active"?: boolean,"name": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "bank_account_id"?: string,"closing_day"?: number | null,"created_at"?: string,"credit_limit"?: number | null,"due_day"?: number | null,"id"?: string,"institution_name"?: string,"is_active"?: boolean,"name"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "card_accounts_bank_account_same_user_fkey"
+      columns: ["user_id","bank_account_id"]
+isOneToOne: false
+      referencedRelation: "bank_accounts"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"categories": {
+                  Row: {
+                    "base_category_id": string | null,"category_type": Database["public"]['Enums']["category_type"],"color": string,"created_at": string,"icon": string,"id": string,"is_active": boolean,"name": string,"sort_order": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "base_category_id"?: string | null,"category_type": Database["public"]['Enums']["category_type"],"color": string,"created_at"?: string,"icon": string,"id"?: string,"is_active"?: boolean,"name": string,"sort_order"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "base_category_id"?: string | null,"category_type"?: Database["public"]['Enums']["category_type"],"color"?: string,"created_at"?: string,"icon"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"sort_order"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "categories_base_category_id_fkey"
+      columns: ["base_category_id"]
+isOneToOne: false
+      referencedRelation: "categories_base"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"categories_base": {
+                  Row: {
+                    "category_type": Database["public"]['Enums']["category_type"],"color": string,"created_at": string,"icon": string,"id": string,"is_active": boolean,"name": string,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_type": Database["public"]['Enums']["category_type"],"color": string,"created_at"?: string,"icon": string,"id"?: string,"is_active"?: boolean,"name": string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "category_type"?: Database["public"]['Enums']["category_type"],"color"?: string,"created_at"?: string,"icon"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"credit_card_invoice_payments": {
+                  Row: {
+                    "amount": number,"bank_account_id": string,"created_at": string,"id": string,"invoice_id": string,"notes": string | null,"paid_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"bank_account_id": string,"created_at"?: string,"id"?: string,"invoice_id": string,"notes"?: string | null,"paid_at": string,"user_id"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"bank_account_id"?: string,"created_at"?: string,"id"?: string,"invoice_id"?: string,"notes"?: string | null,"paid_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "credit_card_invoice_payments_bank_same_user_fkey"
+      columns: ["user_id","bank_account_id"]
+isOneToOne: false
+      referencedRelation: "bank_accounts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "credit_card_invoice_payments_invoice_same_user_fkey"
+      columns: ["user_id","invoice_id"]
+isOneToOne: false
+      referencedRelation: "credit_card_invoices"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"credit_card_invoices": {
+                  Row: {
+                    "card_account_id": string,"closing_date": string,"closing_day": number,"created_at": string,"due_date": string,"due_day": number,"id": string,"period_start": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "card_account_id": string,"closing_date": string,"closing_day": number,"created_at"?: string,"due_date": string,"due_day": number,"id"?: string,"period_start": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "card_account_id"?: string,"closing_date"?: string,"closing_day"?: number,"created_at"?: string,"due_date"?: string,"due_day"?: number,"id"?: string,"period_start"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "credit_card_invoices_card_same_user_fkey"
+      columns: ["user_id","card_account_id"]
+isOneToOne: false
+      referencedRelation: "card_accounts"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"financial_series_generation_state": {
+                  Row: {
+                    "adjusted_amount": number | null,"adjusted_sequence": number | null,"anchor_date": string | null,"anchor_sequence": number | null,"original_prior_amount": number | null,"series_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "adjusted_amount"?: number | null,"adjusted_sequence"?: number | null,"anchor_date"?: string | null,"anchor_sequence"?: number | null,"original_prior_amount"?: number | null,"series_id": string,"user_id": string
+                  }
+                  Update: {
+                    "adjusted_amount"?: number | null,"adjusted_sequence"?: number | null,"anchor_date"?: string | null,"anchor_sequence"?: number | null,"original_prior_amount"?: number | null,"series_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "financial_series_generation_state_user_id_series_id_fkey"
+      columns: ["user_id","series_id"]
+isOneToOne: false
+      referencedRelation: "recurring_series"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"holidays": {
+                  Row: {
+                    "created_at": string,"date": string,"description": string,"id": string,"is_active": boolean,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"date": string,"description": string,"id"?: string,"is_active"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"date"?: string,"description"?: string,"id"?: string,"is_active"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"payroll_deduction_plans": {
+                  Row: {
+                    "first_income_sequence": number,"first_installment": number,"income_series_id": string,"series_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "first_income_sequence": number,"first_installment": number,"income_series_id": string,"series_id": string,"user_id": string
+                  }
+                  Update: {
+                    "first_income_sequence"?: number,"first_installment"?: number,"income_series_id"?: string,"series_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payroll_deduction_plans_user_id_income_series_id_fkey"
+      columns: ["user_id","income_series_id"]
+isOneToOne: false
+      referencedRelation: "recurring_series"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "payroll_deduction_plans_user_id_series_id_fkey"
+      columns: ["user_id","series_id"]
+isOneToOne: false
+      referencedRelation: "recurring_series"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "created_at": string,"display_name": string | null,"id": string,"preferences": NonNullable<Json>,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"display_name"?: string | null,"id": string,"preferences"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"display_name"?: string | null,"id"?: string,"preferences"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"recurring_series": {
+                  Row: {
+                    "amount": number | null,"amount_rule": Database["public"]['Enums']["transaction_amount_rule"],"bank_account_id": string | null,"bank_card_id": string | null,"budget_month_offset": number,"card_account_id": string | null,"category_id": string | null,"created_at": string,"description": string | null,"destination_bank_account_id": string | null,"direction": Database["public"]['Enums']["transaction_direction"],"end_date": string | null,"frequency": Database["public"]['Enums']["transaction_recurrence_frequency"],"id": string,"installment_count": number | null,"installment_total": number | null,"interval_count": number,"is_active": boolean,"name": string,"payment_method": Database["public"]['Enums']["transaction_payment_method"] | null,"recurrence_kind": Database["public"]['Enums']["transaction_recurrence_kind"],"schedule_rule": NonNullable<Json>,"series_type": Database["public"]['Enums']["recurring_series_type"],"start_date": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount"?: number | null,"amount_rule"?: Database["public"]['Enums']["transaction_amount_rule"],"bank_account_id"?: string | null,"bank_card_id"?: string | null,"budget_month_offset"?: number,"card_account_id"?: string | null,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"destination_bank_account_id"?: string | null,"direction": Database["public"]['Enums']["transaction_direction"],"end_date"?: string | null,"frequency": Database["public"]['Enums']["transaction_recurrence_frequency"],"id"?: string,"installment_count"?: number | null,"installment_total"?: number | null,"interval_count"?: number,"is_active"?: boolean,"name": string,"payment_method"?: Database["public"]['Enums']["transaction_payment_method"] | null,"recurrence_kind": Database["public"]['Enums']["transaction_recurrence_kind"],"schedule_rule"?: NonNullable<Json>,"series_type": Database["public"]['Enums']["recurring_series_type"],"start_date": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "amount"?: number | null,"amount_rule"?: Database["public"]['Enums']["transaction_amount_rule"],"bank_account_id"?: string | null,"bank_card_id"?: string | null,"budget_month_offset"?: number,"card_account_id"?: string | null,"category_id"?: string | null,"created_at"?: string,"description"?: string | null,"destination_bank_account_id"?: string | null,"direction"?: Database["public"]['Enums']["transaction_direction"],"end_date"?: string | null,"frequency"?: Database["public"]['Enums']["transaction_recurrence_frequency"],"id"?: string,"installment_count"?: number | null,"installment_total"?: number | null,"interval_count"?: number,"is_active"?: boolean,"name"?: string,"payment_method"?: Database["public"]['Enums']["transaction_payment_method"] | null,"recurrence_kind"?: Database["public"]['Enums']["transaction_recurrence_kind"],"schedule_rule"?: NonNullable<Json>,"series_type"?: Database["public"]['Enums']["recurring_series_type"],"start_date"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recurring_series_bank_account_same_user_fkey"
+      columns: ["user_id","bank_account_id"]
+isOneToOne: false
+      referencedRelation: "bank_accounts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "recurring_series_bank_card_same_account_fkey"
+      columns: ["user_id","bank_account_id","bank_card_id"]
+isOneToOne: false
+      referencedRelation: "bank_cards"
+      referencedColumns: ["user_id","bank_account_id","id"]
+    },{
+      foreignKeyName: "recurring_series_card_account_same_user_fkey"
+      columns: ["user_id","card_account_id"]
+isOneToOne: false
+      referencedRelation: "card_accounts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "recurring_series_category_same_user_fkey"
+      columns: ["user_id","category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "recurring_series_destination_bank_account_same_user_fkey"
+      columns: ["user_id","destination_bank_account_id"]
+isOneToOne: false
+      referencedRelation: "bank_accounts"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"transaction_relationships": {
+                  Row: {
+                    "amount": number,"created_at": string,"id": string,"is_active": boolean,"relationship_type": Database["public"]['Enums']["transaction_relationship_type"],"source_transaction_id": string,"target_transaction_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"relationship_type"?: Database["public"]['Enums']["transaction_relationship_type"],"source_transaction_id": string,"target_transaction_id": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"relationship_type"?: Database["public"]['Enums']["transaction_relationship_type"],"source_transaction_id"?: string,"target_transaction_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "transaction_relationships_source_same_user_fkey"
+      columns: ["user_id","source_transaction_id"]
+isOneToOne: false
+      referencedRelation: "transactions"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "transaction_relationships_target_same_user_fkey"
+      columns: ["user_id","target_transaction_id"]
+isOneToOne: false
+      referencedRelation: "transactions"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"transaction_settlements": {
+                  Row: {
+                    "amount": number,"bank_account_id": string | null,"card_account_id": string | null,"created_at": string,"credit_card_invoice_payment_id": string | null,"external_reference": string | null,"id": string,"impacts_balance": boolean,"notes": string | null,"payment_method": Database["public"]['Enums']["transaction_payment_method"],"settled_at": string,"transaction_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"bank_account_id"?: string | null,"card_account_id"?: string | null,"created_at"?: string,"credit_card_invoice_payment_id"?: string | null,"external_reference"?: string | null,"id"?: string,"impacts_balance"?: boolean,"notes"?: string | null,"payment_method": Database["public"]['Enums']["transaction_payment_method"],"settled_at": string,"transaction_id": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"bank_account_id"?: string | null,"card_account_id"?: string | null,"created_at"?: string,"credit_card_invoice_payment_id"?: string | null,"external_reference"?: string | null,"id"?: string,"impacts_balance"?: boolean,"notes"?: string | null,"payment_method"?: Database["public"]['Enums']["transaction_payment_method"],"settled_at"?: string,"transaction_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "transaction_settlements_bank_account_same_user_fkey"
+      columns: ["user_id","bank_account_id"]
+isOneToOne: false
+      referencedRelation: "bank_accounts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "transaction_settlements_card_account_same_user_fkey"
+      columns: ["user_id","card_account_id"]
+isOneToOne: false
+      referencedRelation: "card_accounts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "transaction_settlements_invoice_payment_same_user_fkey"
+      columns: ["user_id","credit_card_invoice_payment_id"]
+isOneToOne: false
+      referencedRelation: "credit_card_invoice_payments"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "transaction_settlements_transaction_same_user_fkey"
+      columns: ["user_id","transaction_id"]
+isOneToOne: false
+      referencedRelation: "transactions"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"transactions": {
+                  Row: {
+                    "amount": number,"bank_account_id": string | null,"bank_card_id": string | null,"budget_period": string,"card_account_id": string | null,"category_id": string | null,"charge_date": string | null,"created_at": string,"credit_card_invoice_id": string | null,"destination_bank_account_id": string | null,"direction": Database["public"]['Enums']["transaction_direction"],"due_date": string,"id": string,"is_exception": boolean,"is_manual": boolean,"name": string,"notes": string | null,"payment_method": Database["public"]['Enums']["transaction_payment_method"] | null,"payroll_payment_date": string | null,"recurrence_sequence": number | null,"series_id": string | null,"status": Database["public"]['Enums']["transaction_status"],"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"bank_account_id"?: string | null,"bank_card_id"?: string | null,"budget_period": string,"card_account_id"?: string | null,"category_id"?: string | null,"charge_date"?: string | null,"created_at"?: string,"credit_card_invoice_id"?: string | null,"destination_bank_account_id"?: string | null,"direction": Database["public"]['Enums']["transaction_direction"],"due_date": string,"id"?: string,"is_exception"?: boolean,"is_manual"?: boolean,"name": string,"notes"?: string | null,"payment_method"?: Database["public"]['Enums']["transaction_payment_method"] | null,"payroll_payment_date"?: string | null,"recurrence_sequence"?: number | null,"series_id"?: string | null,"status"?: Database["public"]['Enums']["transaction_status"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"bank_account_id"?: string | null,"bank_card_id"?: string | null,"budget_period"?: string,"card_account_id"?: string | null,"category_id"?: string | null,"charge_date"?: string | null,"created_at"?: string,"credit_card_invoice_id"?: string | null,"destination_bank_account_id"?: string | null,"direction"?: Database["public"]['Enums']["transaction_direction"],"due_date"?: string,"id"?: string,"is_exception"?: boolean,"is_manual"?: boolean,"name"?: string,"notes"?: string | null,"payment_method"?: Database["public"]['Enums']["transaction_payment_method"] | null,"payroll_payment_date"?: string | null,"recurrence_sequence"?: number | null,"series_id"?: string | null,"status"?: Database["public"]['Enums']["transaction_status"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "transactions_bank_account_same_user_fkey"
+      columns: ["user_id","bank_account_id"]
+isOneToOne: false
+      referencedRelation: "bank_accounts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "transactions_bank_card_same_account_fkey"
+      columns: ["user_id","bank_account_id","bank_card_id"]
+isOneToOne: false
+      referencedRelation: "bank_cards"
+      referencedColumns: ["user_id","bank_account_id","id"]
+    },{
+      foreignKeyName: "transactions_card_account_same_user_fkey"
+      columns: ["user_id","card_account_id"]
+isOneToOne: false
+      referencedRelation: "card_accounts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "transactions_category_same_user_fkey"
+      columns: ["user_id","category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "transactions_credit_card_invoice_same_user_fkey"
+      columns: ["user_id","credit_card_invoice_id"]
+isOneToOne: false
+      referencedRelation: "credit_card_invoices"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "transactions_destination_bank_account_same_user_fkey"
+      columns: ["user_id","destination_bank_account_id"]
+isOneToOne: false
+      referencedRelation: "bank_accounts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "transactions_series_same_user_fkey"
+      columns: ["user_id","series_id"]
+isOneToOne: false
+      referencedRelation: "recurring_series"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "authenticate_automation_ingestion_token":
+{ Args: { "p_token_hash": string }; Returns: {
+              "is_rate_limited": boolean,"token_id": string,"user_id": string
+            }[]
+                           },
+"cancel_financial_entry":
+{ Args: { "p_transaction_id": string }; Returns: undefined
+                           },
+"cancel_financial_series":
+{ Args: { "p_series_id": string }; Returns: undefined
+                           },
+"claim_automation_processing":
+{ Args: { "p_event_id": string,"p_user_id": string }; Returns: {
+              "claim_id": string,"is_claimed": boolean
+            }[]
+                           },
+"create_financial_entry":
+{ Args: { "p_input": Json }; Returns: string
+                           } |
+{ Args: { "p_bank_card_id": string,"p_input": Json }; Returns: string
+                           },
+"create_financial_entry_with_budget_offset":
+{ Args: { "p_bank_card_id": string | null,"p_budget_month_offset": number,"p_input": Json }; Returns: string
+                           },
+"create_financial_entry_base":
+{ Args: { "p_input": Json }; Returns: string
+                           },
+"create_payroll_deduction_plan":
+{ Args: { "p_input": Json }; Returns: string
+                           },
+"credit_installment_due_date":
+{ Args: { "p_closing_day": number,"p_due_day": number,"p_installment_number": number,"p_purchase_date": string }; Returns: string
+                           },
+"fail_automation_processing":
+{ Args: { "p_claim_id": string,"p_error_code": string,"p_event_id": string,"p_request_log_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"finalize_account_onboarding_draft":
+{ Args: { "p_draft_id": string }; Returns: string
+                           },
+"finalize_automation_processing":
+{ Args: { "p_bank_card_id": string,"p_candidate_type": string,"p_claim_id": string,"p_event_id": string,"p_extracted_data": Json,"p_missing_fields": (string)[],"p_processing_status": string,"p_request_log_id": string,"p_transaction_input": Json,"p_user_id": string }; Returns: {
+              "candidate_id": string,"transaction_id": string
+            }[]
+                           },
+"get_benefit_account_balances":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "bank_account_id": string,"current_balance": number
+            }[]
+                           },
+"get_bank_account_balances":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "bank_account_id": string,"current_balance": number
+            }[]
+                           },
+"get_credit_series_charge_date":
+{ Args: { "p_sequence": number,"p_series_id": string }; Returns: string
+                           },
+"get_monthly_financial_timeline":
+{ Args: { "p_month_start": string }; Returns: {
+              "account_balance": number,"competence_balance": number,"expense": number,"income": number,"projected_cash_balance": number,"timeline_date": string
+            }[]
+                           },
+"is_business_day":
+{ Args: { "p_date": string,"p_user_id": string }; Returns: boolean
+                           },
+"is_valid_transaction_schedule_rule":
+{ Args: { "rule": Json }; Returns: boolean
+                           },
+"link_payroll_deduction":
+{ Args: { "p_source_transaction_id": string,"p_target_transaction_id": string }; Returns: string
+                           },
+"mark_automation_candidate_read":
+{ Args: { "p_candidate_id": string }; Returns: undefined
+                           },
+"manage_automation_candidate":
+{ Args:
+  | { "p_action": "save","p_bank_card_id": null,"p_candidate_id": string,"p_extracted_data": Json,"p_missing_fields": (string)[],"p_transaction_input": null }
+  | { "p_action": "insert","p_bank_card_id": string | null,"p_candidate_id": string,"p_extracted_data": Json,"p_missing_fields": (string)[],"p_transaction_input": Json }
+  | { "p_action": "archive","p_bank_card_id": null,"p_candidate_id": string,"p_extracted_data": null,"p_missing_fields": null,"p_transaction_input": null }; Returns: undefined
+                           },
+"materialize_payroll_income":
+{ Args: { "p_income_id": string }; Returns: undefined
+                           },
+"materialize_recurring_series":
+{ Args: { "p_first_pending_installment"?: number,"p_series_id": string }; Returns: number
+                           },
+"materialize_recurring_series_base":
+{ Args: { "p_first_pending_installment"?: number,"p_series_id": string }; Returns: number
+                           },
+"next_series_cycle_date":
+{ Args: { "p_date": string,"p_frequency": Database["public"]['Enums']["transaction_recurrence_frequency"],"p_interval": number }; Returns: string
+                           },
+"pay_credit_card_invoice":
+{ Args: { "p_amount": number,"p_bank_account_id": string,"p_invoice_id": string,"p_notes"?: string,"p_paid_at": string }; Returns: string
+                           },
+"prepare_monthly_commitments":
+{ Args: { "p_through_date": string }; Returns: undefined
+                           },
+"process_due_benefit_credits":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"purge_expired_automation_ingestion_request_bodies":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"record_automation_ingestion_request":
+{ Args: { "p_idempotency_key": string,"p_payload_hash": string,"p_raw_request": string,"p_source": string,"p_token_id": string,"p_user_id": string }; Returns: {
+              "event_id": string,"idempotency_conflict": boolean,"is_duplicate": boolean,"request_log_id": string
+            }[]
+                           },
+"record_automation_simulation_request":
+{ Args: { "p_idempotency_key": string,"p_payload_hash": string,"p_raw_request": string,"p_source": string,"p_user_id": string }; Returns: {
+              "event_id": string,"request_log_id": string
+            }[]
+                           },
+"reset_user_financial_data":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"refresh_payroll_income_occurrences":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"refresh_payroll_payment_date":
+{ Args: { "source_id": string,"source_user": string }; Returns: undefined
+                           },
+"resolve_transaction_due_date":
+{ Args: { "p_cycle_date": string,"p_schedule_rule": Json,"p_user_id": string }; Returns: string
+                           },
+"save_automation_exception_rule":
+{ Args: { "p_enabled": boolean,"p_match_mode": string,"p_match_value": string,"p_priority": number,"p_rule_id": string | null,"p_source": string | null,"p_targets": Json }; Returns: string
+                           },
+"save_payroll_deduction":
+{ Args: { "p_input": Json,"p_transaction_id"?: string }; Returns: string
+                           },
+"sync_transaction_settlement_status":
+{ Args: { "transaction_user_uuid": string,"transaction_uuid": string }; Returns: undefined
+                           },
+"unlink_payroll_deduction":
+{ Args: { "p_target_transaction_id": string }; Returns: undefined
+                           },
+"update_financial_entry":
+{ Args: { "p_input": Json,"p_transaction_id": string }; Returns: string
+                           } |
+{ Args: { "p_bank_card_id": string,"p_input": Json,"p_transaction_id": string }; Returns: string
+                           },
+"update_financial_series":
+{ Args: { "p_input": Json,"p_series_id": string }; Returns: undefined
+                           },
+"update_financial_series_with_budget_offset":
+{ Args: { "p_budget_month_offset": number,"p_input": Json,"p_series_id": string }; Returns: undefined
+                           },
+"update_profile_appearance":
+{ Args: { "p_color_mode": string,"p_theme": string }; Returns: Json
+                           }
+          }
+          Enums: {
+            "category_type": "expense"|"income","recurring_series_type": "bill"|"income"|"subscription"|"debt"|"installment","transaction_amount_rule": "fixed"|"variable","transaction_direction": "income"|"expense"|"transfer","transaction_payment_method": "cash"|"pix"|"debit"|"credit"|"bank_transfer"|"direct_debit"|"payroll_deduction"|"benefit_card"|"boleto"|"other","transaction_recurrence_frequency": "daily"|"weekly"|"monthly"|"yearly","transaction_recurrence_kind": "recurring"|"installment","transaction_relationship_type": "payroll_deduction","transaction_status": "projected"|"pending"|"partially_settled"|"settled"|"cancelled"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
+    : never = never
 > = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R;
+      Row: infer R
     }
     ? R
     : never
   : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R;
-      }
-      ? R
-      : never
-    : never;
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never
 > = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I;
+      Insert: infer I
     }
     ? I
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I;
-      }
-      ? I
-      : never
-    : never;
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never
 > = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U;
+      Update: infer U
     }
     ? U
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U;
-      }
-      ? U
-      : never
-    : never;
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
+    : never = never
 > = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never;
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+    : never = never
 > = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never;
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
-  public: {
-    Enums: {
-      category_type: ["expense", "income"],
-      recurring_series_type: ["bill", "income", "subscription", "debt", "installment"],
-      transaction_amount_rule: ["fixed", "variable"],
-      transaction_direction: ["income", "expense", "transfer"],
-      transaction_payment_method: [
-        "cash",
-        "pix",
-        "debit",
-        "credit",
-        "bank_transfer",
-        "direct_debit",
-        "payroll_deduction",
-        "benefit_card",
-        "boleto",
-        "other",
-      ],
-      transaction_recurrence_frequency: ["daily", "weekly", "monthly", "yearly"],
-      transaction_recurrence_kind: ["recurring", "installment"],
-      transaction_status: ["projected", "pending", "partially_settled", "settled", "cancelled"],
-    },
-  },
-} as const;
+  "public": {
+          Enums: {
+            "category_type": ["expense", "income"],"recurring_series_type": ["bill", "income", "subscription", "debt", "installment"],"transaction_amount_rule": ["fixed", "variable"],"transaction_direction": ["income", "expense", "transfer"],"transaction_payment_method": ["cash", "pix", "debit", "credit", "bank_transfer", "direct_debit", "payroll_deduction", "benefit_card", "boleto", "other"],"transaction_recurrence_frequency": ["daily", "weekly", "monthly", "yearly"],"transaction_recurrence_kind": ["recurring", "installment"],"transaction_relationship_type": ["payroll_deduction"],"transaction_status": ["projected", "pending", "partially_settled", "settled", "cancelled"]
+          }
+        }
+} as const

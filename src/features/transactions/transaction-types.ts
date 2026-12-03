@@ -24,14 +24,35 @@ export type TransactionStatus =
 
 export type TransactionRow = {
   id: string
+  series_id: string | null
   name: string
   direction: TransactionDirection
   status: TransactionStatus
   amount: number
+  charge_date: string | null
   due_date: string
+  payroll_payment_date: string | null
+  payroll_deductions: Array<{
+    amount: number
+    is_active: boolean
+    target: { status: TransactionStatus } | null
+  }>
   budget_period: string
   payment_method: string | null
   created_at: string
+  notes: string | null
+  category_id: string | null
+  bank_account_id: string | null
+  card_account_id: string | null
+  bank_card_id: string | null
+  destination_bank_account_id: string | null
+  settlements: Array<{
+    amount: number
+    settled_at: string
+  }>
+  payroll_income_relationship: {
+    source_transaction_id: string
+  }[] | null
   category: {
     name: string
     color: string
@@ -41,18 +62,54 @@ export type TransactionRow = {
     name: string
     bank_name: string | null
   } | null
+  destination_bank_account: {
+    name: string
+    bank_name: string | null
+  } | null
   card_account: {
     name: string
     institution_name: string
   } | null
+  bank_card: {
+    name: string | null
+    last_four_digits: string
+  } | null
   series: {
     name: string
+    is_active: boolean
     series_type: Database['public']['Enums']['recurring_series_type']
+    frequency: Database['public']['Enums']['transaction_recurrence_frequency']
+    interval_count: number
+    start_date: string
+    end_date: string | null
+    installment_count: number | null
+    recurrence_kind: Database['public']['Enums']['transaction_recurrence_kind']
+    schedule_rule: Record<string, unknown>
+    budget_month_offset: number
   } | null
 }
 
+export type FinancialSeriesRow = Pick<
+  Database['public']['Tables']['recurring_series']['Row'],
+  | 'id' | 'name' | 'description' | 'direction' | 'is_active'
+  | 'amount' | 'amount_rule' | 'start_date' | 'end_date' | 'frequency'
+  | 'interval_count' | 'recurrence_kind' | 'installment_count'
+  | 'installment_total' | 'schedule_rule' | 'category_id' | 'payment_method'
+  | 'budget_month_offset'
+> & {
+  category: { name: string; color: string; icon: string } | null
+  bank_account: { name: string; bank_name: string | null } | null
+  card_account: { name: string; institution_name: string } | null
+  payroll_plan: Array<{
+    first_installment: number
+    income: { name: string } | null
+  }>
+}
+
 export type TransactionListFilters = {
-  kind: TransactionKind
+  kind: TransactionKind | 'all'
+  bankAccountId?: string
+  dueDateTo?: string
   search: string
   direction: TransactionDirection | 'all'
   status: TransactionStatus | 'all'

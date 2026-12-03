@@ -4,9 +4,10 @@ import { useForm, useWatch } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
+import { FormValidationSummary } from '@/components/ui/form-validation-summary'
 import { Input } from '@/components/ui/input'
 import { Select, type SelectOption } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
+import { SwitchField } from '@/components/ui/switch-field'
 import {
   cardAccountFormSchema,
   type CardAccountFormValues,
@@ -124,7 +125,7 @@ export function CardAccountFormDialog({
             value={bankAccountId}
             options={bankAccounts.map((bankAccount) => ({
               value: bankAccount.id,
-              label: bankAccount.bank_name || bankAccount.name,
+              label: bankAccount.name,
             }))}
             renderOption={({ option, checked }) => {
               const bankAccount = bankAccounts.find(
@@ -225,32 +226,22 @@ export function CardAccountFormDialog({
         </div>
 
         {account && (
-          <FormField id="card-account-active" label="Status">
-            <div className="flex items-center justify-between gap-4 rounded-md bg-muted/60 px-3 py-3">
-              <div>
-                <p className="text-sm font-medium">
-                  {isActive ? 'Ativa' : 'Arquivada'}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Cartões e histórico continuam preservados.
-                </p>
-              </div>
-              <Switch
-                id="card-account-active"
-                aria-label="Conta de crédito ativa"
-                checked={isActive}
-                disabled={isSaving}
-                onCheckedChange={(checked) =>
-                  form.setValue('is_active', checked, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  })
-                }
-              />
-            </div>
-          </FormField>
+          <SwitchField
+            id="card-account-active"
+            label={isActive ? 'Conta ativa' : 'Conta arquivada'}
+            description="Cartões e histórico continuam preservados."
+            checked={isActive}
+            disabled={isSaving}
+            onCheckedChange={(checked) =>
+              form.setValue('is_active', checked, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+          />
         )}
 
+        <FormValidationSummary errors={errors} submitted={form.formState.submitCount > 0} />
         {saveError && (
           <p role="alert" className="text-sm text-destructive">
             {saveError}
@@ -266,7 +257,7 @@ export function CardAccountFormDialog({
           >
             Cancelar
           </Button>
-          <Button type="submit" disabled={isSaving || !form.formState.isValid}>
+          <Button type="submit" disabled={isSaving}>
             {isSaving
               ? 'Salvando...'
               : account

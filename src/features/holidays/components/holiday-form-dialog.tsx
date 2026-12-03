@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Dialog } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
+import { FormValidationSummary } from '@/components/ui/form-validation-summary'
 import { Input } from '@/components/ui/input'
-import { Switch } from '@/components/ui/switch'
+import { SwitchField } from '@/components/ui/switch-field'
 import {
   holidaySchema,
   type HolidayFormValues,
@@ -112,32 +113,22 @@ export function HolidayFormDialog({
         </FormField>
 
         {holiday && (
-          <FormField id="holiday-active" label="Status">
-            <div className="flex items-center justify-between gap-4 rounded-md bg-muted/60 px-3 py-3">
-              <div>
-                <p className="text-sm font-medium">
-                  {isActive ? 'Ativo' : 'Arquivado'}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Feriados arquivados deixam de influenciar cálculos futuros.
-                </p>
-              </div>
-              <Switch
-                id="holiday-active"
-                aria-label="Feriado ativo"
-                checked={isActive}
-                disabled={isSaving}
-                onCheckedChange={(checked) =>
-                  form.setValue('is_active', checked, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  })
-                }
-              />
-            </div>
-          </FormField>
+          <SwitchField
+            id="holiday-active"
+            label={isActive ? 'Feriado ativo' : 'Feriado arquivado'}
+            description="Feriados arquivados deixam de influenciar cálculos futuros."
+            checked={isActive}
+            disabled={isSaving}
+            onCheckedChange={(checked) =>
+              form.setValue('is_active', checked, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+          />
         )}
 
+        <FormValidationSummary errors={errors} submitted={form.formState.submitCount > 0} />
         {saveError && (
           <p role="alert" className="text-sm text-destructive">
             Não foi possível salvar: {saveError}
@@ -153,7 +144,7 @@ export function HolidayFormDialog({
           >
             Cancelar
           </Button>
-          <Button type="submit" disabled={isSaving || !form.formState.isValid}>
+          <Button type="submit" disabled={isSaving}>
             {isSaving
               ? 'Salvando...'
               : holiday

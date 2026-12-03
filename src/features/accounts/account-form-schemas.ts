@@ -38,6 +38,18 @@ export const bankAccountFormSchema = z.object({
     .refine(isValidDate, 'Informe uma data válida.'),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Escolha uma cor válida.'),
   image_key: z.string(),
+  payment_methods: z.array(
+    z.enum([
+      'cash',
+      'pix',
+      'debit',
+      'bank_transfer',
+      'direct_debit',
+      'benefit_card',
+      'boleto',
+      'other',
+    ]),
+  ),
   is_active: z.boolean(),
 })
 
@@ -69,12 +81,15 @@ export const cardAccountFormSchema = z.object({
 
 export type CardAccountFormValues = z.infer<typeof cardAccountFormSchema>
 
-export const creditCardFormSchema = z.object({
+export const bankCardFormSchema = z.object({
   name: z.string().trim().max(80, 'Use até 80 caracteres.'),
   last_four_digits: z
     .string()
     .regex(/^\d{4}$/, 'Informe exatamente quatro números.'),
+  payment_methods: z
+    .array(z.enum(['debit', 'credit', 'benefit_card']))
+    .min(1, 'Selecione pelo menos uma função para o cartão.'),
   is_active: z.boolean(),
 })
 
-export type CreditCardFormValues = z.infer<typeof creditCardFormSchema>
+export type BankCardFormValues = z.infer<typeof bankCardFormSchema>

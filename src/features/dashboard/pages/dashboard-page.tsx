@@ -1,13 +1,24 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeftRight, LayoutDashboard } from 'lucide-react'
+import {
+  ArrowLeftRight,
+  CalendarDays,
+  CreditCard,
+  Gift,
+  LayoutDashboard,
+} from 'lucide-react'
 import type { AuthUser } from '@/features/auth/auth-context'
 import { Button } from '@/components/ui/button'
 import { FinancialSettingsTrigger } from '@/features/dashboard/components/financial-settings-trigger'
-import { ProfileMenu } from '@/features/dashboard/components/profile-menu'
+import { FinancialSummaryBar } from '@/features/dashboard/components/financial-summary-bar'
 import { FinancialSettingsDialog } from '@/features/financial-settings/components/financial-settings-dialog'
 import { SettingsDialog } from '@/features/settings/components/settings-dialog'
 import { useUserPreferences } from '@/features/settings/hooks/use-user-preferences'
 import { useTheme } from '@/features/theme/use-theme'
+import { InvoicesPage } from '@/features/invoices/pages/invoices-page'
+import { BenefitsPage } from '@/features/benefits/pages/benefits-page'
+import { AutomationReviewPage } from '@/features/automation/pages/automation-review-page'
+import { useAutomationReviewCount } from '@/features/automation/hooks/use-automation-review-count'
+import { MonthlyCommitmentsPage } from '@/features/commitments/pages/monthly-commitments-page'
 import { TransactionNavigation } from '@/features/transactions/components/transaction-navigation'
 import { TransactionsPage } from '@/features/transactions/pages/transactions-page'
 import type { TransactionKind } from '@/features/transactions/transaction-types'
@@ -24,12 +35,18 @@ type DashboardPageProps = {
 export function DashboardPage({ user, signOut }: DashboardPageProps) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isFinancialSettingsOpen, setIsFinancialSettingsOpen] = useState(false)
-  const [activeView, setActiveView] = useState<'overview' | 'transactions'>(
-    'overview',
-  )
+  const [activeView, setActiveView] = useState<
+    | 'overview'
+    | 'commitments'
+    | 'transactions'
+    | 'invoices'
+    | 'benefits'
+    | 'automation-review'
+  >('overview')
   const [transactionKind, setTransactionKind] =
     useState<TransactionKind>('one_off')
   const preferences = useUserPreferences(user.id)
+  const automationReviewCount = useAutomationReviewCount(user.id)
   const { setTheme, setColorMode } = useTheme()
 
   useEffect(() => {
@@ -79,12 +96,40 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
             <Button
               type="button"
               variant="ghost"
+              aria-current={activeView === 'benefits' ? 'page' : undefined}
+              className={`mt-1 min-h-10 w-full justify-start ${
+                activeView === 'benefits'
+                  ? 'bg-primary/10 font-medium text-primary'
+                  : 'text-muted-foreground'
+              }`}
+              onClick={() => setActiveView('benefits')}
+            >
+              <Gift size={18} aria-hidden="true" />
+              Benefícios
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              aria-current={activeView === 'commitments' ? 'page' : undefined}
+              className={`mt-1 min-h-10 w-full justify-start ${
+                activeView === 'commitments'
+                  ? 'bg-primary/10 font-medium text-primary'
+                  : 'text-muted-foreground'
+              }`}
+              onClick={() => setActiveView('commitments')}
+            >
+              <CalendarDays size={18} aria-hidden="true" />
+              Compromissos
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
               aria-current={
                 activeView === 'transactions' ? 'page' : undefined
               }
               className={`mt-1 min-h-10 w-full justify-start ${
                 activeView === 'transactions'
-                  ? 'text-primary'
+                  ? 'bg-primary/10 font-medium text-primary'
                   : 'text-muted-foreground'
               }`}
               onClick={() => openTransactions()}
@@ -100,6 +145,20 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
                 />
               </div>
             )}
+            <Button
+              type="button"
+              variant="ghost"
+              aria-current={activeView === 'invoices' ? 'page' : undefined}
+              className={`mt-1 min-h-10 w-full justify-start ${
+                activeView === 'invoices'
+                  ? 'bg-primary/10 font-medium text-primary'
+                  : 'text-muted-foreground'
+              }`}
+              onClick={() => setActiveView('invoices')}
+            >
+              <CreditCard size={18} aria-hidden="true" />
+              Faturas
+            </Button>
           </div>
           <div className="mt-auto">
             <div
@@ -117,33 +176,77 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
 
       <main
         className={`min-h-screen px-5 sm:px-8 lg:ml-64 lg:px-10 ${
-          activeView === 'transactions' ? 'w-auto' : 'mx-auto max-w-7xl'
+          activeView !== 'overview' ? 'w-auto' : 'mx-auto max-w-7xl'
         }`}
       >
         <header className="flex items-center justify-between pb-5 pt-16 sm:pt-20 lg:justify-end lg:py-7">
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto lg:hidden">
             <Button
               type="button"
               variant="ghost"
-              className="w-auto justify-start text-muted-foreground"
+              className={`w-auto shrink-0 justify-start ${
+                activeView === 'commitments' ? 'text-primary' : 'text-muted-foreground'
+              }`}
+              aria-current={activeView === 'commitments' ? 'page' : undefined}
+              onClick={() => setActiveView('commitments')}
+            >
+              <CalendarDays size={17} aria-hidden="true" />
+              Compromissos
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className={`w-auto shrink-0 justify-start ${
+                activeView === 'transactions' ? 'text-primary' : 'text-muted-foreground'
+              }`}
+              aria-current={activeView === 'transactions' ? 'page' : undefined}
               onClick={() => openTransactions()}
             >
               <ArrowLeftRight size={17} aria-hidden="true" />
               Transações
             </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className={`w-auto shrink-0 justify-start ${
+                activeView === 'invoices' ? 'text-primary' : 'text-muted-foreground'
+              }`}
+              aria-current={activeView === 'invoices' ? 'page' : undefined}
+              onClick={() => setActiveView('invoices')}
+            >
+              <CreditCard size={17} aria-hidden="true" />
+              Faturas
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className={`w-auto shrink-0 justify-start ${
+                activeView === 'benefits' ? 'text-primary' : 'text-muted-foreground'
+              }`}
+              aria-current={activeView === 'benefits' ? 'page' : undefined}
+              onClick={() => setActiveView('benefits')}
+            >
+              <Gift size={17} aria-hidden="true" />
+              Benefícios
+            </Button>
             <FinancialSettingsTrigger
               open={isFinancialSettingsOpen}
-              className="w-auto"
+              className="w-auto shrink-0"
               onOpen={() => setIsFinancialSettingsOpen(true)}
             />
           </div>
-          <ProfileMenu
+          <FinancialSummaryBar
             user={user}
             onOpenSettings={() => setIsSettingsOpen(true)}
+            onOpenAutomationReview={() => setActiveView('automation-review')}
+            automationReviewCount={automationReviewCount.data ?? null}
+            automationReviewCountError={automationReviewCount.isError}
             signOut={signOut}
           />
         </header>
-        {activeView === 'transactions' ? (
+        {activeView === 'commitments' ? (
+          <MonthlyCommitmentsPage userId={user.id} />
+        ) : activeView === 'transactions' ? (
           <>
             <div className="mb-5 overflow-x-auto rounded-md bg-muted/40 p-1 lg:hidden">
               <TransactionNavigation
@@ -158,6 +261,12 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
               kind={transactionKind}
             />
           </>
+        ) : activeView === 'invoices' ? (
+          <InvoicesPage userId={user.id} />
+        ) : activeView === 'benefits' ? (
+          <BenefitsPage userId={user.id} />
+        ) : activeView === 'automation-review' ? (
+          <AutomationReviewPage userId={user.id} />
         ) : null}
       </main>
 

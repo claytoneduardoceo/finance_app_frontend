@@ -2,7 +2,7 @@ import type { DragEvent, KeyboardEvent, Ref } from 'react'
 import { Button } from '@/components/ui/button'
 import { InlineListAddAction } from '@/components/ui/list-add-actions'
 import { StatusBadge } from '@/components/ui/status-badge'
-import { Switch } from '@/components/ui/switch'
+import { SwitchField } from '@/components/ui/switch-field'
 import { ImageOff } from 'lucide-react'
 import { getBankLogoAsset } from '@/assets/banks/catalog'
 import {
@@ -13,7 +13,6 @@ import {
 import type {
   BankAccount,
   CardAccount,
-  CreditCard,
 } from '@/features/accounts/accounts-service'
 import { useBankAccountImageUrl } from '@/features/accounts/hooks/use-bank-account-image-url'
 
@@ -24,7 +23,11 @@ type BankAccountListProps = {
   contentRef: Ref<HTMLUListElement>
   showInlineAddAction: boolean
   addActionLabel: string
+  additionalActionLabel?: string
+  onAdditionalAction?: (account: BankAccount) => void
+  accountBalances?: Record<string, number>
   onEdit: (account: BankAccount) => void
+  onManageCards: (account: BankAccount) => void
   onAdd: () => void
   draggedAccountId: string | null
   dropTargetId: string | null
@@ -42,7 +45,11 @@ export function BankAccountList({
   contentRef,
   showInlineAddAction,
   addActionLabel,
+  additionalActionLabel,
+  onAdditionalAction,
+  accountBalances,
   onEdit,
+  onManageCards,
   onAdd,
   draggedAccountId,
   dropTargetId,
@@ -61,7 +68,11 @@ export function BankAccountList({
             account={account}
             userId={userId}
             isSaving={isSaving}
+            currentBalance={accountBalances?.[account.id]}
             onEdit={onEdit}
+            onManageCards={onManageCards}
+            additionalActionLabel={additionalActionLabel}
+            onAdditionalAction={onAdditionalAction}
             isDragging={draggedAccountId === account.id}
             isDropTarget={dropTargetId === account.id}
             onDragStart={onDragStart}
@@ -89,9 +100,13 @@ type BankAccountListItemProps = {
   account: BankAccount
   userId: string
   isSaving: boolean
+  currentBalance?: number
+  additionalActionLabel?: string
+  onAdditionalAction?: (account: BankAccount) => void
   isDragging: boolean
   isDropTarget: boolean
   onEdit: (account: BankAccount) => void
+  onManageCards: (account: BankAccount) => void
   onDragStart: (account: BankAccount, event: DragEvent<HTMLButtonElement>) => void
   onDragOver: (account: BankAccount, event: DragEvent<HTMLButtonElement>) => void
   onDrop: (account: BankAccount, event: DragEvent<HTMLButtonElement>) => void
@@ -103,9 +118,13 @@ function BankAccountListItem({
   account,
   userId,
   isSaving,
+  currentBalance,
+  additionalActionLabel,
   isDragging,
   isDropTarget,
   onEdit,
+  onManageCards,
+  onAdditionalAction,
   onDragStart,
   onDragOver,
   onDrop,
@@ -131,82 +150,106 @@ function BankAccountListItem({
           : undefined,
       }}
     >
-      <Button
-        type="button"
-        variant="ghost"
-        aria-label={`Editar conta bancária ${account.name}`}
-        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-        draggable={!isSaving}
-        className="h-auto min-h-[3.75rem] w-full min-w-0 cursor-grab justify-start gap-3 rounded-md px-2.5 py-2 text-left active:cursor-grabbing"
-        disabled={isSaving}
-        onClick={() => onEdit(account)}
-        onDragStart={(event) => onDragStart(account, event)}
-        onDragOver={(event) => onDragOver(account, event)}
-        onDrop={(event) => onDrop(account, event)}
-        onDragEnd={onDragEnd}
-        onKeyDown={(event) => onKeyDown(account, event)}
-      >
-        <span className="grid size-10 shrink-0 place-items-center p-1">
-          {logo ? (
-            <img
-              src={logo.src}
-              alt=""
-              loading="lazy"
-              className="max-h-full max-w-full"
-            />
-          ) : account.image_source === 'upload' &&
-            uploadedImageQuery.data ? (
-            <img
-              src={uploadedImageQuery.data}
-              alt=""
-              loading="lazy"
-              className="max-h-full max-w-full object-contain"
-            />
-          ) : account.image_source === 'upload' &&
-            uploadedImageQuery.isError ? (
-            <span
-              role="img"
-              aria-label="Logo enviada indisponível"
-              title="Não foi possível carregar a logo enviada"
-            >
-              <ImageOff
-                size={17}
-                aria-hidden="true"
-                className="text-muted-foreground"
+      <div className="flex items-center gap-1">
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label={`Editar conta bancária ${account.name}`}
+          aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+          draggable={!isSaving}
+          className="h-auto min-h-[3.75rem] min-w-0 flex-1 cursor-grab justify-start gap-3 rounded-md px-2.5 py-2 text-left active:cursor-grabbing"
+          disabled={isSaving}
+          onClick={() => onEdit(account)}
+          onDragStart={(event) => onDragStart(account, event)}
+          onDragOver={(event) => onDragOver(account, event)}
+          onDrop={(event) => onDrop(account, event)}
+          onDragEnd={onDragEnd}
+          onKeyDown={(event) => onKeyDown(account, event)}
+        >
+          <span className="grid size-10 shrink-0 place-items-center p-1">
+            {logo ? (
+              <img
+                src={logo.src}
+                alt=""
+                loading="lazy"
+                className="max-h-full max-w-full"
               />
+            ) : account.image_source === 'upload' &&
+              uploadedImageQuery.data ? (
+              <img
+                src={uploadedImageQuery.data}
+                alt=""
+                loading="lazy"
+                className="max-h-full max-w-full object-contain"
+              />
+            ) : account.image_source === 'upload' &&
+              uploadedImageQuery.isError ? (
+              <span
+                role="img"
+                aria-label="Logo enviada indisponível"
+                title="Não foi possível carregar a logo enviada"
+              >
+                <ImageOff
+                  size={17}
+                  aria-hidden="true"
+                  className="text-muted-foreground"
+                />
+              </span>
+            ) : (
+              <span
+                aria-hidden="true"
+                className="size-3 rounded-full bg-primary/60"
+              />
+            )}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium">
+              {account.name}
             </span>
-          ) : (
-            <span
-              aria-hidden="true"
-              className="size-3 rounded-full bg-primary/60"
-            />
-          )}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">
-            {account.name}
+            <span className="block truncate text-xs text-muted-foreground">
+              {getBankAccountTypeLabel(account.account_type)}
+              {' · '}
+              {currentBalance === undefined
+                ? `Saldo em ${formatDate(account.initial_balance_date)}`
+                : 'Saldo atual'}
+            </span>
           </span>
-          <span className="block truncate text-xs text-muted-foreground">
-            {account.bank_name ? `${account.bank_name} · ` : ''}
-            {getBankAccountTypeLabel(account.account_type)}
-            {' · '}
-            Saldo em {formatDate(account.initial_balance_date)}
+          <span className="hidden shrink-0 items-center gap-2 text-right sm:flex">
+            <span className="text-sm font-medium">
+              {formatCurrency(currentBalance ?? account.initial_balance)}
+            </span>
+            <StatusBadge status={account.is_active ? 'active' : 'inactive'} />
           </span>
-        </span>
-        <span className="hidden shrink-0 items-center gap-2 text-right sm:flex">
-          <span className="text-sm font-medium">
-            {formatCurrency(account.initial_balance)}
-          </span>
-          <StatusBadge status={account.is_active ? 'active' : 'inactive'} />
-        </span>
-      </Button>
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="mr-2 shrink-0"
+          disabled={isSaving}
+          onClick={() => onManageCards(account)}
+        >
+          Cartões
+        </Button>
+        {additionalActionLabel && onAdditionalAction && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mr-2 shrink-0"
+            disabled={isSaving}
+            onClick={() => onAdditionalAction(account)}
+          >
+            {additionalActionLabel}
+          </Button>
+        )}
+      </div>
     </li>
   )
 }
 
 type CardAccountListProps = {
   accounts: CardAccount[]
-  cards: CreditCard[]
   isSaving: boolean
   contentRef: Ref<HTMLUListElement>
   showInlineAddAction: boolean
@@ -218,7 +261,6 @@ type CardAccountListProps = {
 
 export function CardAccountList({
   accounts,
-  cards,
   isSaving,
   contentRef,
   showInlineAddAction,
@@ -231,10 +273,6 @@ export function CardAccountList({
     <div className="space-y-2">
       <ul ref={contentRef} className="space-y-2">
         {accounts.map((account) => {
-          const cardCount = cards.filter(
-            (card) => card.card_account_id === account.id,
-          ).length
-
           return (
             <li
               key={account.id}
@@ -243,7 +281,7 @@ export function CardAccountList({
               <Button
                 type="button"
                 variant="ghost"
-                aria-label={`Gerenciar cartões de ${account.name}`}
+                aria-label={`Ver conta de crédito ${account.name}`}
                 className="h-auto min-h-10 min-w-0 flex-1 justify-start p-0 text-left"
                 onClick={() => onOpen(account)}
               >
@@ -253,8 +291,6 @@ export function CardAccountList({
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {account.institution_name}
-                    {' · '}
-                    {cardCount} {cardCount === 1 ? 'cartão' : 'cartões'}
                     {' · '}
                     {account.credit_limit === null
                       ? 'Limite não informado'
@@ -266,10 +302,11 @@ export function CardAccountList({
                   className="ml-auto"
                 />
               </Button>
-              <Switch
-                aria-label={`Conta de crédito ${account.name} ativa`}
+              <SwitchField
+                label={account.is_active ? 'Ativa' : 'Inativa'}
                 checked={account.is_active}
                 disabled={isSaving}
+                className="shrink-0"
                 onCheckedChange={(checked) => onToggleActive(account, checked)}
               />
             </li>

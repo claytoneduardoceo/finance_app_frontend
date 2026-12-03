@@ -2,20 +2,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createBankAccount,
   createCardAccount,
-  createCreditCard,
+  createBankCard,
   getAccounts,
   reorderBankAccounts,
   updateBankAccount,
   updateCardAccount,
-  updateCreditCard,
+  updateBankCard,
   type BankAccount,
   type BankAccountChanges,
   type BankAccountInput,
   type BankAccountOrderUpdate,
   type CardAccountChanges,
   type CardAccountInput,
-  type CreditCardChanges,
-  type CreditCardInput,
+  type BankCardChanges,
+  type BankCardInput,
 } from '@/features/accounts/accounts-service'
 import {
   deleteBankAccountImage,
@@ -35,11 +35,11 @@ type AccountMutation =
       id: string
       changes: CardAccountChanges
     }
-  | { kind: 'create-credit-card'; input: CreditCardInput }
+  | { kind: 'create-bank-card'; input: BankCardInput }
   | {
-      kind: 'update-credit-card'
+      kind: 'update-bank-card'
       id: string
-      changes: CreditCardChanges
+      changes: BankCardChanges
     }
   | {
       kind: 'upload-bank-account-image'
@@ -90,10 +90,10 @@ export function useAccounts(userId: string) {
             accountMutation.id,
             accountMutation.changes,
           )
-        case 'create-credit-card':
-          return createCreditCard(accountMutation.input)
-        case 'update-credit-card':
-          return updateCreditCard(
+        case 'create-bank-card':
+          return createBankCard(accountMutation.input)
+        case 'update-bank-card':
+          return updateBankCard(
             userId,
             accountMutation.id,
             accountMutation.changes,
@@ -111,7 +111,12 @@ export function useAccounts(userId: string) {
       }
     },
     onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey }),
+        queryClient.invalidateQueries({
+          queryKey: ['monthly-financial-timeline', userId],
+        }),
+      ])
     },
   })
 
@@ -142,10 +147,10 @@ export function useAccounts(userId: string) {
       mutation.mutateAsync({ kind: 'create-card-account', input }),
     updateCardAccount: (id: string, changes: CardAccountChanges) =>
       mutation.mutateAsync({ kind: 'update-card-account', id, changes }),
-    createCreditCard: (input: CreditCardInput) =>
-      mutation.mutateAsync({ kind: 'create-credit-card', input }),
-    updateCreditCard: (id: string, changes: CreditCardChanges) =>
-      mutation.mutateAsync({ kind: 'update-credit-card', id, changes }),
+    createBankCard: (input: BankCardInput) =>
+      mutation.mutateAsync({ kind: 'create-bank-card', input }),
+    updateBankCard: (id: string, changes: BankCardChanges) =>
+      mutation.mutateAsync({ kind: 'update-bank-card', id, changes }),
     uploadBankAccountImage: async (accountId: string, file: File) => {
       const result = await mutation.mutateAsync({
         kind: 'upload-bank-account-image',
