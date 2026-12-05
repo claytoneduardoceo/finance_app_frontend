@@ -56,6 +56,19 @@ export type AutomationLogFilters = {
   outcome: AutomationLogOutcome | 'all'
 }
 
+export type AutomationIngestionToken = {
+  id: string
+  label: string
+  created_at: string
+  last_used_at: string | null
+  revoked_at: string | null
+}
+
+export type CreatedAutomationIngestionToken = {
+  token: string
+  device: Pick<AutomationIngestionToken, 'id' | 'label' | 'created_at'>
+}
+
 const automationCandidateSelection = `id,candidate_number,candidate_type,extracted_data,missing_fields,
   extraction_confidence,mapping_confidence,status,transaction_id,read_at,
   created_at,event:automation_ingestion_events!automation_candidates_event_same_user_fkey(source,processing_result),
@@ -92,6 +105,92 @@ export function isAutomationLogOutcome(
     value === 'duplicate' ||
     value === 'idempotency_conflict'
   )
+}
+
+function isAutomationRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isAutomationIngestionToken(
+  value: unknown,
+): value is AutomationIngestionToken {
+  return (
+    isAutomationRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.label === 'string' &&
+    typeof value.created_at === 'string' &&
+    (value.last_used_at === null || typeof value.last_used_at === 'string') &&
+    (value.revoked_at === null || typeof value.revoked_at === 'string')
+  )
+}
+
+function isCreatedAutomationIngestionToken(
+  value: unknown,
+): value is CreatedAutomationIngestionToken {
+  return (
+    isAutomationRecord(value) &&
+    typeof value.token === 'string' &&
+    /^fe_[0-9a-f]{64}$/i.test(value.token) &&
+    isAutomationRecord(value.device) &&
+    typeof value.device.id === 'string' &&
+    typeof value.device.label === 'string' &&
+    typeof value.device.created_at === 'string'
+  )
+}
+
+export async function getAutomationIngestionTokens(): Promise<
+  AutomationIngestionToken[]
+> {
+  const { data, error } = await createSupabaseClient().functions.invoke<unknown>(
+    'automation-token',
+    { body: { action: 'list' } },
+  )
+
+  if (error) throw error
+  if (
+    !isAutomationRecord(data) ||
+    !Array.isArray(data.tokens) ||
+    !data.tokens.every(isAutomationIngestionToken)
+  ) {
+    throw new Error('A lista de dispositivos retornou uma resposta inválida.')
+  }
+
+  return data.tokens
+}
+
+export async function createAutomationIngestionToken(
+  label: string,
+): Promise<CreatedAutomationIngestionToken> {
+  const { data, error } = await createSupabaseClient().functions.invoke<unknown>(
+    'automation-token',
+    { body: { action: 'create', label } },
+  )
+
+  if (error) throw error
+  if (!isCreatedAutomationIngestionToken(data)) {
+    throw new Error('A criação do dispositivo retornou uma resposta inválida.')
+  }
+
+  return data
+}
+
+export async function revokeAutomationIngestionToken(
+  tokenId: string,
+): Promise<void> {
+  const { data, error } = await createSupabaseClient().functions.invoke<unknown>(
+    'automation-token',
+    { body: { action: 'revoke', tokenId } },
+  )
+
+  if (error) throw error
+  if (
+    !isAutomationRecord(data) ||
+    !isAutomationRecord(data.device) ||
+    data.device.id !== tokenId ||
+    typeof data.device.revoked_at !== 'string'
+  ) {
+    throw new Error('A revogação do dispositivo retornou uma resposta inválida.')
+  }
 }
 
 export async function getAutomationReviewCount(userId: string) {
