@@ -231,7 +231,7 @@ export async function finalizeAccountOnboardingDraft(
   draftId: string,
 ): Promise<string> {
   const { data, error } = await createSupabaseClient().rpc(
-    'finalize_account_onboarding_draft',
+    'finalize_account_onboarding_draft_with_credit',
     { p_draft_id: draftId },
   )
   if (error) throw error

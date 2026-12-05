@@ -19,6 +19,8 @@ function item(overrides: Partial<MonthlyCommitmentItem> = {}): MonthlyCommitment
     amount: 100,
     paidAmount: 0,
     scheduled: true,
+    isAutomatic: false,
+    wasAutomaticallySettled: false,
     ...overrides,
   }
 }

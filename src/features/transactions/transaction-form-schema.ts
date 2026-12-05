@@ -71,10 +71,14 @@ const schema = z.object({
   schedule_consider_holidays: z.boolean(),
   schedule_adjustment: z.enum(['none', 'previous', 'next']),
   settled: z.boolean(),
+  auto_settle_on_due_date: z.boolean(),
   notes: z.string().max(1000, 'Use até 1000 caracteres.'),
 })
 
-export function getTransactionFormSchema(kind: TransactionKind) {
+export function getTransactionFormSchema(
+  kind: TransactionKind,
+  isEditingOccurrence = false,
+) {
   return schema.superRefine((values, context) => {
     const isInstallment =
       kind !== 'one_off' &&
@@ -84,7 +88,7 @@ export function getTransactionFormSchema(kind: TransactionKind) {
       kind !== 'income' &&
       (values.payment_method === 'credit' ||
         values.payment_method === 'payroll_deduction')
-    const requiresSchedule =
+    const requiresSchedule = !isEditingOccurrence &&
       kind !== 'one_off' &&
       values.payment_method !== 'payroll_deduction' &&
       (!needsSeriesChoice || values.series_mode !== '') &&
@@ -152,7 +156,11 @@ export function getTransactionFormSchema(kind: TransactionKind) {
         message: 'Use um deslocamento entre -12 e 12.',
       })
     }
-    if (values.direction !== 'transfer' && !values.category_id) {
+    if (
+      !isEditingOccurrence &&
+      values.direction !== 'transfer' &&
+      !values.category_id
+    ) {
       context.addIssue({
         code: 'custom',
         path: ['category_id'],

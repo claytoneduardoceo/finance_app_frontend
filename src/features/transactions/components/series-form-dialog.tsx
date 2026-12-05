@@ -16,6 +16,7 @@ import { formatCurrency, formatDate } from '@/features/accounts/account-utils'
 import { useCategories } from '@/features/categories/hooks/use-categories'
 import { RecurrenceFormDialog } from '@/features/transactions/components/recurrence-form-dialog'
 import { TransactionCancelDialog } from '@/features/transactions/components/transaction-cancel-dialog'
+import { FinancialEntryActionDialog } from '@/features/transactions/components/financial-entry-action-dialog'
 import { getRecurrenceSummary, getSeriesDefaults, type RecurrenceValues } from '@/features/transactions/transaction-recurrence'
 import { updateFinancialSeries } from '@/features/transactions/transaction-service'
 import type { FinancialSeriesRow } from '@/features/transactions/transaction-types'
@@ -25,6 +26,7 @@ const seriesSchema = z.object({
   amount: z.string().regex(/^\d{1,13}(\.\d{1,2})?$/, 'Informe um valor válido.').refine((value) => Number(value) > 0, 'O valor deve ser positivo.'),
   category_id: z.string().min(1, 'Selecione uma categoria.'),
   budget_month_offset: z.string().regex(/^-?(?:[0-9]|1[0-2])$/, 'Use um deslocamento entre -12 e 12 meses.'),
+  auto_settle_on_due_date: z.boolean(),
   notes: z.string().max(1000, 'Use até 1000 caracteres.'),
 })
 type SeriesFormValues = z.infer<typeof seriesSchema>
@@ -39,6 +41,7 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
   const [recurrence, setRecurrence] = useState<RecurrenceValues>(getSeriesDefaults(series))
   const [isRecurrenceOpen, setIsRecurrenceOpen] = useState(false)
   const [isCancelOpen, setIsCancelOpen] = useState(false)
+  const [financialAction, setFinancialAction] = useState<'reactivate' | 'remove' | null>(null)
   const [isCloseConfirmationOpen, setIsCloseConfirmationOpen] = useState(false)
   const [recurrenceChanged, setRecurrenceChanged] = useState(false)
   const [endError, setEndError] = useState<string | null>(null)
@@ -52,6 +55,7 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
       amount: series.amount === null ? '' : String(series.amount),
       category_id: series.category_id ?? '',
       budget_month_offset: String(series.budget_month_offset),
+      auto_settle_on_due_date: series.auto_settle_on_due_date,
       notes: series.description ?? '',
     },
   })
@@ -84,7 +88,7 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
     : 'Não foi possível salvar a série.'
 
   function requestClose() {
-    if (mutation.isPending || isCancelOpen || isRecurrenceOpen || isCloseConfirmationOpen) return
+    if (mutation.isPending || isCancelOpen || isRecurrenceOpen || isCloseConfirmationOpen || financialAction) return
     if (isDirty) setIsCloseConfirmationOpen(true)
     else onClose()
   }
@@ -195,6 +199,24 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
             )}
           </div>
         )}
+        {!isInstallment &&
+          !isPayroll &&
+          series.payment_method !== 'credit' &&
+          series.direction !== 'transfer' && (
+          <Controller
+            control={form.control}
+            name="auto_settle_on_due_date"
+            render={({ field }) => (
+              <SwitchField
+                label="Liquidar automaticamente no vencimento"
+                description="Ocorrências com vencimento a partir da ativação serão registradas como realizadas sem confirmação bancária. As já vencidas permanecem pendentes."
+                checked={field.value}
+                disabled={!series.is_active}
+                onCheckedChange={field.onChange}
+              />
+            )}
+          />
+        )}
         <FormField id="series-notes" label="Observações" error={form.formState.errors.notes?.message}>
           <Input id="series-notes" disabled={!series.is_active} maxLength={1000} {...form.register('notes')} />
         </FormField>
@@ -210,9 +232,20 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
         )}
         {mutation.isError && <p role="alert" className="text-sm text-destructive">{errorMessage}</p>}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="destructive" className="mr-auto" disabled={!series.is_active || mutation.isPending} onClick={() => setIsCancelOpen(true)}>
-            {isInstallment ? 'Cancelar parcelamento' : 'Cancelar recorrência'}
-          </Button>
+          {series.is_active ? (
+            <Button type="button" variant="destructive" className="mr-auto" disabled={mutation.isPending} onClick={() => setIsCancelOpen(true)}>
+              {isInstallment ? 'Cancelar parcelamento' : 'Cancelar recorrência'}
+            </Button>
+          ) : (
+            <>
+              <Button type="button" variant="outline" className="mr-auto" disabled={mutation.isPending} onClick={() => setFinancialAction('reactivate')}>
+                Reativar
+              </Button>
+              <Button type="button" variant="destructive" disabled={mutation.isPending} onClick={() => setFinancialAction('remove')}>
+                Remover
+              </Button>
+            </>
+          )}
           <Button type="button" variant="secondary" disabled={mutation.isPending} onClick={requestClose}>Fechar</Button>
           <Button type="submit" disabled={!series.is_active || mutation.isPending || categories.isPending || categories.isError}>
             {mutation.isPending ? 'Salvando...' : 'Salvar alterações'}
@@ -226,6 +259,17 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
       {isCancelOpen && (
         <TransactionCancelDialog series={series} userId={userId} hasUnsavedChanges={isDirty}
           onClose={() => setIsCancelOpen(false)} onCancelled={onClose} />
+      )}
+      {financialAction && (
+        <FinancialEntryActionDialog
+          userId={userId}
+          action={financialAction}
+          target="series"
+          id={series.id}
+          subject={isInstallment ? 'parcelamento' : 'recorrência'}
+          onClose={() => setFinancialAction(null)}
+          onCompleted={onClose}
+        />
       )}
       {isCloseConfirmationOpen && (
         <Dialog open title="Descartar alterações?" onOpenChange={(open) => { if (!open) setIsCloseConfirmationOpen(false) }}>

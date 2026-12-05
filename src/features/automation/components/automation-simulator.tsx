@@ -43,6 +43,12 @@ export function AutomationSimulator({ userId }: AutomationSimulatorProps) {
         queryClient.invalidateQueries({ queryKey: ['automation-logs', userId] }),
         queryClient.invalidateQueries({ queryKey: ['automation-candidates', userId] }),
         queryClient.invalidateQueries({
+          queryKey: ['automation-notification-archive', userId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['automation-recent-notifications', userId],
+        }),
+        queryClient.invalidateQueries({
           queryKey: ['automation-review-count', userId],
         }),
         queryClient.invalidateQueries({ queryKey: ['transactions', userId] }),

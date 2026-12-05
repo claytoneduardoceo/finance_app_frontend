@@ -67,7 +67,7 @@ describe('financial timeline model', () => {
     expect(rows[0].availableBalance).toBe(100)
   })
 
-  it('never returns a negative available balance', () => {
+  it('preserves a negative available balance when future limits are negative', () => {
     const rows = buildFinancialTimelineRows([
       projection('2026-12-03', {
         account_balance: 100,
@@ -76,7 +76,7 @@ describe('financial timeline model', () => {
       }),
     ], '2026-12-03')
 
-    expect(rows[0].availableBalance).toBe(0)
+    expect(rows[0].availableBalance).toBe(-200)
   })
 
   it('starts the current month at today unless history is requested', () => {

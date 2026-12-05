@@ -6,12 +6,35 @@ import type {
   TransactionRow,
 } from '@/features/transactions/transaction-types'
 import type { TransactionFormValues } from '@/features/transactions/transaction-form-schema'
+import type { Database } from '@/lib/supabase/database.types'
 import { getInstallmentAmounts } from '@/features/transactions/installment-amount'
 import type { RecurrenceValues } from '@/features/transactions/transaction-recurrence'
 import {
   getPayrollIncomeSeriesOptions,
   type PayrollIncomeOption,
 } from '@/features/transactions/payroll-income-options'
+
+type TransactionPaymentMethod =
+  Database['public']['Enums']['transaction_payment_method']
+
+const transactionPaymentMethods: TransactionPaymentMethod[] = [
+  'bank_transfer',
+  'benefit_card',
+  'boleto',
+  'cash',
+  'credit',
+  'debit',
+  'direct_debit',
+  'other',
+  'payroll_deduction',
+  'pix',
+]
+
+function isTransactionPaymentMethod(
+  value: string | null,
+): value is TransactionPaymentMethod {
+  return transactionPaymentMethods.some((method) => method === value)
+}
 
 const selectFields = `
   id,
@@ -43,6 +66,19 @@ const selectFields = `
   series:recurring_series!transactions_series_same_user_fkey(name,is_active,series_type,frequency,interval_count,start_date,end_date,installment_count,recurrence_kind,schedule_rule,budget_month_offset)
 `
 
+const financialSeriesFields = `
+  id,name,description,direction,is_active,amount,amount_rule,start_date,end_date,
+  frequency,interval_count,recurrence_kind,installment_count,installment_total,
+  schedule_rule,category_id,payment_method,budget_month_offset,
+  auto_settle_on_due_date,auto_settle_from,
+  category:categories!recurring_series_category_same_user_fkey(name,color,icon),
+  bank_account:bank_accounts!recurring_series_bank_account_same_user_fkey(name,bank_name),
+  card_account:card_accounts!recurring_series_card_account_same_user_fkey(name,institution_name),
+  payroll_plan:payroll_deduction_plans!payroll_deduction_plans_user_id_series_id_fkey(
+    first_installment,income:recurring_series!payroll_deduction_plans_user_id_income_series_id_fkey(name)
+  )
+`
+
 type TransactionListResult = {
   items: TransactionRow[]
   total: number
@@ -65,18 +101,9 @@ export async function getFinancialSeries(userId: string, filters: SeriesListFilt
   if (refreshError) throw refreshError
   let query = createSupabaseClient()
     .from('recurring_series')
-    .select(`
-      id,name,description,direction,is_active,amount,amount_rule,start_date,end_date,
-      frequency,interval_count,recurrence_kind,installment_count,installment_total,
-      schedule_rule,category_id,payment_method,budget_month_offset,
-      category:categories!recurring_series_category_same_user_fkey(name,color,icon),
-      bank_account:bank_accounts!recurring_series_bank_account_same_user_fkey(name,bank_name),
-      card_account:card_accounts!recurring_series_card_account_same_user_fkey(name,institution_name),
-      payroll_plan:payroll_deduction_plans!payroll_deduction_plans_user_id_series_id_fkey(
-        first_installment,income:recurring_series!payroll_deduction_plans_user_id_income_series_id_fkey(name)
-      )
-    `, { count: 'exact' })
+    .select(financialSeriesFields, { count: 'exact' })
     .eq('user_id', userId)
+    .is('deleted_at', null)
     .eq('series_type', filters.kind)
 
   if (filters.search.trim()) {
@@ -101,6 +128,22 @@ export async function getFinancialSeries(userId: string, filters: SeriesListFilt
   return { items: data ?? [], total: count ?? 0 }
 }
 
+export async function getFinancialSeriesById(
+  userId: string,
+  seriesId: string,
+): Promise<FinancialSeriesRow> {
+  const { data, error } = await createSupabaseClient()
+    .from('recurring_series')
+    .select(financialSeriesFields)
+    .eq('user_id', userId)
+    .is('deleted_at', null)
+    .eq('id', seriesId)
+    .single()
+
+  if (error) throw error
+  return data as unknown as FinancialSeriesRow
+}
+
 export async function updateFinancialSeries(
   seriesId: string,
   input: {
@@ -109,6 +152,7 @@ export async function updateFinancialSeries(
     amount: string
     category_id: string
     budget_month_offset: number
+    auto_settle_on_due_date: boolean
     recurrence: RecurrenceValues
   },
 ) {
@@ -124,6 +168,7 @@ export async function updateFinancialSeries(
       interval_count: Number(input.recurrence.interval_count),
       end_date: input.recurrence.without_end ? null : input.recurrence.end_date || null,
       schedule_rule: getScheduleRule(input.recurrence),
+      auto_settle_on_due_date: input.auto_settle_on_due_date,
     },
   })
   if (error) throw error
@@ -138,6 +183,34 @@ export async function cancelTransactionEntry(transactionId: string) {
 
 export async function cancelFinancialSeries(seriesId: string) {
   const { error } = await createSupabaseClient().rpc('cancel_financial_series', {
+    p_series_id: seriesId,
+  })
+  if (error) throw error
+}
+
+export async function reactivateTransactionEntry(transactionId: string) {
+  const { error } = await createSupabaseClient().rpc('reactivate_financial_entry', {
+    p_transaction_id: transactionId,
+  })
+  if (error) throw error
+}
+
+export async function reactivateFinancialSeries(seriesId: string) {
+  const { error } = await createSupabaseClient().rpc('reactivate_financial_series', {
+    p_series_id: seriesId,
+  })
+  if (error) throw error
+}
+
+export async function softDeleteTransactionEntry(transactionId: string) {
+  const { error } = await createSupabaseClient().rpc('soft_delete_financial_entry', {
+    p_transaction_id: transactionId,
+  })
+  if (error) throw error
+}
+
+export async function softDeleteFinancialSeries(seriesId: string) {
+  const { error } = await createSupabaseClient().rpc('soft_delete_financial_series', {
     p_series_id: seriesId,
   })
   if (error) throw error
@@ -161,6 +234,7 @@ export async function getPayrollIncomeOptions(
     .from('transactions')
     .select('id,name,amount,due_date,series_id,series:recurring_series!transactions_series_same_user_fkey!inner(recurrence_kind,is_active)')
     .eq('user_id', userId)
+    .is('deleted_at', null)
     .eq('bank_account_id', bankAccountId)
     .eq('direction', 'income')
     .eq('series.recurrence_kind', 'recurring')
@@ -186,6 +260,7 @@ export async function getPayrollIncomeOptions(
       .from('transactions')
       .select('id,name,amount,due_date,series_id')
       .eq('user_id', userId)
+      .is('deleted_at', null)
       .eq('bank_account_id', bankAccountId)
       .eq('direction', 'income')
       .eq('id', linkedIncomeId)
@@ -248,6 +323,7 @@ export async function getTransactions(
     .from('transactions')
     .select(fields, { count: 'exact' })
     .eq('user_id', userId)
+    .is('deleted_at', null)
 
   if (filters.kind === 'one_off') {
     query = query.is('series_id', null)
@@ -291,6 +367,59 @@ export async function getTransactions(
   }
 }
 
+export async function getRecentOneOffTransactions(
+  userId: string,
+  today: string,
+  limit = 10,
+): Promise<TransactionRow[]> {
+  const supabase = createSupabaseClient()
+  const [creditResult, otherResult] = await Promise.all([
+    supabase
+      .from('transactions')
+      .select(selectFields)
+      .eq('user_id', userId)
+      .is('deleted_at', null)
+      .is('series_id', null)
+      .eq('payment_method', 'credit')
+      .neq('status', 'cancelled')
+      .lte('charge_date', today)
+      .order('charge_date', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(limit),
+    supabase
+      .from('transactions')
+      .select(selectFields)
+      .eq('user_id', userId)
+      .is('deleted_at', null)
+      .is('series_id', null)
+      .neq('status', 'cancelled')
+      .or('payment_method.neq.credit,payment_method.is.null')
+      .lte('due_date', today)
+      .order('due_date', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(limit),
+  ])
+
+  if (creditResult.error) throw creditResult.error
+  if (otherResult.error) throw otherResult.error
+
+  const transactionsById = new Map<string, TransactionRow>()
+  for (const transaction of [
+    ...(creditResult.data ?? []),
+    ...(otherResult.data ?? []),
+  ]) {
+    transactionsById.set(transaction.id, transaction as unknown as TransactionRow)
+  }
+
+  return [...transactionsById.values()]
+    .sort((left, right) => {
+      const leftDate = left.charge_date ?? left.due_date
+      const rightDate = right.charge_date ?? right.due_date
+      return rightDate.localeCompare(leftDate) || right.id.localeCompare(left.id)
+    })
+    .slice(0, limit)
+}
+
 export async function getTransactionById(
   userId: string,
   transactionId: string,
@@ -299,11 +428,75 @@ export async function getTransactionById(
     .from('transactions')
     .select(selectFields)
     .eq('user_id', userId)
+    .is('deleted_at', null)
     .eq('id', transactionId)
     .single()
 
   if (error) throw error
   return data as unknown as TransactionRow
+}
+
+export async function settleTransactionEntry(
+  userId: string,
+  transactionId: string,
+  settledDate: string,
+) {
+  const transaction = await getTransactionById(userId, transactionId)
+  if (transaction.status === 'cancelled') {
+    throw new Error('Uma movimentação cancelada não pode ser efetivada.')
+  }
+
+  const settledCents = transaction.settlements.reduce(
+    (total, settlement) => total + Math.round(settlement.amount * 100),
+    0,
+  )
+  const remainingCents = Math.round(transaction.amount * 100) - settledCents
+  if (remainingCents <= 0) {
+    throw new Error('Esta movimentação já está totalmente realizada.')
+  }
+  if (!isTransactionPaymentMethod(transaction.payment_method)) {
+    throw new Error('A movimentação não possui forma de pagamento configurada.')
+  }
+
+  const isCreditPayment = transaction.payment_method === 'credit'
+  const bankAccountId = isCreditPayment ? null : transaction.bank_account_id
+  const cardAccountId = isCreditPayment ? transaction.card_account_id : null
+  if (!bankAccountId && !cardAccountId) {
+    throw new Error('A movimentação não possui uma conta de pagamento configurada.')
+  }
+
+  const { error } = await createSupabaseClient()
+    .from('transaction_settlements')
+    .insert({
+      transaction_id: transactionId,
+      settled_at: `${settledDate}T12:00:00.000Z`,
+      amount: remainingCents / 100,
+      bank_account_id: bankAccountId,
+      card_account_id: cardAccountId,
+      payment_method: transaction.payment_method,
+    })
+
+  if (error) throw error
+}
+
+export async function reactivateSettledTransactionEntry(
+  transactionId: string,
+  settlementIds?: string[],
+) {
+  let query = createSupabaseClient()
+    .from('transaction_settlements')
+    .delete()
+    .eq('transaction_id', transactionId)
+
+  if (settlementIds?.length) {
+    query = query.in('id', settlementIds)
+  }
+
+  const { data, error } = await query.select('id')
+  if (error) throw error
+  if (data.length === 0) {
+    throw new Error('Não há liquidações ativas para reativar este item.')
+  }
 }
 
 function getAccountId(value: string, prefix: 'bank' | 'card') {
@@ -524,6 +717,13 @@ export function buildCreateFinancialEntryParams(
           : values.settled
             ? 2
             : 1,
+      auto_settle_on_due_date:
+        kind !== 'one_off' &&
+        !isInstallment &&
+        values.payment_method !== 'credit' &&
+        values.payment_method !== 'payroll_deduction' &&
+        direction !== 'transfer' &&
+        values.auto_settle_on_due_date,
       schedule_rule: isOneOff || isCreditInstallment
         ? { type: 'fixed_day', day: Number(values.date.slice(-2)) }
         : getScheduleRule(values),
@@ -542,6 +742,7 @@ export async function updateTransactionEntry(
   transactionId: string,
   kind: TransactionKind,
   values: TransactionFormValues,
+  preserveSettlements = false,
 ) {
   if (values.payment_method === 'payroll_deduction') {
     return savePayrollDeduction(values, transactionId)
@@ -592,6 +793,7 @@ export async function updateTransactionEntry(
             : null,
         schedule_rule: getScheduleRule(values),
         settled: values.settled,
+        preserve_settlements: preserveSettlements,
         settled_at: values.settled
           ? `${values.date}T12:00:00.000Z`
           : null,

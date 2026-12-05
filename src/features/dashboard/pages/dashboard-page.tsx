@@ -1,17 +1,20 @@
-import { useEffect, useState } from 'react'
-import {
-  ArrowLeftRight,
-  CalendarDays,
-  CreditCard,
-  Gift,
-  LayoutDashboard,
-} from 'lucide-react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import type { AuthUser } from '@/features/auth/auth-context'
-import { Button } from '@/components/ui/button'
-import { FinancialSettingsTrigger } from '@/features/dashboard/components/financial-settings-trigger'
+import {
+  DashboardMobileNavigation,
+  DashboardMobileNavigationTrigger,
+  DashboardSidebar,
+  type DashboardView,
+} from '@/features/dashboard/components/dashboard-navigation'
 import { FinancialSummaryBar } from '@/features/dashboard/components/financial-summary-bar'
+import {
+  DashboardSearch,
+  type DashboardSearchItem,
+} from '@/features/dashboard/components/dashboard-search'
 import { FinancialSettingsDialog } from '@/features/financial-settings/components/financial-settings-dialog'
+import type { FinancialSection } from '@/features/financial-settings/components/financial-settings-dialog'
 import { SettingsDialog } from '@/features/settings/components/settings-dialog'
+import { TransactionFormDialog } from '@/features/transactions/components/transaction-form-dialog'
 import { useUserPreferences } from '@/features/settings/hooks/use-user-preferences'
 import { useTheme } from '@/features/theme/use-theme'
 import { InvoicesPage } from '@/features/invoices/pages/invoices-page'
@@ -19,13 +22,17 @@ import { BenefitsPage } from '@/features/benefits/pages/benefits-page'
 import { AutomationReviewPage } from '@/features/automation/pages/automation-review-page'
 import { useAutomationReviewCount } from '@/features/automation/hooks/use-automation-review-count'
 import { MonthlyCommitmentsPage } from '@/features/commitments/pages/monthly-commitments-page'
-import { TransactionNavigation } from '@/features/transactions/components/transaction-navigation'
+import { CashFlowPage } from '@/features/cash-flow/pages/cash-flow-page'
 import { TransactionsPage } from '@/features/transactions/pages/transactions-page'
 import type { TransactionKind } from '@/features/transactions/transaction-types'
+import { BankStatementPage } from '@/features/bank-statement/pages/bank-statement-page'
+import type { AccountsManagerAction } from '@/features/accounts/components/accounts-manager'
 
-const navigation = [
-  { label: 'Visão geral', icon: LayoutDashboard, active: true },
-]
+const DashboardOverviewPage = lazy(() =>
+  import('@/features/dashboard/pages/dashboard-overview-page').then(
+    ({ DashboardOverviewPage: Page }) => ({ default: Page }),
+  ),
+)
 
 type DashboardPageProps = {
   user: AuthUser
@@ -35,16 +42,16 @@ type DashboardPageProps = {
 export function DashboardPage({ user, signOut }: DashboardPageProps) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isFinancialSettingsOpen, setIsFinancialSettingsOpen] = useState(false)
-  const [activeView, setActiveView] = useState<
-    | 'overview'
-    | 'commitments'
-    | 'transactions'
-    | 'invoices'
-    | 'benefits'
-    | 'automation-review'
-  >('overview')
+  const [financialSettingsSection, setFinancialSettingsSection] =
+    useState<FinancialSection>('accounts')
+  const [financialAccountAction, setFinancialAccountAction] =
+    useState<AccountsManagerAction>()
+  const [isMobileNavigationOpen, setIsMobileNavigationOpen] = useState(false)
+  const [activeView, setActiveView] = useState<DashboardView>('overview')
   const [transactionKind, setTransactionKind] =
     useState<TransactionKind>('one_off')
+  const [transactionCreateKind, setTransactionCreateKind] =
+    useState<TransactionKind | null>(null)
   const preferences = useUserPreferences(user.id)
   const automationReviewCount = useAutomationReviewCount(user.id)
   const { setTheme, setColorMode } = useTheme()
@@ -61,182 +68,237 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
     setActiveView('transactions')
   }
 
+  function openFinancialSettings(
+    section: FinancialSection = 'accounts',
+    accountAction?: AccountsManagerAction,
+  ) {
+    setFinancialSettingsSection(section)
+    setFinancialAccountAction(accountAction)
+    setIsFinancialSettingsOpen(true)
+  }
+
+  const searchItems: DashboardSearchItem[] = [
+    {
+      id: 'view-overview',
+      label: 'Visão geral',
+      group: 'Painéis',
+      keywords: 'início resumo dashboard painel',
+      onSelect: () => setActiveView('overview'),
+    },
+    {
+      id: 'view-commitments',
+      label: 'Compromissos',
+      group: 'Painéis',
+      keywords: 'contas a pagar vencimentos agenda',
+      onSelect: () => setActiveView('commitments'),
+    },
+    {
+      id: 'view-cash-flow',
+      label: 'Fluxo de Caixa',
+      group: 'Painéis',
+      keywords: 'saldo diário projeção extrato financeiro',
+      onSelect: () => setActiveView('cash-flow'),
+    },
+    {
+      id: 'view-invoices',
+      label: 'Faturas',
+      group: 'Painéis',
+      keywords: 'cartão crédito compras fechamento',
+      onSelect: () => setActiveView('invoices'),
+    },
+    {
+      id: 'view-statement',
+      label: 'Extrato',
+      group: 'Painéis',
+      keywords: 'banco movimentações lançamentos',
+      onSelect: () => setActiveView('statement'),
+    },
+    {
+      id: 'view-benefits',
+      label: 'Benefícios',
+      group: 'Painéis',
+      keywords: 'saldo vale refeição alimentação lançamentos',
+      onSelect: () => setActiveView('benefits'),
+    },
+    {
+      id: 'view-automation-review',
+      label: 'Notificações',
+      group: 'Notificações',
+      keywords: 'push revisar pendentes automação entradas recebidas',
+      onSelect: () => setActiveView('automation-review'),
+    },
+    {
+      id: 'transactions-one-off',
+      label: 'Avulsos',
+      group: 'Lançamentos',
+      keywords: 'transações movimentações pontuais despesas',
+      onSelect: () => openTransactions('one_off'),
+    },
+    {
+      id: 'transactions-bills',
+      label: 'Contas',
+      group: 'Lançamentos',
+      keywords: 'transações compromissos recorrentes boletos',
+      onSelect: () => openTransactions('bill'),
+    },
+    {
+      id: 'transactions-income',
+      label: 'Rendas',
+      group: 'Lançamentos',
+      keywords: 'receitas salário recebimentos',
+      onSelect: () => openTransactions('income'),
+    },
+    {
+      id: 'transactions-subscriptions',
+      label: 'Assinaturas',
+      group: 'Lançamentos',
+      keywords: 'transações serviços recorrentes mensalidade',
+      onSelect: () => openTransactions('subscription'),
+    },
+    {
+      id: 'transactions-debts',
+      label: 'Dívidas parceladas',
+      group: 'Lançamentos',
+      keywords: 'transações empréstimos parcelas',
+      onSelect: () => openTransactions('debt'),
+    },
+    {
+      id: 'transactions-installments',
+      label: 'Parcelamentos',
+      group: 'Lançamentos',
+      keywords: 'transações compras parcelas cartão',
+      onSelect: () => openTransactions('installment'),
+    },
+    {
+      id: 'settings-accounts',
+      label: 'Configurações de contas',
+      group: 'Configurações financeiras',
+      keywords: 'finanças bancos bancárias crédito cartões',
+      onSelect: () => openFinancialSettings('accounts'),
+    },
+    {
+      id: 'create-one-off',
+      label: 'Criar lançamento avulso',
+      group: 'Ações rápidas',
+      keywords: 'novo adicionar transação despesa receita',
+      onSelect: () => setTransactionCreateKind('one_off'),
+    },
+    {
+      id: 'create-bill',
+      label: 'Criar conta a pagar',
+      group: 'Ações rápidas',
+      keywords: 'novo adicionar boleto compromisso conta',
+      onSelect: () => setTransactionCreateKind('bill'),
+    },
+    {
+      id: 'create-income',
+      label: 'Criar renda',
+      group: 'Ações rápidas',
+      keywords: 'novo adicionar receita salário recebimento',
+      onSelect: () => setTransactionCreateKind('income'),
+    },
+    {
+      id: 'create-subscription',
+      label: 'Criar assinatura',
+      group: 'Ações rápidas',
+      keywords: 'novo adicionar serviço recorrente mensalidade',
+      onSelect: () => setTransactionCreateKind('subscription'),
+    },
+    {
+      id: 'create-debt',
+      label: 'Criar dívida',
+      group: 'Ações rápidas',
+      keywords: 'novo adicionar empréstimo financiamento parcelas dúvida',
+      onSelect: () => setTransactionCreateKind('debt'),
+    },
+    {
+      id: 'create-installment',
+      label: 'Criar parcelamento',
+      group: 'Ações rápidas',
+      keywords: 'novo adicionar compras parcelas cartão crédito',
+      onSelect: () => setTransactionCreateKind('installment'),
+    },
+    {
+      id: 'create-credit-account',
+      label: 'Criar conta de crédito',
+      group: 'Ações rápidas',
+      keywords: 'novo adicionar cartão limite fechamento',
+      onSelect: () =>
+        openFinancialSettings('accounts', 'create-credit-account'),
+    },
+    {
+      id: 'import-credit-account',
+      label: 'Importar conta de crédito',
+      group: 'Ações rápidas',
+      keywords: 'fatura compras cartão lançar arquivo',
+      onSelect: () =>
+        openFinancialSettings('accounts', 'import-credit-account'),
+    },
+    {
+      id: 'settings-financial',
+      label: 'Configurações financeiras',
+      group: 'Configurações',
+      keywords: 'contas benefícios categorias feriados',
+      onSelect: () => openFinancialSettings('accounts'),
+    },
+    {
+      id: 'settings-benefits',
+      label: 'Configurações de benefícios',
+      group: 'Configurações financeiras',
+      keywords: 'finanças vales refeição alimentação cartões',
+      onSelect: () => openFinancialSettings('benefits'),
+    },
+    {
+      id: 'settings-categories',
+      label: 'Categorias',
+      group: 'Configurações financeiras',
+      keywords: 'configurações receitas despesas organização',
+      onSelect: () => openFinancialSettings('categories'),
+    },
+    {
+      id: 'settings-holidays',
+      label: 'Feriados',
+      group: 'Configurações financeiras',
+      keywords: 'calendário dias úteis recorrências',
+      onSelect: () => openFinancialSettings('holidays'),
+    },
+    {
+      id: 'settings-appearance',
+      label: 'Configurações de aparência',
+      group: 'Perfil',
+      keywords: 'tema paleta cores claro escuro sistema',
+      onSelect: () => setIsSettingsOpen(true),
+    },
+  ]
+
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-border bg-card px-5 py-7 lg:flex lg:flex-col">
-        <nav
-          aria-label="Navegação principal"
-          className="mt-12 flex flex-1 flex-col"
-        >
-          <div
-            role="separator"
-            aria-orientation="horizontal"
-            className="mb-3 h-px bg-border"
-          />
-          <div className="space-y-1">
-            {navigation.map(({ label, icon: Icon }) => (
-              <a
-                key={label}
-                href="#"
-                aria-current={activeView === 'overview' ? 'page' : undefined}
-                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
-                  activeView === 'overview'
-                    ? 'bg-primary/10 font-medium text-primary'
-                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                }`}
-                onClick={(event) => {
-                  event.preventDefault()
-                  setActiveView('overview')
-                }}
-              >
-                <Icon size={18} aria-hidden="true" />
-                {label}
-              </a>
-            ))}
-            <Button
-              type="button"
-              variant="ghost"
-              aria-current={activeView === 'benefits' ? 'page' : undefined}
-              className={`mt-1 min-h-10 w-full justify-start ${
-                activeView === 'benefits'
-                  ? 'bg-primary/10 font-medium text-primary'
-                  : 'text-muted-foreground'
-              }`}
-              onClick={() => setActiveView('benefits')}
-            >
-              <Gift size={18} aria-hidden="true" />
-              Benefícios
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              aria-current={activeView === 'commitments' ? 'page' : undefined}
-              className={`mt-1 min-h-10 w-full justify-start ${
-                activeView === 'commitments'
-                  ? 'bg-primary/10 font-medium text-primary'
-                  : 'text-muted-foreground'
-              }`}
-              onClick={() => setActiveView('commitments')}
-            >
-              <CalendarDays size={18} aria-hidden="true" />
-              Compromissos
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              aria-current={
-                activeView === 'transactions' ? 'page' : undefined
-              }
-              className={`mt-1 min-h-10 w-full justify-start ${
-                activeView === 'transactions'
-                  ? 'bg-primary/10 font-medium text-primary'
-                  : 'text-muted-foreground'
-              }`}
-              onClick={() => openTransactions()}
-            >
-              <ArrowLeftRight size={18} aria-hidden="true" />
-              Transações
-            </Button>
-            {activeView === 'transactions' && (
-              <div className="ml-4 border-l border-border pl-3 pt-1">
-                <TransactionNavigation
-                  activeKind={transactionKind}
-                  onChange={openTransactions}
-                />
-              </div>
-            )}
-            <Button
-              type="button"
-              variant="ghost"
-              aria-current={activeView === 'invoices' ? 'page' : undefined}
-              className={`mt-1 min-h-10 w-full justify-start ${
-                activeView === 'invoices'
-                  ? 'bg-primary/10 font-medium text-primary'
-                  : 'text-muted-foreground'
-              }`}
-              onClick={() => setActiveView('invoices')}
-            >
-              <CreditCard size={18} aria-hidden="true" />
-              Faturas
-            </Button>
-          </div>
-          <div className="mt-auto">
-            <div
-              role="separator"
-              aria-orientation="horizontal"
-              className="mb-3 h-px bg-border"
-            />
-            <FinancialSettingsTrigger
-              open={isFinancialSettingsOpen}
-              onOpen={() => setIsFinancialSettingsOpen(true)}
-            />
-          </div>
-        </nav>
-      </aside>
-
+      <DashboardSidebar
+        activeView={activeView}
+        transactionKind={transactionKind}
+        isFinancialSettingsOpen={isFinancialSettingsOpen}
+        onViewChange={setActiveView}
+        onTransactionChange={openTransactions}
+        onOpenFinancialSettings={() => openFinancialSettings()}
+      />
       <main
         className={`min-h-screen px-5 sm:px-8 lg:ml-64 lg:px-10 ${
           activeView !== 'overview' ? 'w-auto' : 'mx-auto max-w-7xl'
         }`}
       >
-        <header className="flex items-center justify-between pb-5 pt-16 sm:pt-20 lg:justify-end lg:py-7">
-          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto lg:hidden">
-            <Button
-              type="button"
-              variant="ghost"
-              className={`w-auto shrink-0 justify-start ${
-                activeView === 'commitments' ? 'text-primary' : 'text-muted-foreground'
-              }`}
-              aria-current={activeView === 'commitments' ? 'page' : undefined}
-              onClick={() => setActiveView('commitments')}
-            >
-              <CalendarDays size={17} aria-hidden="true" />
-              Compromissos
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className={`w-auto shrink-0 justify-start ${
-                activeView === 'transactions' ? 'text-primary' : 'text-muted-foreground'
-              }`}
-              aria-current={activeView === 'transactions' ? 'page' : undefined}
-              onClick={() => openTransactions()}
-            >
-              <ArrowLeftRight size={17} aria-hidden="true" />
-              Transações
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className={`w-auto shrink-0 justify-start ${
-                activeView === 'invoices' ? 'text-primary' : 'text-muted-foreground'
-              }`}
-              aria-current={activeView === 'invoices' ? 'page' : undefined}
-              onClick={() => setActiveView('invoices')}
-            >
-              <CreditCard size={17} aria-hidden="true" />
-              Faturas
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className={`w-auto shrink-0 justify-start ${
-                activeView === 'benefits' ? 'text-primary' : 'text-muted-foreground'
-              }`}
-              aria-current={activeView === 'benefits' ? 'page' : undefined}
-              onClick={() => setActiveView('benefits')}
-            >
-              <Gift size={17} aria-hidden="true" />
-              Benefícios
-            </Button>
-            <FinancialSettingsTrigger
-              open={isFinancialSettingsOpen}
-              className="w-auto shrink-0"
-              onOpen={() => setIsFinancialSettingsOpen(true)}
+        <header className="flex min-h-12 items-center justify-between gap-3 pb-5 pt-16 sm:pt-20 lg:py-7">
+          <div className="flex min-w-0 max-w-xl flex-1 items-center gap-2">
+            <DashboardMobileNavigationTrigger
+              open={isMobileNavigationOpen}
+              onOpenChange={setIsMobileNavigationOpen}
             />
+            <div className="min-w-0 flex-1">
+              <DashboardSearch items={searchItems} />
+            </div>
           </div>
           <FinancialSummaryBar
             user={user}
+            showFinancialMetrics={activeView !== 'overview'}
             onOpenSettings={() => setIsSettingsOpen(true)}
             onOpenAutomationReview={() => setActiveView('automation-review')}
             automationReviewCount={automationReviewCount.data ?? null}
@@ -244,25 +306,48 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
             signOut={signOut}
           />
         </header>
-        {activeView === 'commitments' ? (
-          <MonthlyCommitmentsPage userId={user.id} />
-        ) : activeView === 'transactions' ? (
-          <>
-            <div className="mb-5 overflow-x-auto rounded-md bg-muted/40 p-1 lg:hidden">
-              <TransactionNavigation
-                activeKind={transactionKind}
-                onChange={openTransactions}
-                className="flex min-w-max gap-1 space-y-0 [&>button]:w-auto"
-              />
-            </div>
-            <TransactionsPage
-              key={transactionKind}
-              userId={user.id}
-              kind={transactionKind}
+        <DashboardMobileNavigation
+          open={isMobileNavigationOpen}
+          onOpenChange={setIsMobileNavigationOpen}
+          activeView={activeView}
+          transactionKind={transactionKind}
+          isFinancialSettingsOpen={isFinancialSettingsOpen}
+          onViewChange={setActiveView}
+          onTransactionChange={openTransactions}
+          onOpenFinancialSettings={() => openFinancialSettings()}
+        />
+        {activeView === 'overview' ? (
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                className="mx-auto max-w-7xl rounded-lg border border-border/70 bg-card p-8 text-center text-sm text-muted-foreground"
+              >
+                Carregando visão geral...
+              </div>
+            }
+          >
+            <DashboardOverviewPage
+              user={user}
+              onOpenCommitments={() => setActiveView('commitments')}
+              onOpenTransactions={() => openTransactions('one_off')}
+              onOpenInvoices={() => setActiveView('invoices')}
             />
-          </>
+          </Suspense>
+        ) : activeView === 'commitments' ? (
+          <MonthlyCommitmentsPage userId={user.id} />
+        ) : activeView === 'cash-flow' ? (
+          <CashFlowPage userId={user.id} />
+        ) : activeView === 'transactions' ? (
+          <TransactionsPage
+            key={transactionKind}
+            userId={user.id}
+            kind={transactionKind}
+          />
         ) : activeView === 'invoices' ? (
           <InvoicesPage userId={user.id} />
+        ) : activeView === 'statement' ? (
+          <BankStatementPage userId={user.id} />
         ) : activeView === 'benefits' ? (
           <BenefitsPage userId={user.id} />
         ) : activeView === 'automation-review' ? (
@@ -275,10 +360,33 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
         onOpenChange={setIsSettingsOpen}
         preferences={preferences}
       />
+      {transactionCreateKind && (
+        <TransactionFormDialog
+          key={transactionCreateKind}
+          open
+          userId={user.id}
+          kind={transactionCreateKind}
+          onOpenChange={(open) => {
+            if (!open) setTransactionCreateKind(null)
+          }}
+        />
+      )}
       <FinancialSettingsDialog
         open={isFinancialSettingsOpen}
+        activeSection={financialSettingsSection}
+        accountAction={financialAccountAction}
+        onActiveSectionChange={(section) => {
+          setFinancialSettingsSection(section)
+          if (section !== 'accounts') setFinancialAccountAction(undefined)
+        }}
         userId={user.id}
-        onOpenChange={setIsFinancialSettingsOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setFinancialSettingsSection('accounts')
+            setFinancialAccountAction(undefined)
+          }
+          setIsFinancialSettingsOpen(open)
+        }}
       />
     </div>
   )

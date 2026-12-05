@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   useMonthlyFinancialTimeline: vi.fn(),
   useBankAccountBalances: vi.fn(),
   useAccounts: vi.fn(),
+  getRecentAutomationNotifications: vi.fn(),
 }))
 
 vi.mock('@/features/ai/components/ai-monthly-spend', () => ({
@@ -36,6 +37,11 @@ vi.mock('@/features/accounts/hooks/use-bank-account-balances', () => ({
 
 vi.mock('@/features/accounts/hooks/use-accounts', () => ({
   useAccounts: mocks.useAccounts,
+}))
+
+vi.mock('@/features/automation/automation-service', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/features/automation/automation-service')>(),
+  getRecentAutomationNotifications: mocks.getRecentAutomationNotifications,
 }))
 
 const bankAccounts = [
@@ -99,6 +105,7 @@ function mockAccountsAndBalances(
 function renderSummary(
   automationReviewCount: number | null = 0,
   automationReviewCountError = false,
+  showFinancialMetrics = true,
 ) {
   const onOpenAutomationReview = vi.fn()
   const queryClient = new QueryClient({
@@ -113,6 +120,7 @@ function renderSummary(
             email: 'alex@example.com',
             displayName: 'Alex Example',
           }}
+          showFinancialMetrics={showFinancialMetrics}
           onOpenSettings={vi.fn()}
           onOpenAutomationReview={onOpenAutomationReview}
           automationReviewCount={automationReviewCount}
@@ -128,6 +136,7 @@ function renderSummary(
 describe('financial summary bar', () => {
   beforeEach(() => {
     mockAccountsAndBalances()
+    mocks.getRecentAutomationNotifications.mockResolvedValue([])
     mocks.useMonthlyFinancialTimeline.mockReturnValue({
       data: [{
         date: (() => {
@@ -180,6 +189,29 @@ describe('financial summary bar', () => {
     expect(available).toHaveTextContent('R$ 0,00')
     expect(benefits).toHaveClass('hidden', 'md:flex')
     expect(accounts).toHaveClass('hidden', 'md:flex')
+  })
+
+  it('hides balance metrics on the overview while retaining profile and automation actions', () => {
+    mocks.useBenefitAccountBalances.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: {},
+    })
+
+    renderSummary(0, false, false)
+
+    const summary = screen.getByRole('group', { name: 'Resumo financeiro' })
+    expect(within(summary).queryByRole('group', { name: 'Benefícios' })).toBeNull()
+    expect(within(summary).queryByRole('group', { name: 'Em contas' })).toBeNull()
+    expect(within(summary).queryByRole('group', { name: 'Disponível' })).toBeNull()
+    expect(
+      within(summary).getByRole('button', { name: 'Abrir menu do perfil' }),
+    ).toBeVisible()
+    expect(
+      within(summary).getByRole('button', {
+        name: 'Abrir revisão de automações',
+      }),
+    ).toBeVisible()
   })
 
   it('shows the calculated available balance for today', () => {
@@ -300,10 +332,10 @@ describe('financial summary bar', () => {
     expect(screen.getByText('Alex Example')).toBeVisible()
   })
 
-  it('opens automation review and shows the pending count', () => {
+  it('opens recent notifications and navigates to the full inbox', () => {
     const { onOpenAutomationReview } = renderSummary(3)
     const trigger = screen.getByRole('button', {
-      name: 'Abrir revisão de automações; 3 itens pendentes',
+      name: 'Abrir notificações; 3 pendentes',
     })
 
     expect(trigger).toHaveClass(
@@ -319,6 +351,9 @@ describe('financial summary bar', () => {
     )
     expect(screen.getByText('3')).toHaveClass('absolute', 'right-0', 'top-0')
     fireEvent.click(trigger)
+    expect(screen.getByRole('heading', { name: 'Notificações' })).toBeVisible()
+    expect(onOpenAutomationReview).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Exibir todas' }))
     expect(onOpenAutomationReview).toHaveBeenCalledOnce()
   })
 
@@ -327,7 +362,7 @@ describe('financial summary bar', () => {
 
     expect(
       screen.getByRole('button', {
-        name: 'Abrir revisão de automações; não foi possível carregar a contagem',
+        name: 'Abrir notificações; não foi possível carregar a contagem',
       }),
     ).toBeVisible()
     expect(screen.getByText('!')).toHaveClass('absolute', 'right-0', 'top-0')

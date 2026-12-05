@@ -38,7 +38,67 @@ function getCsvText(csvText: string) {
   return text
 }
 
-async function getPdfText(bytes: Uint8Array) {
+type PdfTextItem = {
+  str: string
+  transform?: number[]
+}
+
+function getPdfPageText(items: unknown[], preserveRows: boolean) {
+  const textItems = items.flatMap((item) =>
+    typeof item === 'object' &&
+      item !== null &&
+      'str' in item &&
+      typeof item.str === 'string' &&
+      item.str.trim()
+      ? [{
+          str: item.str,
+          transform:
+            'transform' in item && Array.isArray(item.transform)
+              ? item.transform.filter(
+                  (value): value is number => typeof value === 'number',
+                )
+              : undefined,
+        }]
+      : [],
+  )
+
+  if (!preserveRows) {
+    return textItems.map((item) => item.str).join(' ')
+  }
+
+  const rows: Array<{ y: number; items: PdfTextItem[] }> = []
+  for (const item of textItems) {
+    const y = item.transform?.[5]
+    if (typeof y !== 'number') continue
+    const row = rows.find((candidate) => Math.abs(candidate.y - y) <= 2)
+    if (row) {
+      row.items.push(item)
+    } else {
+      rows.push({ y, items: [item] })
+    }
+  }
+
+  if (!rows.length) {
+    return textItems.map((item) => item.str).join(' ')
+  }
+
+  return rows
+    .sort((left, right) => right.y - left.y)
+    .map(({ items: rowItems }) =>
+      rowItems
+        .sort((left, right) =>
+          (left.transform?.[4] ?? 0) - (right.transform?.[4] ?? 0),
+        )
+        .map((item) => item.str)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    .filter(Boolean)
+    .join('\n')
+}
+
+async function getPdfText(bytes: Uint8Array, preserveRows: boolean) {
   const [pdfjs, worker] = await Promise.all([
     import('pdfjs-dist'),
     import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
@@ -56,10 +116,7 @@ async function getPdfText(bytes: Uint8Array) {
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
       const page = await pdf.getPage(pageNumber)
       const content = await page.getTextContent()
-      const pageText = content.items
-        .flatMap((item) => 'str' in item ? [item.str] : [])
-        .filter(Boolean)
-        .join(' ')
+      const pageText = getPdfPageText(content.items, preserveRows)
       textLength += pageText.length
       if (textLength > MAX_ACCOUNT_STATEMENT_TEXT_LENGTH) {
         throw new Error(
@@ -81,7 +138,10 @@ async function getPdfText(bytes: Uint8Array) {
   }
 }
 
-export async function readAccountStatementFile(file: File): Promise<{
+export async function readAccountStatementFile(
+  file: File,
+  options: { preserveRows?: boolean } = {},
+): Promise<{
   fileType: AccountOnboardingFileType
   text: string
 }> {
@@ -106,7 +166,10 @@ export async function readAccountStatementFile(file: File): Promise<{
       throw new Error('O arquivo selecionado não parece ser um PDF válido.')
     }
     fileType = 'pdf'
-    text = await getPdfText(new Uint8Array(bytes))
+    text = await getPdfText(
+      new Uint8Array(bytes),
+      options.preserveRows ?? false,
+    )
   } else {
     const decodedText = decodeCsv(bytes)
     if (decodedText.includes('\u0000')) {

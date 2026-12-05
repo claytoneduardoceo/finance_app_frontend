@@ -8,7 +8,10 @@ export const categoryFormSchema = z.object({
   ),
   category_type: z.enum(['expense', 'income']),
   icon: z.enum(categoryIconNames),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Escolha uma cor válida.'),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'Escolha uma cor válida.')
+    .transform((value) => value.toUpperCase()),
   sort_order: z.number().int().min(0, 'A ordem deve ser zero ou maior.'),
   is_active: z.boolean(),
 })

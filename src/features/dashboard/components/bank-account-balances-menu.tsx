@@ -5,6 +5,7 @@ import { Tooltip } from '@/components/ui/tooltip'
 import { BankAccountOptionLogo } from '@/features/accounts/components/bank-account-option'
 import { useAccounts } from '@/features/accounts/hooks/use-accounts'
 import { useBankAccountBalances } from '@/features/accounts/hooks/use-bank-account-balances'
+import { cn } from '@/lib/utils'
 
 const currencyFormatter = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -13,9 +14,15 @@ const currencyFormatter = new Intl.NumberFormat('pt-BR', {
 
 type Props = {
   userId: string
+  variant?: 'compact' | 'card'
+  className?: string
 }
 
-export function BankAccountBalancesMenu({ userId }: Props) {
+export function BankAccountBalancesMenu({
+  userId,
+  variant = 'compact',
+  className,
+}: Props) {
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -51,6 +58,7 @@ export function BankAccountBalancesMenu({ userId }: Props) {
   const displayBalance = hasBalanceError || hasAccountError || isLoading
     ? '—'
     : currencyFormatter.format(totalBalance)
+  const isCard = variant === 'card'
 
   useEffect(() => {
     if (!isOpen) return
@@ -89,22 +97,32 @@ export function BankAccountBalancesMenu({ userId }: Props) {
       ref={containerRef}
       role="group"
       aria-label="Em contas"
-      className="relative hidden shrink-0 flex-col items-center text-center md:flex"
+      className={cn(
+        isCard
+          ? 'relative flex min-w-0 flex-col rounded-md border border-border/70 bg-background/70 px-3 py-3 text-left'
+          : 'relative hidden h-12 w-full min-w-0 flex-col items-center text-center md:flex',
+        className,
+      )}
     >
-      <div className="flex items-center justify-center gap-1">
+      <div className={`flex ${isCard ? 'items-center' : 'h-6 items-center'} gap-1 ${isCard ? 'justify-between' : 'justify-center'}`}>
         <span className="text-xs leading-4 text-muted-foreground">Em contas</span>
         <Tooltip
           type="Information"
           content="Saldo total em todas as contas bancárias. Clique para ver os detalhes por conta."
+          title="Sobre o saldo em contas:"
           className="shrink-0 [&>button]:size-6 [&>button>svg]:size-3.5"
         />
       </div>
-      <div className="flex items-center justify-center gap-1">
+      <div className={`flex ${isCard ? 'mt-1 items-center' : 'h-6 items-center'} gap-1 ${isCard ? 'justify-start' : 'justify-center'}`}>
         <Button
           ref={triggerRef}
           type="button"
           variant="ghost"
-          className="h-auto min-w-20 justify-center px-0 py-0 text-sm font-semibold tabular-nums text-foreground hover:bg-transparent"
+          className={
+            isCard
+              ? 'h-auto min-w-0 justify-start px-0 py-0 text-base font-semibold tabular-nums text-foreground hover:bg-transparent sm:text-lg'
+              : 'h-6 min-w-20 justify-center px-0 py-0 text-sm font-semibold tabular-nums text-foreground hover:bg-transparent'
+          }
           aria-expanded={isOpen}
           aria-controls="bank-account-balances-menu"
           aria-label={`Em contas: ${displayBalance}. Abrir saldos por conta`}
@@ -118,12 +136,17 @@ export function BankAccountBalancesMenu({ userId }: Props) {
                   ? 'status'
                   : undefined
             }
-            className="whitespace-nowrap text-sm font-semibold tabular-nums text-foreground"
+            className={`whitespace-nowrap font-semibold tabular-nums text-foreground ${isCard ? 'text-base sm:text-lg' : 'text-sm'}`}
           >
             {displayBalance}
           </span>
         </Button>
       </div>
+      {isCard && (
+        <p className="mt-0.5 truncate text-[10px] text-muted-foreground sm:text-[11px]">
+          Saldo total em todas as contas
+        </p>
+      )}
 
       {isOpen && (
         <div

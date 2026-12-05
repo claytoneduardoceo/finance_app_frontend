@@ -36,6 +36,16 @@ import {
   finalizeAccountOnboardingDraft,
 } from '@/features/accounts/onboarding/account-onboarding-items-service'
 import { useQueryClient } from '@tanstack/react-query'
+import { CreditCardOnboardingStep } from '@/features/accounts/onboarding/components/credit-card-onboarding-step'
+import {
+  areCreditPurchasesReady,
+  createEmptyCreditOnboardingData,
+  creditOnboardingDataSchema,
+  getNextCreditOnboardingStep,
+  getPreviousCreditOnboardingStep,
+  type CreditOnboardingData,
+  type CreditOnboardingStep,
+} from '@/features/accounts/onboarding/credit-onboarding-model'
 
 const draftFormValuesSchema = bankAccountFormSchema.partial().extend({
   name: z.string().optional(),
@@ -65,32 +75,88 @@ function getFileType(value: string | undefined): AccountOnboardingFileType | nul
   return value === 'csv' || value === 'pdf' ? value : null
 }
 
-type OnboardingStep = 1 | 2 | 3 | 4 | 5
+function getCreditDataFingerprint(data: CreditOnboardingData) {
+  return JSON.stringify([
+    data.step,
+    data.skipped,
+    data.mode,
+    data.statement_due_date,
+    [
+      data.account.name,
+      data.account.institution_name,
+      data.account.credit_limit,
+      data.account.closing_day,
+      data.account.due_day,
+    ],
+    data.cards.map((card) => [card.name, card.last_four_digits]),
+    data.purchases.map((purchase) => [
+      purchase.source_key,
+      purchase.purchase_date,
+      purchase.description,
+      purchase.amount,
+      purchase.installment_number,
+      purchase.installment_count,
+      purchase.last_four_digits,
+      purchase.category_id,
+      purchase.include,
+    ]),
+    data.reviewed_group_keys,
+    data.ignored_lines,
+    data.ignored_line_count,
+  ])
+}
 
-function getOnboardingStep(value: number): OnboardingStep {
+function isCreditDataPersisted(
+  persistedValue: unknown,
+  expected: CreditOnboardingData,
+) {
+  const parsed = creditOnboardingDataSchema.safeParse(persistedValue)
+  return (
+    parsed.success &&
+    getCreditDataFingerprint(parsed.data) === getCreditDataFingerprint(expected)
+  )
+}
+
+type OnboardingStep = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+
+function isCreditOnboardingStep(
+  step: OnboardingStep,
+): step is CreditOnboardingStep {
+  return step >= 6
+}
+
+function getOnboardingStep(
+  value: number,
+  creditData: CreditOnboardingData,
+): OnboardingStep {
+  if (value === 5 && creditData.step >= 6) {
+    return creditData.step as OnboardingStep
+  }
   return value >= 1 && value <= 5 ? value as OnboardingStep : 2
 }
 
 function StepIndicator({ activeStep }: { activeStep: OnboardingStep }) {
+  const visibleStep = activeStep >= 6 ? 6 : activeStep
   return (
     <ol
       aria-label="Etapas da importação"
-      className="grid gap-2 sm:grid-cols-5"
+      className="grid grid-cols-2 gap-2 md:grid-cols-3 2xl:grid-cols-6"
     >
       {[
         { step: 1, title: 'Extrato' },
-        { step: 2, title: 'Dados da conta' },
+        { step: 2, title: 'Conta' },
         { step: 3, title: 'Avulsas' },
         { step: 4, title: 'Contas' },
         { step: 5, title: 'Rendas' },
+        { step: 6, title: 'Crédito' },
       ].map(({ step, title }) => (
         <li
           key={step}
-          aria-current={activeStep === step ? 'step' : undefined}
-          className={`flex items-center gap-3 rounded-md border px-3 py-2 ${
-            activeStep === step
+          aria-current={visibleStep === step ? 'step' : undefined}
+          className={`flex min-w-0 items-center gap-2 rounded-md border px-2 py-2 sm:gap-3 sm:px-3 ${
+            visibleStep === step
               ? 'border-primary/40 bg-primary/5 text-primary'
-              : step < activeStep
+              : step < visibleStep
                 ? 'border-border bg-muted/40 text-foreground'
                 : 'border-border/70 text-muted-foreground'
           }`}
@@ -98,7 +164,9 @@ function StepIndicator({ activeStep }: { activeStep: OnboardingStep }) {
           <span className="grid size-7 shrink-0 place-items-center rounded-full border border-current text-sm font-medium">
             {step}
           </span>
-          <span className="truncate text-xs font-medium sm:text-sm">{title}</span>
+          <span className="min-w-0 text-xs font-medium leading-snug sm:text-sm">
+            {title}
+          </span>
         </li>
       ))}
     </ol>
@@ -133,8 +201,20 @@ export function AccountOnboardingWizard({
         : null,
     [draft, initialDraftDateRange],
   )
+  const initialCreditData = useMemo(() => {
+    if (!draft?.credit_onboarding_data) {
+      return createEmptyCreditOnboardingData(5)
+    }
+    const parsed = creditOnboardingDataSchema.safeParse(
+      draft.credit_onboarding_data,
+    )
+    if (!parsed.success) {
+      throw new Error('Os dados salvos da conta de crédito estão inválidos.')
+    }
+    return parsed.data
+  }, [draft])
   const [activeStep, setActiveStep] = useState<OnboardingStep>(
-    draft ? getOnboardingStep(draft.current_step) : 1,
+    draft ? getOnboardingStep(draft.current_step, initialCreditData) : 1,
   )
   const [draftId, setDraftId] = useState<string | undefined>(draft?.id)
   const [sourceFileName, setSourceFileName] = useState(
@@ -165,6 +245,9 @@ export function AccountOnboardingWizard({
   const [step3CanContinue, setStep3CanContinue] = useState(false)
   const [step4CanContinue, setStep4CanContinue] = useState(false)
   const [step5CanContinue, setStep5CanContinue] = useState(false)
+  const [step6CanContinue, setStep6CanContinue] = useState(false)
+  const [creditData, setCreditData] =
+    useState<CreditOnboardingData>(initialCreditData)
 
   const canAdvanceFromImport =
     !isReadingFile &&
@@ -190,6 +273,10 @@ export function AccountOnboardingWizard({
   )
   const handleStep5ReadinessChange = useCallback(
     (canContinue: boolean) => setStep5CanContinue(canContinue),
+    [],
+  )
+  const handleStep6ReadinessChange = useCallback(
+    (canContinue: boolean) => setStep6CanContinue(canContinue),
     [],
   )
 
@@ -246,6 +333,7 @@ export function AccountOnboardingWizard({
   async function persistDraft(
     step: OnboardingStep,
     values: Partial<BankAccountFormValues> = formValues,
+    nextCreditData: CreditOnboardingData = creditData,
   ) {
     if (
       !values.name?.trim() ||
@@ -266,18 +354,25 @@ export function AccountOnboardingWizard({
         statement_period_start: dateRange.startDate,
         statement_period_end: dateRange.endDate,
         account_form_values: values,
+        credit_onboarding_data:
+          nextCreditData.step >= 6 ||
+          nextCreditData.skipped ||
+          nextCreditData.mode !== null ||
+          nextCreditData.purchases.length > 0
+            ? nextCreditData
+            : null,
       }
       const saved = await saveAccountOnboardingDraft(
         userId,
         draftInput,
         draftId,
-        step,
+        step >= 6 ? 5 : step,
       )
       setDraftId(saved.id)
       await queryClient.invalidateQueries({
         queryKey: getAccountOnboardingDraftsQueryKey(userId),
       })
-      return saved.id
+      return saved
     } catch (error) {
       setActionError(
         error instanceof Error
@@ -302,9 +397,26 @@ export function AccountOnboardingWizard({
   }
 
   async function navigateToStep(step: OnboardingStep) {
+    const nextCreditData = { ...creditData, step }
     try {
-      await persistDraft(step)
+      await persistDraft(step, formValues, nextCreditData)
+      setCreditData(nextCreditData)
       setActiveStep(step)
+      setActionError(null)
+    } catch {
+      return
+    }
+  }
+
+  async function skipCreditAccount() {
+    const skippedCreditData: CreditOnboardingData = {
+      ...createEmptyCreditOnboardingData(9),
+      skipped: true,
+    }
+    try {
+      await persistDraft(9, formValues, skippedCreditData)
+      setCreditData(skippedCreditData)
+      setActiveStep(9)
       setActionError(null)
     } catch {
       return
@@ -313,7 +425,9 @@ export function AccountOnboardingWizard({
 
   async function saveForLater() {
     try {
-      await persistDraft(activeStep)
+      const nextCreditData = { ...creditData, step: activeStep }
+      await persistDraft(activeStep, formValues, nextCreditData)
+      setCreditData(nextCreditData)
       onClose()
     } catch {
       return
@@ -325,12 +439,29 @@ export function AccountOnboardingWizard({
     setIsFinalizing(true)
     setActionError(null)
     try {
-      await persistDraft(5)
+      const nextCreditData = { ...creditData, step: 9 }
+      const savedDraft = await persistDraft(9, formValues, nextCreditData)
+      if (
+        !isCreditDataPersisted(
+          savedDraft.credit_onboarding_data,
+          nextCreditData,
+        )
+      ) {
+        throw new Error(
+          'Os dados da conta de crédito não foram salvos corretamente. A importação não foi finalizada; tente novamente.',
+        )
+      }
       await finalizeAccountOnboardingDraft(draftId)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['accounts', userId] }),
         queryClient.invalidateQueries({ queryKey: ['transactions', userId] }),
         queryClient.invalidateQueries({ queryKey: ['financial-series', userId] }),
+        queryClient.invalidateQueries({
+          queryKey: ['credit-card-invoices', userId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['dashboard-overview', userId],
+        }),
         queryClient.invalidateQueries({
           queryKey: getAccountOnboardingDraftsQueryKey(userId),
         }),
@@ -352,7 +483,17 @@ export function AccountOnboardingWizard({
       ? step3CanContinue
       : activeStep === 4
         ? step4CanContinue
-        : step5CanContinue
+        : activeStep === 5
+          ? step5CanContinue
+          : activeStep === 6
+          ? step6CanContinue
+            : activeStep === 7
+              ? areCreditPurchasesReady(creditData.purchases, false)
+              : activeStep === 8
+                ? areCreditPurchasesReady(creditData.purchases, true)
+                : activeStep === 9
+                ? true
+                  : false
 
   async function discardProcess() {
     if (isDiscarding) return
@@ -387,6 +528,9 @@ export function AccountOnboardingWizard({
       <Dialog
         open
         title="Importar conta bancária"
+        headerClassName="relative justify-center"
+        titleClassName="text-center"
+        closeClassName="absolute right-5 top-5 sm:right-6 sm:top-6"
         fullScreen
         hideCloseButton
         closeOnClickOutside={false}
@@ -580,6 +724,15 @@ export function AccountOnboardingWizard({
               statementPeriodEnd={dateRange.endDate}
               onCanContinueChange={handleStep5ReadinessChange}
             />
+          ) : isCreditOnboardingStep(activeStep) && draftId ? (
+            <CreditCardOnboardingStep
+              userId={userId}
+              bankName={formValues.bank_name ?? ''}
+              activeStep={activeStep}
+              value={creditData}
+              onChange={setCreditData}
+              onCanContinueChange={handleStep6ReadinessChange}
+            />
           ) : (
             <p role="alert" className="text-sm text-destructive">
               Não foi possível recuperar os dados desta etapa.
@@ -599,7 +752,16 @@ export function AccountOnboardingWizard({
                   type="button"
                   variant="ghost"
                   onClick={() => {
-                    setActiveStep(getOnboardingStep(activeStep - 1))
+                    if (isCreditOnboardingStep(activeStep)) {
+                      void navigateToStep(
+                        getPreviousCreditOnboardingStep(
+                          activeStep,
+                          creditData.skipped,
+                        ),
+                      )
+                    } else {
+                      setActiveStep(getOnboardingStep(activeStep - 1, creditData))
+                    }
                   }}
                 >
                   <ArrowLeft size={16} aria-hidden="true" />
@@ -659,10 +821,66 @@ export function AccountOnboardingWizard({
                 >
                   Avançar para rendas
                 </Button>
-              ) : (
+              ) : activeStep === 5 ? (
                 <Button
                   type="button"
                   disabled={!canFinishCurrentStep || isSavingDraft || isFinalizing}
+                  onClick={() => void navigateToStep(6)}
+                >
+                  Avançar para conta de crédito
+                </Button>
+              ) : activeStep === 6 ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void skipCreditAccount()}
+                    disabled={isSavingDraft || isFinalizing}
+                  >
+                    Pular conta de crédito
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={!canFinishCurrentStep || isSavingDraft || isFinalizing}
+                    onClick={() =>
+                      void navigateToStep(
+                        getNextCreditOnboardingStep(creditData),
+                      )
+                    }
+                  >
+                    {creditData.purchases.length
+                      ? 'Revisar compras'
+                      : 'Conferir resumo'}
+                  </Button>
+                </>
+              ) : activeStep === 7 ? (
+                <Button
+                  type="button"
+                  disabled={!canFinishCurrentStep || isSavingDraft || isFinalizing}
+                  onClick={() =>
+                    void navigateToStep(
+                      getNextCreditOnboardingStep(creditData),
+                    )
+                  }
+                >
+                  {creditData.purchases.some(
+                    (purchase) => purchase.installment_count !== null,
+                  )
+                    ? 'Avançar para compras parceladas'
+                    : 'Conferir resumo'}
+                </Button>
+              ) : activeStep === 8 ? (
+                <Button
+                  type="button"
+                  disabled={!canFinishCurrentStep || isSavingDraft || isFinalizing}
+                  onClick={() => void navigateToStep(9)}
+                >
+                  Conferir resumo
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  disabled={isSavingDraft || isFinalizing}
                   onClick={() => void finalizeProcess()}
                 >
                   {isFinalizing ? 'Finalizando...' : 'Finalizar importação'}

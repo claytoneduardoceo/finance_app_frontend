@@ -1,17 +1,14 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  CircleAlert,
-  CornerDownRight,
-} from 'lucide-react'
+import { CalendarDays, CheckCircle2, CircleCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Select } from '@/components/ui/select'
-import { SwitchField } from '@/components/ui/switch-field'
-import { formatCurrency } from '@/features/accounts/account-utils'
-import { InvoiceDetailsDialog } from '@/features/invoices/components/invoice-details-dialog'
+import { CommitmentCard } from '@/features/commitments/components/commitment-card'
+import { CommitmentItemOpenDialog } from '@/features/commitments/components/commitment-item-open-dialog'
+import { CommitmentsSidePanel } from '@/features/commitments/components/commitments-side-panel'
+import {
+  CommitmentsToolbar,
+  type CommitmentFilter,
+} from '@/features/commitments/components/commitments-toolbar'
 import {
   getCurrentMonthStart,
   getLastSupportedMonthStart,
@@ -19,397 +16,409 @@ import {
   getNextMonth,
 } from '@/features/commitments/monthly-commitments-service'
 import {
-  getTimelineStartDate,
-} from '@/features/commitments/financial-timeline-model'
-import {
-  getMonthlyCommitmentStatus,
+  COMMITMENT_SOON_WINDOW_DAYS,
+  getRemainingCommitmentAmount,
+  isCommitmentCompleted,
+  isCommitmentDueSoon,
 } from '@/features/commitments/monthly-commitments-model'
+import { InvoicePaymentDialog } from '@/features/invoices/components/invoice-payment-dialog'
 import {
-  useMonthlyFinancialTimeline,
-} from '@/features/commitments/hooks/use-monthly-financial-timeline'
+  getInvoiceTotals,
+  getTodayLocalDate,
+  type CreditCardInvoiceRow,
+} from '@/features/invoices/invoice-types'
+import { useCommitmentEntryAction } from '@/features/commitments/hooks/use-commitment-entry-action'
 import type { MonthlyCommitmentItem } from '@/features/commitments/monthly-commitments-types'
-import { getTodayLocalDate } from '@/features/invoices/invoice-types'
 
 type Props = { userId: string }
-type CommitmentFilter = 'all' | 'income' | 'expense' | 'overdue'
-
-const filterOptions = [
-  { value: 'all', label: 'Todos os compromissos' },
-  { value: 'income', label: 'Entradas' },
-  { value: 'expense', label: 'Saídas' },
-  { value: 'overdue', label: 'Vencidos' },
-]
-
-function getMonthLabel(monthStart: string) {
-  return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' })
-    .format(new Date(`${monthStart}T12:00:00`))
+type InvoiceSettlementRequest = {
+  invoice: CreditCardInvoiceRow
+  paidAt: string
 }
 
-function getDateHeading(date: string) {
-  return new Intl.DateTimeFormat('pt-BR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  }).format(new Date(`${date}T12:00:00`))
+function normalizeSearchText(value: string) {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
 }
 
-function getStatusClass(status: string) {
-  if (status === 'Realizada' || status === 'Paga') return 'bg-income/10 text-income'
-  if (status === 'Vencida') return 'bg-expense/10 text-expense'
-  if (status === 'Parcial') return 'bg-primary/10 text-primary'
-  return 'bg-muted text-muted-foreground'
-}
-
-function getRemainingAmount(item: MonthlyCommitmentItem) {
-  return Math.max(0, item.amount - item.paidAmount)
-}
-
-function groupItemsByDate(items: MonthlyCommitmentItem[]) {
-  const grouped = new Map<string, MonthlyCommitmentItem[]>()
-  for (const item of items) {
-    const group = grouped.get(item.date) ?? []
-    group.push(item)
-    grouped.set(item.date, group)
+function getErrorMessage(error: unknown) {
+  if (error instanceof Error) return error.message
+  if (error && typeof error === 'object' && 'message' in error) {
+    return String(error.message)
   }
-  return [...grouped.entries()]
-}
-
-function formatTimelineDate(date: string) {
-  return new Intl.DateTimeFormat('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-  }).format(new Date(`${date}T12:00:00`))
+  return 'Não foi possível concluir a ação. Tente novamente.'
 }
 
 export function MonthlyCommitmentsPage({ userId }: Props) {
   const [monthStart, setMonthStart] = useState(getCurrentMonthStart)
-  const [filter, setFilter] = useState<CommitmentFilter>('all')
-  const [showHistory, setShowHistory] = useState(false)
-  const [selectedInvoice, setSelectedInvoice] =
-    useState<MonthlyCommitmentItem['invoice']>(undefined)
+  const [filter, setFilter] = useState<CommitmentFilter>('pending')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
+  const [itemToOpen, setItemToOpen] = useState<MonthlyCommitmentItem | null>(null)
+  const [invoiceToSettle, setInvoiceToSettle] =
+    useState<InvoiceSettlementRequest | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const entryAction = useCommitmentEntryAction(userId)
   const query = useQuery({
     queryKey: ['monthly-commitments', userId, monthStart],
     queryFn: () => getMonthlyCommitments(userId, monthStart),
   })
-  const timelineQuery = useMonthlyFinancialTimeline(userId, monthStart)
-
   const today = getTodayLocalDate()
-  const currentMonthStart = getCurrentMonthStart()
   const lastSupportedMonthStart = getLastSupportedMonthStart()
   const canGoNext = monthStart < lastSupportedMonthStart
   const items = query.data?.items ?? []
-  const timelineStartDate = getTimelineStartDate(monthStart, today, showHistory)
-  const timelineRows = (timelineQuery.data ?? [])
-    .filter((row) => row.date >= timelineStartDate)
-  const filteredItems = items.filter((item) => {
-    if (filter === 'income' && item.direction !== 'income') return false
-    if (filter === 'expense' && item.direction !== 'expense') return false
-    if (filter === 'overdue') {
-      const dueDate = item.dueDate ?? item.date
-      return item.scheduled &&
-        dueDate < today &&
-        getRemainingAmount(item) > 0
+  const scheduledItems = query.data?.scheduledItems ?? items
+  const completedItems = items.filter(isCommitmentCompleted)
+  const openItems = items.filter((item) => !isCommitmentCompleted(item))
+  const pendingItems = openItems.filter((item) => !item.isAutomatic)
+  const automaticPendingItems = openItems.filter((item) => item.isAutomatic)
+  const dueSoonItems = pendingItems.filter((item) =>
+    isCommitmentDueSoon(item, today),
+  )
+  const searchTokens = normalizeSearchText(searchQuery).split(/\s+/).filter(Boolean)
+
+  const filterItems = filter === 'all'
+    ? [...openItems, ...completedItems]
+    : filter === 'completed'
+      ? completedItems
+      : filter === 'automatic'
+        ? automaticPendingItems
+        : pendingItems
+  const visibleItems = filterItems
+    .filter((item) =>
+      filter === 'soon'
+        ? isCommitmentDueSoon(item, today)
+        : filter === 'automatic'
+          ? item.isAutomatic
+          : true,
+    )
+    .filter((item) => {
+      if (searchTokens.length === 0) return true
+      const searchableText = normalizeSearchText([
+        item.title,
+        item.categoryName,
+        item.accountName,
+        item.detail,
+        item.recurrenceDetail,
+      ].filter(Boolean).join(' '))
+      return searchTokens.every((token) => searchableText.includes(token))
+    })
+    .sort((left, right) => {
+      const leftCompleted = isCommitmentCompleted(left)
+      const rightCompleted = isCommitmentCompleted(right)
+      if (leftCompleted !== rightCompleted) return leftCompleted ? 1 : -1
+
+      const leftDueDate = left.dueDate ?? left.date
+      const rightDueDate = right.dueDate ?? right.date
+      const leftPriority = leftDueDate < today
+        ? 0
+        : isCommitmentDueSoon(left, today)
+          ? 1
+          : 2
+      const rightPriority = rightDueDate < today
+        ? 0
+        : isCommitmentDueSoon(right, today)
+          ? 1
+          : 2
+      if (leftPriority !== rightPriority) return leftPriority - rightPriority
+      return leftDueDate.localeCompare(rightDueDate) ||
+        left.title.localeCompare(right.title)
+    })
+  const expectedIncome = scheduledItems.reduce(
+    (total, item) =>
+      item.scheduled &&
+      item.direction === 'income' &&
+      item.paymentMethod !== 'benefit_card'
+      ? total + getRemainingCommitmentAmount(item)
+      : total,
+    0,
+  )
+  const expectedBenefits = scheduledItems.reduce(
+    (total, item) =>
+      item.scheduled &&
+      item.direction === 'income' &&
+      item.paymentMethod === 'benefit_card'
+        ? total + getRemainingCommitmentAmount(item)
+        : total,
+    0,
+  )
+  const expectedExpense = scheduledItems.reduce(
+    (total, item) => item.scheduled && item.direction === 'expense'
+      ? total + getRemainingCommitmentAmount(item)
+      : total,
+    0,
+  )
+  const completionCountedItems = items.length - automaticPendingItems.length
+  const completionPercent = completionCountedItems === 0
+    ? 0
+    : Math.round((completedItems.length / completionCountedItems) * 100)
+
+  function selectItem(itemId: string) {
+    setSelectedItemId((current) => current === itemId ? null : itemId)
+    setActionError(null)
+  }
+
+  function openItem(item: MonthlyCommitmentItem) {
+    setSelectedItemId(null)
+    setActionError(null)
+    setItemToOpen(item)
+  }
+
+  async function settleItem(item: MonthlyCommitmentItem, settledDate: string) {
+    setActionError(null)
+    if (item.sourceType === 'invoice') {
+      if (!item.invoice) {
+        setActionError('Não foi possível carregar os dados para quitar esta fatura.')
+        return
+      }
+      setSelectedItemId(null)
+      setInvoiceToSettle({ invoice: item.invoice, paidAt: settledDate })
+      return
     }
-    return true
-  })
-  const groupedItems = groupItemsByDate(filteredItems)
+
+    try {
+      await entryAction.mutateAsync({
+        action: 'settle',
+        transactionId: item.sourceId,
+        settledDate,
+      })
+      setSelectedItemId(null)
+    } catch (error) {
+      setActionError(getErrorMessage(error))
+    }
+  }
+
+  async function reactivateItem(item: MonthlyCommitmentItem) {
+    setActionError(null)
+    if (item.invoice || item.sourceType === 'invoice_payment') return
+    if (item.sourceType === 'settlement' && !item.settlementIds?.length) {
+      setActionError('Não foi possível localizar as liquidações deste item.')
+      return
+    }
+
+    try {
+      await entryAction.mutateAsync({
+        action: 'reactivate',
+        transactionId: item.sourceId,
+        settlementIds: item.settlementIds,
+      })
+      setSelectedItemId(null)
+    } catch (error) {
+      setActionError(getErrorMessage(error))
+    }
+  }
 
   return (
     <section
       aria-labelledby="commitments-heading"
-      className="mx-auto flex min-h-[calc(100dvh-7rem)] max-w-7xl flex-col pb-8 lg:min-h-[calc(100dvh-6rem)]"
+      className="flex min-h-[calc(100dvh-7rem)] w-full flex-col pb-8 lg:min-h-[calc(100dvh-6rem)]"
     >
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-primary">Planejamento mensal</p>
-          <h1 id="commitments-heading" className="text-2xl font-semibold tracking-tight">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+            Planejamento mensal
+          </p>
+          <h1 id="commitments-heading" className="mt-1 text-3xl font-semibold tracking-tight">
             Compromissos
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Recorrências, parcelas e faturas; lançamentos avulsos não são incluídos.
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            Acompanhe vencimentos, valores previstos e itens concluídos.
           </p>
         </div>
-        <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-card p-1 sm:justify-start">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Mês anterior"
-            onClick={() => setMonthStart((month) => getNextMonth(month, -1))}
-          >
-            <ChevronLeft size={18} aria-hidden="true" />
-          </Button>
-          <span aria-live="polite" className="min-w-36 text-center text-sm font-medium capitalize">
-            {getMonthLabel(monthStart)}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Próximo mês"
-            disabled={!canGoNext}
-            onClick={() => setMonthStart((month) => getNextMonth(month, 1))}
-          >
-            <ChevronRight size={18} aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="ml-1"
-            onClick={() => setMonthStart(getCurrentMonthStart())}
-          >
-            Hoje
-          </Button>
-        </div>
       </div>
 
-      <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-2">
-        <section
-          aria-labelledby="monthly-agenda-heading"
-          className="flex min-w-0 flex-col rounded-md border border-border bg-card"
-        >
-          <header className="flex flex-col gap-3 border-b border-border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-            <div>
-              <h2 id="monthly-agenda-heading" className="text-lg font-semibold">
-                Agenda do mês
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Previstos pela data de vencimento; realizados pela data efetiva.
-              </p>
-            </div>
-            <Select
-              value={filter}
-              aria-label="Filtrar compromissos"
-              className="w-full sm:w-52"
-              options={filterOptions}
-              onValueChange={(value) => {
-                if (
-                  value === 'all' ||
-                  value === 'income' ||
-                  value === 'expense' ||
-                  value === 'overdue'
-                ) {
-                  setFilter(value)
-                }
-              }}
-            />
-          </header>
+      <div className="grid min-h-0 flex-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+        <section aria-label="Compromissos do mês" className="min-w-0">
+          <CommitmentsToolbar
+            searchQuery={searchQuery}
+            onSearchQueryChange={setSearchQuery}
+            filter={filter}
+            onFilterChange={(nextFilter) => {
+              setSelectedItemId(null)
+              setActionError(null)
+              setFilter(nextFilter)
+            }}
+            allCount={items.length}
+            pendingCount={pendingItems.length}
+            dueSoonCount={dueSoonItems.length}
+            automaticCount={automaticPendingItems.length}
+            completedCount={completedItems.length}
+            monthStart={monthStart}
+            maxMonthStart={lastSupportedMonthStart}
+            canGoNext={canGoNext}
+            onPreviousMonth={() => {
+              setSelectedItemId(null)
+              setActionError(null)
+              setMonthStart((month) => getNextMonth(month, -1))
+            }}
+            onNextMonth={() => {
+              setSelectedItemId(null)
+              setActionError(null)
+              setMonthStart((month) => getNextMonth(month, 1))
+            }}
+            onMonthChange={(nextMonth) => {
+              setSelectedItemId(null)
+              setActionError(null)
+              setMonthStart(nextMonth)
+            }}
+          />
 
-          <div className="min-h-0 flex-1 p-3 sm:p-4">
-            {query.isError ? (
-              <div className="p-6 text-center">
-                <p role="alert" className="text-sm text-destructive">
-                  Não foi possível carregar os compromissos deste mês.
-                </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="mt-4"
-                  onClick={() => void query.refetch()}
-                >
-                  Tentar novamente
-                </Button>
-              </div>
-            ) : query.isPending ? (
-              <p role="status" className="p-6 text-sm text-muted-foreground">
-                Carregando compromissos...
-              </p>
-            ) : filteredItems.length === 0 ? (
-              <div className="p-8 text-center">
-                {filter === 'overdue'
-                  ? <CircleAlert size={24} className="mx-auto mb-2 text-muted-foreground" aria-hidden="true" />
-                  : <CalendarDays size={24} className="mx-auto mb-2 text-muted-foreground" aria-hidden="true" />}
-                <p className="font-medium">
-                  {filter === 'overdue' ? 'Nenhuma pendência vencida' : 'Nenhum compromisso neste mês'}
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Recorrências, parcelas e faturas aparecerão aqui.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-5">
-                {groupedItems.map(([date, dateItems]) => (
-                  <section key={date} aria-label={getDateHeading(date)}>
-                    <h3 className="mb-2 border-b border-border pb-2 text-sm font-semibold capitalize">
-                      {getDateHeading(date)}
-                    </h3>
-                    <ul className="divide-y divide-border">
-                      {dateItems.map((item) => {
-                        const status = getMonthlyCommitmentStatus(item, today)
-                        const content = (
-                          <span className="flex w-full flex-wrap items-center gap-3">
-                            <span className={`shrink-0 text-lg font-semibold ${item.direction === 'income' ? 'text-income' : 'text-expense'}`}>
-                              {item.direction === 'income' ? '+' : '−'}{formatCurrency(item.amount)}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block font-medium">{item.title}</span>
-                              <span className="block text-xs text-muted-foreground">
-                                {item.detail || (item.scheduled ? 'Compromisso recorrente' : 'Realizado neste mês')}
-                              </span>
-                            </span>
-                            <span className="text-right">
-                              <span className={`inline-flex rounded-sm px-2 py-1 text-xs font-medium ${getStatusClass(status)}`}>
-                                {status}
-                              </span>
-                              <span className="mt-1 block text-xs text-muted-foreground">
-                                {item.scheduled
-                                  ? `Restante ${formatCurrency(getRemainingAmount(item))}`
-                                  : 'Valor realizado'}
-                              </span>
-                            </span>
-                          </span>
-                        )
-
-                        return (
-                          <li key={item.id} className="py-2">
-                            <div>
-                              {item.invoice ? (
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  className="h-auto min-h-[4.25rem] w-full justify-start whitespace-normal px-2 py-2"
-                                  onClick={() => setSelectedInvoice(item.invoice)}
-                                >
-                                  {content}
-                                </Button>
-                              ) : (
-                                <div className="flex min-h-[4.25rem] items-center px-2 py-2">
-                                  {content}
-                                </div>
-                              )}
-                              {item.children && item.children.length > 0 && (
-                                <ul
-                                  aria-label={`Descontos em folha vinculados a ${item.title}`}
-                                  className="ml-5 space-y-1 border-l border-primary/20 pl-3 sm:ml-8"
-                                >
-                                  {item.children.map((child) => (
-                                    <li key={child.id} className="flex items-center gap-2 rounded-sm bg-muted/30 px-2 py-2 text-sm">
-                                      <CornerDownRight size={14} className="shrink-0 text-primary" aria-hidden="true" />
-                                      <span className="min-w-0 flex-1">
-                                        <span className="block font-medium">{child.title}</span>
-                                        <span className="block text-xs text-muted-foreground">{child.detail}</span>
-                                      </span>
-                                      <span className="shrink-0 rounded-sm bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
-                                        Em folha
-                                      </span>
-                                      <span className="shrink-0 text-right text-sm font-semibold text-expense">
-                                        −{formatCurrency(child.amount)}
-                                      </span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </div>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </section>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="financial-timeline-heading"
-          className="flex min-w-0 flex-col rounded-md border border-border bg-card"
-        >
-          <header className="flex flex-col gap-3 border-b border-border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-            <div>
-              <h2 id="financial-timeline-heading" className="text-lg font-semibold">
-                Linha do tempo
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Saldo em conta realizado até hoje e projetado nos dias seguintes.
-              </p>
-            </div>
-            {monthStart === currentMonthStart && (
-              <SwitchField
-                label="Exibir histórico"
-                checked={showHistory}
-                onCheckedChange={setShowHistory}
-              />
-            )}
-          </header>
-
-          <div className="min-h-0 flex-1 p-3 sm:p-4">
-            {timelineQuery.isError ? (
-              <div className="p-6 text-center">
-                <p role="alert" className="text-sm text-destructive">
-                  Não foi possível carregar a linha do tempo deste mês.
-                </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="mt-4"
-                  onClick={() => void timelineQuery.refetch()}
-                >
-                  Tentar novamente
-                </Button>
-              </div>
-            ) : timelineQuery.isPending ? (
-              <p role="status" className="p-6 text-sm text-muted-foreground">
-                Calculando a linha do tempo...
-              </p>
-            ) : timelineRows.length === 0 ? (
-              <p className="p-6 text-center text-sm text-muted-foreground">
-                Não há dias para exibir neste período.
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[38rem] text-sm">
-                  <thead>
-                    <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                      <th scope="col" className="px-2 py-2 font-medium">Data</th>
-                      <th scope="col" className="px-2 py-2 text-right font-medium">Saídas</th>
-                      <th scope="col" className="px-2 py-2 text-right font-medium">Entradas</th>
-                      <th scope="col" className="px-2 py-2 text-right font-medium">Saldo em conta</th>
-                      <th scope="col" className="px-2 py-2 text-right font-medium">Disponível</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {timelineRows.map((row) => {
-                      const displayedAccountBalance = row.date <= today
-                        ? row.accountBalance
-                        : row.projectedCashBalance
-                      return (
-                        <tr key={row.date}>
-                          <th scope="row" className="whitespace-nowrap px-2 py-2 text-left font-medium">
-                            {formatTimelineDate(row.date)}
-                          </th>
-                          <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums text-expense">
-                            {row.expense === 0 ? '—' : formatCurrency(row.expense)}
-                          </td>
-                          <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums text-income">
-                            {row.income === 0 ? '—' : formatCurrency(row.income)}
-                          </td>
-                          <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
-                            {formatCurrency(displayedAccountBalance)}
-                          </td>
-                          <td className="whitespace-nowrap px-2 py-2 text-right font-semibold tabular-nums">
-                            {formatCurrency(row.availableBalance)}
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            <p className="mt-4 text-xs text-muted-foreground">
-              Disponível reserva os compromissos conhecidos e não fica negativo; sobras não passam para o mês seguinte, mas déficits passam. O histórico é recalculado com os registros atuais, não por snapshots.
+          {actionError && (
+            <p
+              role="alert"
+              className="mb-3 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+            >
+              {actionError}
             </p>
-          </div>
+          )}
+          {query.isError ? (
+            <div className="rounded-2xl border border-expense/20 bg-gradient-to-br from-expense/[0.04] via-card to-card p-6 text-center shadow-sm">
+              <p role="alert" className="text-sm text-destructive">
+                Não foi possível carregar os compromissos deste mês.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-4"
+                onClick={() => void query.refetch()}
+              >
+                Tentar novamente
+              </Button>
+            </div>
+          ) : query.isPending ? (
+            <p role="status" className="rounded-2xl border border-border/70 bg-card p-6 text-sm text-muted-foreground shadow-sm">
+              Carregando compromissos...
+            </p>
+          ) : visibleItems.length === 0 ? (
+            searchTokens.length === 0 &&
+            filter !== 'soon' &&
+            filter !== 'automatic' &&
+            openItems.length === 0 &&
+            completedItems.length > 0 ? (
+              <div className="relative flex min-h-80 flex-col items-center justify-center overflow-hidden rounded-2xl border border-income/20 bg-gradient-to-br from-income/[0.07] via-card to-primary/[0.035] px-6 py-10 text-center shadow-sm">
+                <div className="absolute -right-10 -top-12 size-40 rounded-full bg-income/[0.06] blur-2xl" aria-hidden="true" />
+                <span className="mb-4 flex size-16 items-center justify-center rounded-2xl border border-income/20 bg-income/10 text-income shadow-sm">
+                  <CheckCircle2 size={34} strokeWidth={1.7} aria-hidden="true" />
+                </span>
+                <h3 className="text-2xl font-semibold tracking-tight">
+                  Tudo pago!
+                </h3>
+                <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+                  Você não possui compromissos pendentes neste mês.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-5 border-income/25 bg-card/80 hover:bg-income/5"
+                  onClick={() => {
+                    setSelectedItemId(null)
+                    setActionError(null)
+                    setFilter('completed')
+                  }}
+                >
+                  <CircleCheck size={16} aria-hidden="true" />
+                  Ver concluídos
+                  <span className="text-muted-foreground">({completedItems.length})</span>
+                </Button>
+              </div>
+            ) : (
+              <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-card/35 px-6 py-10 text-center">
+                <CalendarDays
+                  size={28}
+                  className="mb-3 text-primary/70"
+                  aria-hidden="true"
+                />
+                <h3 className="font-medium">
+                  {searchTokens.length > 0
+                    ? 'Nenhum compromisso encontrado'
+                    : filter === 'soon'
+                    ? `Nenhum compromisso vence nos próximos ${COMMITMENT_SOON_WINDOW_DAYS} dias`
+                    : filter === 'automatic'
+                    ? 'Nenhum compromisso automático pendente neste mês'
+                    : filter === 'pending'
+                    ? 'Nenhum compromisso pendente neste mês'
+                    : filter === 'completed'
+                    ? 'Nenhum compromisso concluído neste mês'
+                    : 'Nenhum compromisso neste mês'}
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {searchTokens.length > 0
+                    ? 'Tente buscar por outro nome, categoria ou instituição.'
+                    : filter === 'soon'
+                    ? 'Os próximos vencimentos aparecerão aqui quando estiverem dentro desse período.'
+                    : filter === 'automatic'
+                    ? 'Os próximos itens com liquidação automática aparecerão aqui.'
+                    : filter === 'pending' && automaticPendingItems.length > 0
+                    ? 'Os itens com liquidação automática ficam disponíveis em Automáticos.'
+                    : filter === 'completed'
+                    ? 'Os compromissos concluídos aparecerão aqui.'
+                    : 'Recorrências, parcelas e faturas aparecerão aqui.'}
+                </p>
+                {searchTokens.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-4"
+                    onClick={() => setSearchQuery('')}
+                  >
+                    Limpar busca
+                  </Button>
+                )}
+              </div>
+            )
+          ) : (
+            <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {visibleItems.map((item) => (
+                <CommitmentCard
+                  key={item.id}
+                  item={item}
+                  today={today}
+                  dueSoon={isCommitmentDueSoon(item, today)}
+                  selected={selectedItemId === item.id}
+                  actionPending={entryAction.isPending}
+                  onSelect={() => selectItem(item.id)}
+                  onOpen={() => openItem(item)}
+                  onSettle={(settledDate) => void settleItem(item, settledDate)}
+                  onReactivate={() => void reactivateItem(item)}
+                />
+              ))}
+            </div>
+          )}
         </section>
+
+        <CommitmentsSidePanel
+          items={scheduledItems}
+          pendingCount={pendingItems.length}
+          dueSoonCount={dueSoonItems.length}
+          completedCount={completedItems.length}
+          completionPercent={completionPercent}
+          expectedIncome={expectedIncome}
+          expectedBenefits={expectedBenefits}
+          expectedExpense={expectedExpense}
+          isPending={query.isPending}
+          isError={query.isError}
+        />
       </div>
 
-      {selectedInvoice && (
-        <InvoiceDetailsDialog
-          invoice={selectedInvoice}
+      {itemToOpen && (
+        <CommitmentItemOpenDialog
+          item={itemToOpen}
           userId={userId}
-          onClose={() => setSelectedInvoice(undefined)}
+          onClose={() => setItemToOpen(null)}
+        />
+      )}
+      {invoiceToSettle && (
+        <InvoicePaymentDialog
+          invoice={invoiceToSettle.invoice}
+          userId={userId}
+          remaining={getInvoiceTotals(invoiceToSettle.invoice).remaining}
+          initialPaidAt={invoiceToSettle.paidAt}
+          mode="settle"
+          onClose={() => setInvoiceToSettle(null)}
+          onPaid={() => setInvoiceToSettle(null)}
         />
       )}
     </section>

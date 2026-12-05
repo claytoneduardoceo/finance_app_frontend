@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { Tabs as MantineTabs, Tooltip } from '@mantine/core'
+import { Tabs as MantineTabs } from '@mantine/core'
 import { Info } from 'lucide-react'
+import { Tooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 export type TabOption<Value extends string> = {
@@ -69,16 +70,12 @@ export function Tabs<Value extends string>({
             {option.label}
             {option.disabled && option.disabledReason && (
               <Tooltip
-                label={option.disabledReason}
+                type="Information"
+                content={option.disabledReason}
+                inlineTrigger
                 position="top"
-                withinPortal
-                zIndex={2400}
               >
-                <span
-                  className="pointer-events-auto inline-flex shrink-0"
-                >
-                  <Info size={14} aria-hidden="true" />
-                </span>
+                <Info size={14} aria-hidden="true" />
               </Tooltip>
             )}
           </MantineTabs.Tab>

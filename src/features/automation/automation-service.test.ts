@@ -49,6 +49,7 @@ const transactionValues: TransactionFormValues = {
   schedule_consider_holidays: false,
   schedule_adjustment: 'none',
   settled: true,
+  auto_settle_on_due_date: false,
   notes: '',
 }
 

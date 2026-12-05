@@ -10,13 +10,19 @@ export function useCreateTransaction(
   userId: string,
   kind: TransactionKind,
   transactionId?: string,
+  preserveSettlements = false,
 ) {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: (values: TransactionFormValues) =>
       transactionId
-        ? updateTransactionEntry(transactionId, kind, values)
+        ? updateTransactionEntry(
+            transactionId,
+            kind,
+            values,
+            preserveSettlements,
+          )
         : createTransactionEntry(kind, values),
     onSuccess: async () => {
       await Promise.all([

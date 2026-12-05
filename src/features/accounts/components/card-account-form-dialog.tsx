@@ -60,7 +60,14 @@ export function CardAccountFormDialog({
     mode: 'onChange',
     defaultValues: {
       name: account?.name ?? '',
-      bank_account_id: account?.bank_account_id ?? bankAccounts[0]?.id ?? '',
+      bank_account_id: account
+        ? account.bank_account_id ?? ''
+        : bankAccounts[0]?.id ?? '',
+      institution_name:
+        account?.institution_name ??
+        bankAccounts[0]?.bank_name ??
+        bankAccounts[0]?.name ??
+        '',
       credit_limit: account?.credit_limit === null ? '' : String(account?.credit_limit ?? ''),
       closing_day: account?.closing_day === null ? '' : String(account?.closing_day ?? ''),
       due_day: account?.due_day === null ? '' : String(account?.due_day ?? ''),
@@ -118,15 +125,36 @@ export function CardAccountFormDialog({
         <FormField
           id="card-account-institution"
           label="Instituição emissora"
-          error={errors.bank_account_id?.message}
+          error={errors.institution_name?.message}
+        >
+          <Input
+            id="card-account-institution"
+            maxLength={100}
+            placeholder="Ex.: Santander"
+            aria-invalid={Boolean(errors.institution_name)}
+            aria-describedby={
+              errors.institution_name
+                ? 'card-account-institution-error'
+                : undefined
+            }
+            {...form.register('institution_name')}
+          />
+        </FormField>
+
+        <FormField
+          id="card-account-bank-link"
+          label="Conta bancária vinculada (opcional)"
         >
           <Select
-            id="card-account-institution"
+            id="card-account-bank-link"
             value={bankAccountId}
-            options={bankAccounts.map((bankAccount) => ({
-              value: bankAccount.id,
-              label: bankAccount.name,
-            }))}
+            options={[
+              { value: '', label: 'Sem vínculo com conta bancária' },
+              ...bankAccounts.map((bankAccount) => ({
+                value: bankAccount.id,
+                label: bankAccount.name,
+              })),
+            ]}
             renderOption={({ option, checked }) => {
               const bankAccount = bankAccounts.find(
                 (item) => item.id === option.value,
@@ -149,13 +177,7 @@ export function CardAccountFormDialog({
                 />
               ) : undefined
             }
-            aria-label="Instituição emissora"
-            aria-invalid={Boolean(errors.bank_account_id)}
-            aria-describedby={
-              errors.bank_account_id
-                ? 'card-account-institution-error'
-                : undefined
-            }
+            aria-label="Conta bancária vinculada (opcional)"
             onValueChange={(value) =>
               form.setValue('bank_account_id', value, {
                 shouldDirty: true,
@@ -163,6 +185,9 @@ export function CardAccountFormDialog({
               })
             }
           />
+          <p className="mt-1 text-xs text-muted-foreground">
+            Sem vínculo, a conta de crédito e suas faturas funcionarão normalmente.
+          </p>
         </FormField>
 
         <FormField

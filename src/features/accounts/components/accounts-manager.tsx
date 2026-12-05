@@ -1,4 +1,5 @@
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
+import { FileUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EmptyListAction } from '@/components/ui/empty-list-action'
 import {
@@ -19,8 +20,12 @@ import { CardAccountDetailsDialog } from '@/features/accounts/components/card-ac
 import { CardAccountFormDialog } from '@/features/accounts/components/card-account-form-dialog'
 import { AccountCreationChoiceDialog } from '@/features/accounts/onboarding/components/account-creation-choice-dialog'
 import { AccountOnboardingWizard } from '@/features/accounts/onboarding/components/account-onboarding-wizard'
+import { CreditAccountImportDialog } from '@/features/accounts/onboarding/components/credit-account-import-dialog'
 import { PendingAccountOnboardingList } from '@/features/accounts/onboarding/components/pending-account-onboarding-list'
-import type { AccountOnboardingDraft } from '@/features/accounts/onboarding/account-onboarding-service'
+import {
+  isCreditImportDraft,
+  type AccountOnboardingDraft,
+} from '@/features/accounts/onboarding/account-onboarding-service'
 import { useAccountOnboardingDrafts } from '@/features/accounts/onboarding/use-account-onboarding-drafts'
 import { uploadedBankLogoKey } from '@/features/accounts/account-utils'
 import {
@@ -47,9 +52,14 @@ type AccountsManagerProps = {
   scope?: 'regular' | 'benefits'
   onManageCredits?: (account: BankAccount) => void
   accountBalances?: Record<string, number>
+  initialAction?: AccountsManagerAction
 }
 
 type AccountSection = 'bank' | 'credit'
+
+export type AccountsManagerAction =
+  | 'create-credit-account'
+  | 'import-credit-account'
 
 function getErrorMessage(error: unknown) {
   return error instanceof Error
@@ -62,13 +72,16 @@ export function AccountsManager({
   scope = 'regular',
   onManageCredits,
   accountBalances,
+  initialAction,
 }: AccountsManagerProps) {
   const accountsQuery = useAccounts(userId)
   const onboardingDraftsQuery = useAccountOnboardingDrafts(
     userId,
     scope === 'regular',
   )
-  const [activeSection, setActiveSection] = useState<AccountSection>('bank')
+  const [activeSection, setActiveSection] = useState<AccountSection>(
+    initialAction ? 'credit' : 'bank',
+  )
   const [editingBankAccount, setEditingBankAccount] =
     useState<BankAccount | null>(null)
   const [isBankFormOpen, setIsBankFormOpen] = useState(false)
@@ -83,6 +96,13 @@ export function AccountsManager({
   const [editingCardAccount, setEditingCardAccount] =
     useState<CardAccount | null>(null)
   const [isCardAccountFormOpen, setIsCardAccountFormOpen] = useState(false)
+  const [hasDismissedInitialCreditForm, setHasDismissedInitialCreditForm] =
+    useState(false)
+  const [isCreditImportOpen, setIsCreditImportOpen] = useState(
+    initialAction === 'import-credit-account',
+  )
+  const [creditImportDraft, setCreditImportDraft] =
+    useState<AccountOnboardingDraft | null>(null)
   const [selectedCardAccountId, setSelectedCardAccountId] = useState<
     string | null
   >(null)
@@ -106,14 +126,19 @@ export function AccountsManager({
   )
   const bankAccountIds = new Set(bankAccounts.map((account) => account.id))
   const cardAccounts = (accountsQuery.data?.cardAccounts ?? []).filter(
-    (account) => bankAccountIds.has(account.bank_account_id),
+    (account) =>
+      scope === 'regular' &&
+      (account.bank_account_id === null ||
+        bankAccountIds.has(account.bank_account_id)),
   )
   const bankCards = (accountsQuery.data?.bankCards ?? []).filter((card) =>
     bankAccountIds.has(card.bank_account_id),
   )
   const orderedBankAccounts = getOrderedBankAccounts(bankAccounts)
-  const canUseCreditAccounts = scope !== 'benefits' && bankAccounts.length > 0
+  const canUseCreditAccounts = scope !== 'benefits'
   const isBankSection = activeSection === 'bank'
+  const showCreditImportAction =
+    scope === 'regular' && activeSection === 'credit'
   const currentItemCount = isBankSection
     ? bankAccounts.length
     : cardAccounts.length
@@ -135,6 +160,10 @@ export function AccountsManager({
           account.is_active,
       )
     : false
+  const showInitialCreditForm =
+    initialAction === 'create-credit-account' &&
+    accountsQuery.data !== undefined &&
+    !hasDismissedInitialCreditForm
 
   function openCreateBankAccount() {
     setEditingBankAccount(null)
@@ -160,6 +189,26 @@ export function AccountsManager({
   function closeAccountOnboarding() {
     setIsOnboardingOpen(false)
     setOnboardingDraft(null)
+  }
+
+  function openCreditImport(draft: AccountOnboardingDraft | null = null) {
+    setIsBankCreationChoiceOpen(false)
+    setActiveSection('credit')
+    setCreditImportDraft(draft)
+    setIsCreditImportOpen(true)
+  }
+
+  function closeCreditImport() {
+    setIsCreditImportOpen(false)
+    setCreditImportDraft(null)
+  }
+
+  function resumeOnboardingDraft(draft: AccountOnboardingDraft) {
+    if (isCreditImportDraft(draft)) {
+      openCreditImport(draft)
+      return
+    }
+    openAccountOnboarding(draft)
   }
 
   async function removeOnboardingDraft() {
@@ -377,17 +426,19 @@ export function AccountsManager({
   }
 
   async function saveCardAccount(values: CardAccountFormValues) {
-    const linkedBankAccount = bankAccounts.find(
-      (bankAccount) => bankAccount.id === values.bank_account_id,
-    )
-    if (!linkedBankAccount) {
+    const linkedBankAccount = values.bank_account_id
+      ? bankAccounts.find(
+          (bankAccount) => bankAccount.id === values.bank_account_id,
+        )
+      : null
+    if (values.bank_account_id && !linkedBankAccount) {
       throw new Error('Selecione uma conta bancária válida.')
     }
 
     const input: CardAccountInput = {
       name: values.name.trim(),
-      bank_account_id: linkedBankAccount.id,
-      institution_name: linkedBankAccount.bank_name || linkedBankAccount.name,
+      bank_account_id: linkedBankAccount?.id ?? null,
+      institution_name: values.institution_name.trim(),
       credit_limit: values.credit_limit === '' ? null : Number(values.credit_limit),
       closing_day: values.closing_day === '' ? null : Number(values.closing_day),
       due_day: values.due_day === '' ? null : Number(values.due_day),
@@ -525,7 +576,8 @@ export function AccountsManager({
             />
           )}
           {(listAddAction.showToolbarAction ||
-            (isBankSection && bankAccounts.length > 1)) && (
+            (isBankSection && bankAccounts.length > 1) ||
+            showCreditImportAction) && (
             <div
               role="group"
               aria-label="Ações de contas"
@@ -536,6 +588,21 @@ export function AccountsManager({
                   type="Information"
                   content="Arraste as contas para alterar a ordem. No teclado, use Alt + seta para cima ou para baixo."
                 />
+              )}
+              {showCreditImportAction && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 px-2 sm:px-3"
+                  aria-label="Importar crédito"
+                  title="Importar crédito"
+                  onClick={() => openCreditImport()}
+                  disabled={accountsQuery.isSaving}
+                >
+                  <FileUp size={16} aria-hidden="true" />
+                  <span className="hidden sm:inline">Importar crédito</span>
+                </Button>
               )}
               {listAddAction.showToolbarAction && (
                 <ListAddToolbarButton
@@ -593,12 +660,10 @@ export function AccountsManager({
             className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 pt-5 outline-none sm:p-4 sm:pt-6"
           >
             {scope === 'regular' &&
-              isBankSection &&
               onboardingDraftsQuery.isError && (
                 <div className="space-y-2 rounded-md border border-destructive/30 bg-destructive/5 p-3">
                   <p role="alert" className="text-sm text-destructive">
-                    Não foi possível carregar as configurações de conta em
-                    andamento.
+                    Não foi possível carregar as importações em andamento.
                   </p>
                   <Button
                     type="button"
@@ -611,13 +676,19 @@ export function AccountsManager({
                 </div>
               )}
             {scope === 'regular' &&
-              isBankSection &&
               !onboardingDraftsQuery.isError &&
               onboardingDraftsQuery.data && (
                 <PendingAccountOnboardingList
-                  drafts={onboardingDraftsQuery.data}
+                  drafts={onboardingDraftsQuery.data.filter(
+                    (draft) => {
+                      if (isCreditImportDraft(draft)) {
+                        return isBankSection ? !canUseCreditAccounts : true
+                      }
+                      return isBankSection
+                    },
+                  )}
                   isRemoving={onboardingDraftsQuery.isDeleting}
-                  onResume={(draft) => openAccountOnboarding(draft)}
+                  onResume={resumeOnboardingDraft}
                   onRemove={(draft) => {
                     setDraftActionError(null)
                     setDraftToRemove(draft)
@@ -707,9 +778,9 @@ export function AccountsManager({
         />
       )}
 
-      {isCardAccountFormOpen && (
+      {(isCardAccountFormOpen || showInitialCreditForm) && (
         <CardAccountFormDialog
-          open={isCardAccountFormOpen}
+          open={isCardAccountFormOpen || showInitialCreditForm}
           account={editingCardAccount}
           bankAccounts={bankAccounts}
           userId={userId}
@@ -718,9 +789,20 @@ export function AccountsManager({
             setIsCardAccountFormOpen(open)
             if (!open) {
               setEditingCardAccount(null)
+              setHasDismissedInitialCreditForm(true)
             }
           }}
           onSave={saveCardAccount}
+        />
+      )}
+
+      {isCreditImportOpen && (
+        <CreditAccountImportDialog
+          key={creditImportDraft?.id ?? 'new'}
+          userId={userId}
+          bankAccounts={bankAccounts}
+          draft={creditImportDraft}
+          onClose={closeCreditImport}
         />
       )}
 
@@ -778,6 +860,7 @@ export function AccountsManager({
             open={isBankCreationChoiceOpen}
             onOpenChange={setIsBankCreationChoiceOpen}
             onImport={() => openAccountOnboarding()}
+            onImportCredit={() => openCreditImport()}
             onForm={openManualBankAccountForm}
           />
           {isOnboardingOpen && (
@@ -790,7 +873,7 @@ export function AccountsManager({
           )}
           <Dialog
             open={draftToRemove !== null}
-            title="Remover configuração?"
+            title="Remover rascunho?"
             onOpenChange={(open) => {
               if (!open && !onboardingDraftsQuery.isDeleting) {
                 setDraftToRemove(null)
@@ -801,8 +884,8 @@ export function AccountsManager({
           >
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Os dados extraídos e o progresso desta importação serão
-                removidos. Nenhuma conta financeira foi criada.
+                Os dados e o progresso desta importação serão removidos.
+                Nenhuma conta financeira foi criada.
               </p>
               {draftActionError && (
                 <p role="alert" className="text-sm text-destructive">

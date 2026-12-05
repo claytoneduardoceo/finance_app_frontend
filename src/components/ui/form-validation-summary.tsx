@@ -10,8 +10,11 @@ export function ValidationSummary({ messages }: { messages: string[] }) {
   if (messages.length === 0) return null
 
   return (
-    <div role="alert" className="space-y-1 text-sm text-destructive">
-      <p>Não foi possível salvar. Corrija os seguintes campos:</p>
+    <div
+      role="alert"
+      className="space-y-1 rounded-md bg-destructive/5 p-3 text-sm text-destructive"
+    >
+      <p>Não foi possível concluir. Corrija os seguintes campos:</p>
       <ul className="list-inside list-disc">
         {messages.map((message, index) => (
           <li key={`${index}-${message}`}>{message}</li>

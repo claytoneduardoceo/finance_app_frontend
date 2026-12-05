@@ -7,6 +7,7 @@ import type {
 } from '@/features/commitments/monthly-commitments-types'
 import {
   getExpectedCommitmentTotals,
+  isAutomaticPaymentScheduledForDate,
   getNetCommitmentAmounts,
 } from '@/features/commitments/monthly-commitments-model'
 import { createSupabaseClient } from '@/lib/supabase/client'
@@ -22,11 +23,21 @@ type MonthlyTransaction = {
   payroll_payment_date: string | null
   payment_method: string | null
   recurrence_sequence: number | null
-  series: { series_type: string; installment_count: number | null }
+  series: {
+    series_type: string
+    installment_count: number | null
+    is_active: boolean
+    auto_settle_on_due_date: boolean
+    auto_settle_from: string | null
+  }
   bank_account: { name: string } | null
   card_account: { name: string } | null
   category: { name: string } | null
-  settlements: Array<{ amount: number; settled_at: string }>
+  settlements: Array<{
+    amount: number
+    settled_at: string
+    is_automatic: boolean
+  }>
   payroll_income_relationship: Array<{
     source_transaction_id: string
     is_active: boolean
@@ -38,6 +49,7 @@ type SettlementActivity = {
   transaction_id: string
   amount: number
   settled_at: string
+  is_automatic: boolean
   transaction: {
     id: string
     name: string
@@ -47,6 +59,11 @@ type SettlementActivity = {
     bank_account: { name: string } | null
     card_account: { name: string } | null
     category: { name: string } | null
+    series: {
+      is_active: boolean
+      auto_settle_on_due_date: boolean
+      auto_settle_from: string | null
+    } | null
   }
 }
 
@@ -76,6 +93,14 @@ function getTransactionDetail(transaction: MonthlyTransaction) {
   }
 
   return parts.join(' · ')
+}
+
+function getRecurrenceDetail(transaction: MonthlyTransaction) {
+  if (transaction.recurrence_sequence === null) return null
+  const installmentCount = transaction.series.installment_count
+  return installmentCount
+    ? `${transaction.recurrence_sequence} de ${installmentCount} parcelas`
+    : `${transaction.recurrence_sequence}ª ocorrência`
 }
 
 function getSettledAmount(transaction: MonthlyTransaction) {
@@ -146,6 +171,7 @@ function toDueTransactionItem(
   transaction: MonthlyTransaction,
   actualDate?: string,
   payrollChildren: MonthlyTransaction[] = [],
+  paidDate?: string,
 ): MonthlyCommitmentItem {
   const children = payrollChildren.map(toPayrollChild)
   const { amount, paidAmount } = getNetCommitmentAmounts(
@@ -165,13 +191,25 @@ function toDueTransactionItem(
     sourceId: transaction.id,
     sourceType: 'transaction',
     date: actualDate ?? transaction.due_date,
+    paidDate,
     dueDate: transaction.due_date,
     direction: transaction.direction as Exclude<TransactionDirection, 'transfer'>,
     title: transaction.name,
     detail: parentDetail,
+    categoryName: transaction.category?.name,
+    accountName: getAccountName(transaction),
+    paymentMethod: transaction.payment_method,
+    recurrenceDetail: getRecurrenceDetail(transaction),
     amount,
     paidAmount,
     scheduled: true,
+    isAutomatic: isAutomaticPaymentScheduledForDate(
+      transaction.due_date,
+      transaction.series,
+    ),
+    wasAutomaticallySettled: transaction.settlements.some(
+      (settlement) => settlement.is_automatic,
+    ),
     status: transaction.status,
     children: children.length > 0 ? children : undefined,
   }
@@ -217,11 +255,15 @@ export async function getMonthlyCommitments(
 
   const transactionFields = `
     id,name,direction,status,amount,due_date,payroll_payment_date,payment_method,
-    recurrence_sequence,series:recurring_series!transactions_series_same_user_fkey!inner(series_type,installment_count),
+    recurrence_sequence,series:recurring_series!transactions_series_same_user_fkey!inner(
+      series_type,installment_count,is_active,auto_settle_on_due_date,auto_settle_from
+    ),
     bank_account:bank_accounts!transactions_bank_account_same_user_fkey(name),
     card_account:card_accounts!transactions_card_account_same_user_fkey(name),
     category:categories!transactions_category_same_user_fkey(name),
-    settlements:transaction_settlements!transaction_settlements_transaction_same_user_fkey(amount,settled_at),
+    settlements:transaction_settlements!transaction_settlements_transaction_same_user_fkey(
+      amount,settled_at,is_automatic
+    ),
     payroll_income_relationship:transaction_relationships!transaction_relationships_target_same_user_fkey(source_transaction_id,is_active)
   `
 
@@ -231,6 +273,7 @@ export async function getMonthlyCommitments(
         .from('transactions')
         .select(transactionFields)
         .eq('user_id', userId)
+        .is('deleted_at', null)
         .not('series_id', 'is', null)
         .in('direction', ['income', 'expense'])
         .neq('status', 'cancelled')
@@ -240,15 +283,19 @@ export async function getMonthlyCommitments(
       supabase
         .from('transaction_settlements')
         .select(`
-          id,transaction_id,amount,settled_at,
+          id,transaction_id,amount,settled_at,is_automatic,
           transaction:transactions!transaction_settlements_transaction_same_user_fkey!inner(
             id,name,direction,due_date,series_id,payment_method,
             bank_account:bank_accounts!transactions_bank_account_same_user_fkey(name),
             card_account:card_accounts!transactions_card_account_same_user_fkey(name),
-            category:categories!transactions_category_same_user_fkey(name)
+            category:categories!transactions_category_same_user_fkey(name),
+            series:recurring_series!transactions_series_same_user_fkey(
+              is_active,auto_settle_on_due_date,auto_settle_from
+            )
           )
         `)
         .eq('user_id', userId)
+        .is('transaction.deleted_at', null)
         .gte('settled_at', getTimestampBoundary(start))
         .lt('settled_at', getTimestampBoundary(endExclusive))
         .not('transaction.series_id', 'is', null),
@@ -256,6 +303,7 @@ export async function getMonthlyCommitments(
         .from('transactions')
         .select(transactionFields)
         .eq('user_id', userId)
+        .is('deleted_at', null)
         .eq('payment_method', 'payroll_deduction')
         .neq('status', 'cancelled')
         .not('series_id', 'is', null)
@@ -313,8 +361,16 @@ export async function getMonthlyCommitments(
     const actualDates = (settlementsByTransaction.get(transaction.id) ?? [])
       .map((settlement) => getSaoPauloDate(settlement.settled_at))
       .sort()
+    const paidDates = transaction.settlements
+      .map((settlement) => getSaoPauloDate(settlement.settled_at))
+      .sort()
     const payrollChildren = payrollChildrenByIncome.get(transaction.id) ?? []
-    return toDueTransactionItem(transaction, actualDates.at(-1), payrollChildren)
+    return toDueTransactionItem(
+      transaction,
+      actualDates.at(-1),
+      payrollChildren,
+      paidDates.at(-1),
+    )
   })
 
   for (const invoice of activeInvoices) {
@@ -328,13 +384,21 @@ export async function getMonthlyCommitments(
       sourceId: invoice.id,
       sourceType: 'invoice',
       date: paymentDates.at(-1) ?? invoice.due_date,
+      paidDate: invoice.payments
+        .map((payment) => getSaoPauloDate(payment.paid_at))
+        .sort()
+        .at(-1),
       dueDate: invoice.due_date,
       direction: 'expense',
       title: `${invoice.card_account.institution_name} · ${invoice.card_account.name}`,
       detail: `Fatura · ${invoice.items.filter((item) => item.status !== 'cancelled').length} compras`,
+      accountName: `${invoice.card_account.institution_name} · ${invoice.card_account.name}`,
+      paymentMethod: 'credit',
       amount: totals.total,
       paidAmount: totals.paid,
       scheduled: true,
+      isAutomatic: false,
+      wasAutomaticallySettled: false,
       status: totals.remaining === 0 ? 'settled' : undefined,
       invoice,
     })
@@ -370,7 +434,9 @@ export async function getMonthlyCommitments(
       id: `settlement:${transaction.id}`,
       sourceId: transaction.id,
       sourceType: 'settlement',
+      settlementIds: group.map((item) => item.id),
       date: actualDate ?? getSaoPauloDate(settlement.settled_at),
+      paidDate: actualDate ?? getSaoPauloDate(settlement.settled_at),
       dueDate: transaction.due_date,
       direction: transaction.direction,
       title: transaction.name,
@@ -380,9 +446,21 @@ export async function getMonthlyCommitments(
         transaction.category?.name,
         transaction.bank_account?.name ?? transaction.card_account?.name,
       ].filter(Boolean).join(' · '),
+      categoryName: transaction.category?.name,
+      accountName: transaction.bank_account?.name ?? transaction.card_account?.name,
+      paymentMethod: transaction.payment_method,
       amount,
       paidAmount: amount,
       scheduled: false,
+      isAutomatic: transaction.series
+        ? isAutomaticPaymentScheduledForDate(
+            transaction.due_date,
+            transaction.series,
+          )
+        : false,
+      wasAutomaticallySettled: group.some(
+        (item) => item.is_automatic,
+      ),
       children: children.length > 0 ? children : undefined,
     })
   }
@@ -413,18 +491,28 @@ export async function getMonthlyCommitments(
       sourceId: invoiceId,
       sourceType: 'invoice_payment',
       date: getSaoPauloDate(latestPayment.paid_at),
+      paidDate: getSaoPauloDate(latestPayment.paid_at),
       direction: 'expense',
       detail: `Pagamento de fatura · Vencimento ${latestPayment.invoice.due_date}`,
       title: `${latestPayment.invoice.card_account.institution_name} · ${latestPayment.invoice.card_account.name}`,
+      accountName: `${latestPayment.invoice.card_account.institution_name} · ${latestPayment.invoice.card_account.name}`,
+      paymentMethod: 'credit',
       amount: payments.reduce((total, payment) => total + payment.amount, 0),
       paidAmount: payments.reduce((total, payment) => total + payment.amount, 0),
       scheduled: false,
+      isAutomatic: false,
+      wasAutomaticallySettled: false,
     })
   }
 
-  const expectedTotals = getExpectedCommitmentTotals(items)
+  const allItems = items.sort(
+    (left, right) => left.date.localeCompare(right.date) || left.title.localeCompare(right.title),
+  )
+  const scheduledItems = allItems.filter((item) => item.scheduled)
+  const expectedTotals = getExpectedCommitmentTotals(scheduledItems)
   return {
-    items: items.sort((left, right) => left.date.localeCompare(right.date) || left.title.localeCompare(right.title)),
+    items: allItems,
+    scheduledItems,
     ...expectedTotals,
     actualIncome,
     actualExpense,

@@ -1,13 +1,17 @@
-import type { PropsWithChildren } from 'react'
+import type { PropsWithChildren, ReactNode } from 'react'
 import { Modal } from '@mantine/core'
 import { cn } from '@/lib/utils'
 
 type DialogProps = PropsWithChildren<{
   open: boolean
   title: string
+  headerActions?: ReactNode
   onOpenChange: (open: boolean) => void
   className?: string
   contentClassName?: string
+  headerClassName?: string
+  titleClassName?: string
+  closeClassName?: string
   fullScreen?: boolean
   hideCloseButton?: boolean
   closeOnClickOutside?: boolean
@@ -17,19 +21,34 @@ type DialogProps = PropsWithChildren<{
 export function Dialog({
   open,
   title,
+  headerActions,
   onOpenChange,
   className,
   contentClassName,
+  headerClassName,
+  titleClassName,
+  closeClassName,
   fullScreen = false,
   hideCloseButton = false,
   closeOnClickOutside = true,
   closeOnEscape = true,
   children,
 }: DialogProps) {
+  const modalTitle = headerActions ? (
+    <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
+      <span className="col-span-3 row-start-1 text-center md:col-span-1 md:col-start-2">
+        {title}
+      </span>
+      <div className="col-span-3 row-start-2 flex justify-end md:col-span-1 md:col-start-3 md:row-start-1">
+        {headerActions}
+      </div>
+    </div>
+  ) : title
+
   return (
     <Modal
       opened={open}
-      title={title}
+      title={modalTitle}
       onClose={() => onOpenChange(false)}
       centered={!fullScreen}
       fullScreen={fullScreen}
@@ -48,10 +67,18 @@ export function Dialog({
             : 'max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto rounded-lg border-0 bg-card p-0 text-foreground shadow-card',
           className,
         ),
-        header:
+        header: cn(
           'mb-5 flex items-center justify-between gap-4 bg-card p-5 pb-0 sm:p-6 sm:pb-0',
-        title: 'text-lg font-semibold tracking-tight text-foreground',
-        close: 'text-muted-foreground hover:bg-muted hover:text-foreground',
+          headerClassName,
+        ),
+        title: cn(
+          'text-lg font-semibold tracking-tight text-foreground',
+          titleClassName,
+        ),
+        close: cn(
+          'text-muted-foreground hover:bg-muted hover:text-foreground',
+          closeClassName,
+        ),
         body: cn('p-5 pt-0 sm:p-6 sm:pt-0', contentClassName),
       }}
     >

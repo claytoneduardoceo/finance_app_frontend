@@ -6,6 +6,7 @@ import {
 } from '@mantine/core'
 import {
   ThemeContext,
+  isThemeName,
   type ColorMode,
   type ThemeName,
 } from './theme-context'
@@ -52,16 +53,70 @@ const themePalettes: Record<
   },
   midnight: {
     brand: [
-      '#f0efff',
-      '#e1dfff',
-      '#c8c4ff',
-      '#aaa4ff',
-      '#8179d6',
-      '#4d459b',
-      '#160f63',
-      '#110c52',
-      '#087e91',
-      '#00d5e8',
+      '#f5f7f8',
+      '#e9eef1',
+      '#d8e0e5',
+      '#c1cdd4',
+      '#a3b2bb',
+      '#8597a2',
+      '#687c88',
+      '#536773',
+      '#3c4e58',
+      '#283840',
+    ],
+    danger: [
+      '#fff0f3',
+      '#ffdee5',
+      '#ffc0cd',
+      '#ff9fb2',
+      '#ff8095',
+      '#d94a6b',
+      '#b42348',
+      '#941d3c',
+      '#721730',
+      '#541124',
+    ],
+    primaryShade: { light: 7, dark: 7 },
+  },
+  evergreen: {
+    brand: [
+      '#e8f6f0',
+      '#d5eee3',
+      '#b6dfcf',
+      '#91ceb5',
+      '#69b99a',
+      '#419c7e',
+      '#267a63',
+      '#1e644f',
+      '#174f3f',
+      '#113b30',
+    ],
+    danger: [
+      '#fff0f3',
+      '#ffdee5',
+      '#ffc0cd',
+      '#ff9fb2',
+      '#ff8095',
+      '#d94a6b',
+      '#b42348',
+      '#941d3c',
+      '#721730',
+      '#541124',
+    ],
+    primaryShade: { light: 6, dark: 4 },
+  },
+  copper: {
+    brand: [
+      '#fbf0eb',
+      '#f5ded5',
+      '#e9c2b2',
+      '#dca18e',
+      '#ca7e70',
+      '#ad5e5c',
+      '#8c454d',
+      '#713845',
+      '#582d3b',
+      '#432231',
     ],
     danger: [
       '#fff0f3',
@@ -75,7 +130,7 @@ const themePalettes: Record<
       '#721730',
       '#541124',
     ],
-    primaryShade: { light: 6, dark: 9 },
+    primaryShade: { light: 6, dark: 4 },
   },
 }
 
@@ -95,9 +150,8 @@ const mantineCssVariablesResolver: CSSVariablesResolver = () => ({
 })
 
 function getStoredTheme(): ThemeName {
-  return window.localStorage.getItem(themeStorageKey) === 'midnight'
-    ? 'midnight'
-    : 'arctic'
+  const storedTheme = window.localStorage.getItem(themeStorageKey)
+  return storedTheme && isThemeName(storedTheme) ? storedTheme : 'arctic'
 }
 
 function getStoredColorMode(): ColorMode {

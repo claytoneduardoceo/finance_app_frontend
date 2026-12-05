@@ -31,6 +31,11 @@ export function CardAccountDetailsDialog({
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-sm font-medium">{account.institution_name}</p>
+              {account.bank_account_id === null && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Sem vínculo com conta bancária
+                </p>
+              )}
               <p className="mt-1 text-xs text-muted-foreground">
                 Limite:{' '}
                 {account.credit_limit === null

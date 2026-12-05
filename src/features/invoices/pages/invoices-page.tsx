@@ -1,91 +1,274 @@
-import { useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { lazy, Suspense, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { CreditCard } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Pagination } from '@/components/ui/pagination'
-import { Select } from '@/components/ui/select'
-import { formatCurrency, formatDate } from '@/features/accounts/account-utils'
-import { InvoiceDetailsDialog } from '@/features/invoices/components/invoice-details-dialog'
-import { getCreditCardInvoices } from '@/features/invoices/invoice-service'
-import { getInvoiceStatus, getInvoiceTotals, type CreditCardInvoiceRow } from '@/features/invoices/invoice-types'
+import { MonthNavigator } from '@/components/ui/month-navigator'
+import { useAccounts } from '@/features/accounts/hooks/use-accounts'
+import { InvoiceAccountSelector } from '@/features/invoices/components/invoice-account-selector'
+import { InvoiceItemsBreakdown } from '@/features/invoices/components/invoice-items-breakdown'
+import { InvoicePaymentDialog } from '@/features/invoices/components/invoice-payment-dialog'
+import { InvoiceSummaryPanel } from '@/features/invoices/components/invoice-summary-panel'
+import { getCreditCardInvoicesDueBetween } from '@/features/invoices/invoice-service'
+import {
+  getInvoiceTotals,
+  type CreditCardInvoiceRow,
+} from '@/features/invoices/invoice-types'
+import {
+  getCurrentMonthStart,
+  getLastSupportedMonthStart,
+  getNextMonth,
+} from '@/features/commitments/monthly-commitments-service'
 
 type Props = { userId: string }
+type PaymentMode = 'advance' | 'settle'
+type InvoiceHistoryPoint = {
+  monthLabel: string
+  total: number
+}
+
+const InvoiceCharts = lazy(() =>
+  import('@/features/invoices/components/invoice-charts').then(
+    ({ InvoiceCharts: invoiceCharts }) => ({ default: invoiceCharts }),
+  ),
+)
+
+function getMonthLabel(monthStart: string) {
+  return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' })
+    .format(new Date(`${monthStart}T12:00:00`))
+}
+
+function getShortMonthLabel(monthStart: string) {
+  return new Intl.DateTimeFormat('pt-BR', { month: 'short' })
+    .format(new Date(`${monthStart}T12:00:00`))
+    .replace('.', '')
+}
+
+function getHistoryPoints(
+  monthStart: string,
+  selectedAccountId: string,
+  invoices: CreditCardInvoiceRow[],
+): InvoiceHistoryPoint[] {
+  return Array.from({ length: 5 }, (_, index) => {
+    const historyMonthStart = getNextMonth(monthStart, index - 2)
+    const historyMonthEnd = getNextMonth(historyMonthStart, 1)
+    const total = invoices
+      .filter(
+        (invoice) =>
+          invoice.card_account_id === selectedAccountId &&
+          invoice.due_date >= historyMonthStart &&
+          invoice.due_date < historyMonthEnd,
+      )
+      .reduce((sum, invoice) => sum + getInvoiceTotals(invoice).total, 0)
+
+    return {
+      monthLabel: getShortMonthLabel(historyMonthStart),
+      total,
+    }
+  })
+}
+
+function InvoiceError({
+  message,
+  onRetry,
+}: {
+  message: string
+  onRetry: () => void
+}) {
+  return (
+    <div className="rounded-md bg-card p-6 text-center shadow-card">
+      <p role="alert" className="text-sm text-destructive">{message}</p>
+      <Button
+        type="button"
+        variant="outline"
+        className="mt-4"
+        onClick={onRetry}
+      >
+        Tentar novamente
+      </Button>
+    </div>
+  )
+}
 
 export function InvoicesPage({ userId }: Props) {
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(10)
-  const [selected, setSelected] = useState<CreditCardInvoiceRow | null>(null)
-  const query = useQuery({
-    queryKey: ['credit-card-invoices', userId, page, pageSize],
-    queryFn: () => getCreditCardInvoices(userId, page, pageSize),
-    placeholderData: keepPreviousData,
+  const [monthStart, setMonthStart] = useState(getCurrentMonthStart)
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null)
+  const [paymentMode, setPaymentMode] = useState<PaymentMode | null>(null)
+  const accountsQuery = useAccounts(userId)
+  const historyStart = getNextMonth(monthStart, -2)
+  const historyEnd = getNextMonth(monthStart, 3)
+  const invoicesQuery = useQuery({
+    queryKey: ['credit-card-invoices', userId, 'month-view', monthStart],
+    queryFn: () => getCreditCardInvoicesDueBetween(userId, historyStart, historyEnd),
   })
-  const invoices = query.data?.items ?? []
-  const total = query.data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+
+  const accountsData = accountsQuery.data
+  const invoices = invoicesQuery.data ?? []
+  const monthEnd = getNextMonth(monthStart, 1)
+  const monthInvoices = invoices.filter(
+    (invoice) => invoice.due_date >= monthStart && invoice.due_date < monthEnd,
+  )
+  const accountsWithInvoices = new Set(
+    invoices.map((invoice) => invoice.card_account_id),
+  )
+  const totalsByAccount = new Map<string, number>()
+
+  for (const invoice of monthInvoices) {
+    const invoiceTotal = getInvoiceTotals(invoice).total
+    totalsByAccount.set(
+      invoice.card_account_id,
+      (totalsByAccount.get(invoice.card_account_id) ?? 0) + invoiceTotal,
+    )
+  }
+
+  const bankAccountsById = new Map(
+    (accountsData?.bankAccounts ?? []).map((account) => [account.id, account]),
+  )
+  const accountOptions = (accountsData?.cardAccounts ?? [])
+    .filter((account) => account.is_active || accountsWithInvoices.has(account.id))
+    .map((account) => ({
+      account,
+      bankAccount: account.bank_account_id
+        ? bankAccountsById.get(account.bank_account_id) ?? null
+        : null,
+      total: totalsByAccount.get(account.id) ?? 0,
+    }))
+    .sort(
+      (left, right) =>
+        right.total - left.total ||
+        left.account.institution_name.localeCompare(
+          right.account.institution_name,
+          'pt-BR',
+        ) ||
+        left.account.name.localeCompare(right.account.name, 'pt-BR'),
+    )
+  const effectiveSelectedAccountId =
+    selectedAccountId &&
+    accountOptions.some(({ account }) => account.id === selectedAccountId)
+      ? selectedAccountId
+      : accountOptions[0]?.account.id ?? null
+  const selectedAccount = accountOptions.find(
+    ({ account }) => account.id === effectiveSelectedAccountId,
+  )
+  const selectedInvoice =
+    monthInvoices.find(
+      (invoice) => invoice.card_account_id === effectiveSelectedAccountId,
+    ) ?? null
+  const historyPoints = effectiveSelectedAccountId
+    ? getHistoryPoints(monthStart, effectiveSelectedAccountId, invoices)
+    : []
+  const canGoNext = monthStart < getLastSupportedMonthStart()
+  const isPending = accountsQuery.isPending || invoicesQuery.isPending
 
   return (
-    <section aria-labelledby="invoices-heading" className="flex min-h-[calc(100dvh-7rem)] flex-col pb-8 lg:min-h-[calc(100dvh-6rem)]">
-      <div className="mb-6">
-        <p className="text-sm font-medium text-primary">Cartões</p>
-        <h1 id="invoices-heading" className="text-2xl font-semibold tracking-tight">Faturas</h1>
-        <p className="text-sm text-muted-foreground">Compras agrupadas por cartão e ciclo de fechamento.</p>
-      </div>
-      {selected && <InvoiceDetailsDialog invoice={selected} userId={userId} onClose={() => setSelected(null)} />}
-      <div className="flex-1 rounded-md border border-border bg-card p-3">
-        {query.isError ? (
-          <div className="p-6 text-center">
-            <p role="alert" className="text-sm text-destructive">Não foi possível carregar as faturas.</p>
-            <Button type="button" variant="outline" className="mt-4" onClick={() => void query.refetch()}>Tentar novamente</Button>
-          </div>
-        ) : query.isPending ? (
-          <p className="p-6 text-sm text-muted-foreground">Carregando faturas...</p>
-        ) : invoices.length === 0 ? (
-          <div className="p-8 text-center">
-            <CreditCard size={24} className="mx-auto mb-2 text-muted-foreground" aria-hidden="true" />
-            <p className="font-medium">Nenhuma fatura encontrada</p>
-            <p className="mt-1 text-sm text-muted-foreground">Lançamentos feitos no crédito aparecerão aqui.</p>
-          </div>
-        ) : (
-          <ul aria-label="Faturas de cartão de crédito" className="space-y-2">
-            {invoices.map((invoice) => {
-              const { total: invoiceTotal, remaining } = getInvoiceTotals(invoice)
-              return (
-                <li key={invoice.id}>
-                  <Button type="button" variant="outline" className="h-auto min-h-[4.5rem] w-full justify-start whitespace-normal p-3 text-left" onClick={() => setSelected(invoice)}>
-                    <span className="flex w-full flex-wrap items-center gap-3">
-                      <CreditCard size={18} className="shrink-0 text-primary" aria-hidden="true" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-medium">{invoice.card_account.institution_name} · {invoice.card_account.name}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          Vencimento {formatDate(invoice.due_date)} · {invoice.items.filter((item) => item.status !== 'cancelled').length} compras · {getInvoiceStatus(invoice)}
-                        </span>
-                      </span>
-                      <span className="text-right">
-                        <span className="block text-sm font-semibold">{formatCurrency(invoiceTotal)}</span>
-                        <span className="block text-xs text-muted-foreground">Restante {formatCurrency(remaining)}</span>
-                      </span>
-                    </span>
-                  </Button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </div>
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <span>{total} {total === 1 ? 'fatura' : 'faturas'}</span>
-          <Select
-            value={String(pageSize)}
-            aria-label="Faturas por página"
-            className="w-36"
-            options={[{ value: '10', label: '10 por página' }, { value: '20', label: '20 por página' }, { value: '50', label: '50 por página' }]}
-            onValueChange={(value) => { setPageSize(Number(value)); setPage(1) }}
-          />
+    <section
+      aria-labelledby="invoices-heading"
+      className="flex min-h-[calc(100dvh-7rem)] w-full flex-col space-y-4 pb-8 lg:min-h-[calc(100dvh-6rem)]"
+    >
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-sm font-medium text-primary">Cartões</p>
+          <h1 id="invoices-heading" className="text-2xl font-semibold tracking-tight">
+            Faturas
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Acompanhe uma fatura por conta de crédito e mês.
+          </p>
         </div>
-        <Pagination page={Math.min(page, totalPages)} totalPages={totalPages} onChange={setPage} disabled={query.isFetching} />
+        <MonthNavigator
+          label={getMonthLabel(monthStart)}
+          canGoNext={canGoNext}
+          onPrevious={() => setMonthStart((month) => getNextMonth(month, -1))}
+          onNext={() => setMonthStart((month) => getNextMonth(month, 1))}
+          onToday={() => setMonthStart(getCurrentMonthStart())}
+        />
       </div>
+
+      {accountsQuery.isError ? (
+        <InvoiceError
+          message="Não foi possível carregar as contas de crédito."
+          onRetry={() => void accountsQuery.refetch()}
+        />
+      ) : invoicesQuery.isError ? (
+        <InvoiceError
+          message="Não foi possível carregar as faturas deste período."
+          onRetry={() => void invoicesQuery.refetch()}
+        />
+      ) : isPending ? (
+        <p role="status" className="rounded-lg bg-card p-4 text-sm text-muted-foreground shadow-card">
+          Carregando faturas...
+        </p>
+      ) : accountOptions.length === 0 ? (
+        <div className="rounded-lg bg-card p-8 text-center shadow-card">
+          <CreditCard size={24} className="mx-auto mb-2 text-muted-foreground" aria-hidden="true" />
+          <p className="font-medium">Nenhuma conta de crédito cadastrada</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Cadastre um cartão de crédito para acompanhar as faturas.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          <InvoiceAccountSelector
+            accounts={accountOptions}
+            selectedAccountId={effectiveSelectedAccountId}
+            userId={userId}
+            onSelect={setSelectedAccountId}
+          />
+
+          {selectedAccount && (
+            <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.45fr)]">
+              <main className="order-2 min-w-0 xl:order-2">
+                {selectedInvoice ? (
+                  <InvoiceItemsBreakdown invoice={selectedInvoice} />
+                ) : (
+                  <div className="rounded-lg bg-card p-6 shadow-card">
+                    <p className="font-medium">Nenhuma fatura neste mês</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Não há fatura com vencimento em {getMonthLabel(monthStart)} para esta conta.
+                    </p>
+                  </div>
+                )}
+              </main>
+
+              <aside className="order-1 min-w-0 space-y-3 xl:sticky xl:top-4 xl:order-1">
+                {selectedInvoice && (
+                  <InvoiceSummaryPanel
+                    invoice={selectedInvoice}
+                    monthLabel={getMonthLabel(monthStart)}
+                    accountName={selectedAccount.account.name}
+                    institutionName={selectedAccount.account.institution_name}
+                    accountColor={selectedAccount.bankAccount?.color ?? null}
+                    onPay={setPaymentMode}
+                  />
+                )}
+                <Suspense
+                  fallback={
+                    <p role="status" className="rounded-lg bg-card p-4 text-sm text-muted-foreground shadow-card">
+                      Carregando análises...
+                    </p>
+                  }
+                >
+                  <InvoiceCharts
+                    invoice={selectedInvoice}
+                    history={historyPoints}
+                    accountColor={selectedAccount.bankAccount?.color ?? null}
+                  />
+                </Suspense>
+              </aside>
+            </div>
+          )}
+        </div>
+      )}
+
+      {paymentMode && selectedInvoice && (
+        <InvoicePaymentDialog
+          invoice={selectedInvoice}
+          userId={userId}
+          remaining={getInvoiceTotals(selectedInvoice).remaining}
+          mode={paymentMode}
+          onClose={() => setPaymentMode(null)}
+          onPaid={() => setPaymentMode(null)}
+        />
+      )}
     </section>
   )
 }

@@ -4,7 +4,11 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Select } from '@/components/ui/select'
 import { useTheme } from '@/features/theme/use-theme'
-import type { ColorMode, ThemeName } from '@/features/theme/theme-context'
+import {
+  themeOptions,
+  type ColorMode,
+  type ThemeName,
+} from '@/features/theme/theme-context'
 import type { UserPreferencesQuery } from '@/features/settings/hooks/use-user-preferences'
 import type { UserPreferences } from '@/features/settings/settings-service'
 
@@ -16,10 +20,21 @@ type SettingsDialogProps = {
 
 type SettingsTab = 'theme'
 
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : 'Não foi possível carregar as preferências.'
+function getErrorMessage(
+  error: unknown,
+  fallback = 'Não foi possível carregar as preferências.',
+): string {
+  if (error instanceof Error && error.message) return error.message
+  if (
+    error &&
+    typeof error === 'object' &&
+    'message' in error &&
+    typeof error.message === 'string' &&
+    error.message
+  ) {
+    return error.message
+  }
+  return fallback
 }
 
 function isColorMode(value: string): value is ColorMode {
@@ -46,22 +61,16 @@ function ThemePreview({ theme }: { theme: ThemeName }) {
 }
 
 function ThemeCard({
-  theme,
+  option,
   selected,
   disabled,
   onSelect,
 }: {
-  theme: ThemeName
+  option: (typeof themeOptions)[number]
   selected: boolean
   disabled: boolean
   onSelect: () => void
 }) {
-  const name = theme === 'arctic' ? 'Arctic Fintech' : 'Midnight Cyan'
-  const description =
-    theme === 'arctic'
-      ? 'Visual clean em tons de branco, azul-gelo e azul-marinho.'
-      : 'Azul profundo, ciano vibrante e detalhes em roxo.'
-
   return (
     <Button
       type="button"
@@ -80,11 +89,13 @@ function ThemeCard({
       }`}
       onClick={onSelect}
     >
-      <ThemePreview theme={theme} />
+      <ThemePreview theme={option.value} />
       <span className="block">
-        <span className="block text-sm font-medium text-foreground">{name}</span>
+        <span className="block text-sm font-medium text-foreground">
+          {option.name}
+        </span>
         <span className="mt-1 block text-xs font-normal leading-5 text-muted-foreground">
-          {description}
+          {option.description}
         </span>
       </span>
     </Button>
@@ -118,7 +129,7 @@ export function SettingsDialog({
     } catch (error) {
       setTheme(previousPreferences.theme)
       setColorMode(previousPreferences.colorMode)
-      setSaveError(getErrorMessage(error))
+      setSaveError(getErrorMessage(error, 'Não foi possível salvar as preferências.'))
     }
   }
 
@@ -214,18 +225,15 @@ export function SettingsDialog({
               <div className="space-y-2">
                 <p className="text-sm font-medium">Paleta de cores</p>
                 <div className="grid gap-3 p-1 sm:grid-cols-2">
-                  <ThemeCard
-                    theme="arctic"
-                    selected={theme === 'arctic'}
-                    disabled={preferences.isSaving}
-                    onSelect={() => updateTheme('arctic')}
-                  />
-                  <ThemeCard
-                    theme="midnight"
-                    selected={theme === 'midnight'}
-                    disabled={preferences.isSaving}
-                    onSelect={() => updateTheme('midnight')}
-                  />
+                  {themeOptions.map((option) => (
+                    <ThemeCard
+                      key={option.value}
+                      option={option}
+                      selected={theme === option.value}
+                      disabled={preferences.isSaving}
+                      onSelect={() => updateTheme(option.value)}
+                    />
+                  ))}
                 </div>
               </div>
 

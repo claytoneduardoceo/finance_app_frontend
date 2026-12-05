@@ -48,6 +48,10 @@ describe('account onboarding wizard', () => {
       </QueryClientProvider>,
     )
 
+    const steps = screen.getByRole('list', { name: 'Etapas da importação' })
+    expect(steps).toHaveTextContent('Conta')
+    expect(steps).toHaveTextContent('Crédito')
+
     const statement = new File(
       [
         [

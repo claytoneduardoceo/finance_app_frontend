@@ -101,7 +101,7 @@ const baseCategoryFixture: BaseCategory = {
 }
 
 async function openCategoriesSettings() {
-  fireEvent.click(screen.getAllByRole('button', { name: 'Finanças' })[0])
+  fireEvent.click(screen.getAllByRole('button', { name: 'Configurações' })[0])
   await screen.findByRole('dialog', { name: 'Finanças' })
 
   const sections = screen.getByRole('navigation', {
@@ -166,9 +166,14 @@ describe('application shell', () => {
       name: 'Abrir menu do perfil',
     })
     expect(profileButton).toBeVisible()
-    expect(profileButton.closest('header')).toHaveClass('lg:justify-end')
+    expect(profileButton.closest('header')).toHaveClass('justify-end')
     expect(profileButton).not.toHaveTextContent('Perfil')
-    expect(screen.getByRole('link', { name: 'Visão geral' })).toBeVisible()
+    const navigation = screen.getByRole('navigation', {
+      name: 'Navegação principal',
+    })
+    expect(
+      within(navigation).getByRole('button', { name: 'Visão geral' }),
+    ).toBeVisible()
     expect(screen.queryByText('Workspace')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Relatórios' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Ajuda' })).not.toBeInTheDocument()
@@ -187,16 +192,15 @@ describe('application shell', () => {
       name: 'Navegação principal',
     })
     const settingsButton = within(navigation).getByRole('button', {
-      name: 'Finanças',
+      name: 'Configurações',
     })
     const separators = within(navigation).getAllByRole('separator')
-    const overviewLink = within(navigation).getByRole('link', {
-      name: 'Visão geral',
+    const panelsSection = within(navigation).getByRole('region', {
+      name: 'Painéis',
     })
-
     expect(separators).toHaveLength(2)
     expect(separators[0]).toBe(navigation.firstElementChild)
-    expect(separators[0].nextElementSibling).toContainElement(overviewLink)
+    expect(separators[0].nextElementSibling).toBe(panelsSection)
     expect(separators[1].nextElementSibling).toBe(settingsButton)
     expect(navigation.lastElementChild).toContainElement(settingsButton)
     separators.forEach((separator) =>
@@ -205,6 +209,15 @@ describe('application shell', () => {
     const settingsIcon = settingsButton.querySelector('svg')
     expect(settingsIcon).toBeInTheDocument()
     expect(settingsIcon).toHaveClass('text-primary')
+    expect(
+      within(navigation).getByRole('region', { name: 'Lançamentos' }),
+    ).toBeVisible()
+    expect(
+      within(navigation).getByRole('button', { name: 'Parcelamentos' }),
+    ).toBeVisible()
+    expect(
+      within(navigation).queryByRole('button', { name: 'Lançamentos' }),
+    ).not.toBeInTheDocument()
   })
 
   it('opens profile settings and saves theme changes immediately', async () => {
@@ -218,7 +231,10 @@ describe('application shell', () => {
       await screen.findByRole('button', { name: 'Abrir menu do perfil' }),
     )
     expect(screen.getByText('Alex Example')).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Configurações' }))
+    const profileMenu = screen.getByLabelText('Menu do perfil')
+    fireEvent.click(
+      within(profileMenu).getByRole('button', { name: 'Configurações' }),
+    )
 
     const settingsDialog = await screen.findByRole('dialog', {
       name: 'Configurações',
@@ -252,8 +268,22 @@ describe('application shell', () => {
       'aria-pressed',
       'true',
     )
+    expect(screen.getByRole('button', { name: /Evergreen Ledger/ })).toBeVisible()
+    expect(screen.getByRole('button', { name: /Copper Horizon/ })).toBeVisible()
 
-    fireEvent.click(screen.getByRole('button', { name: /Midnight Cyan/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Evergreen Ledger/ }))
+
+    await waitFor(() => {
+      expect(mockSaveUserPreferences).toHaveBeenCalledWith({
+        theme: 'evergreen',
+        colorMode: 'system',
+      })
+    })
+    expect(document.documentElement.dataset.theme).toBe('evergreen')
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Arctic Fintech Cinza/ }),
+    )
 
     await waitFor(() => {
       expect(mockSaveUserPreferences).toHaveBeenCalledWith({
@@ -288,7 +318,7 @@ describe('application shell', () => {
     )
 
     fireEvent.click(
-      screen.getAllByRole('button', { name: 'Finanças' })[0],
+      screen.getAllByRole('button', { name: 'Configurações' })[0],
     )
 
     await waitFor(() => {
@@ -382,7 +412,7 @@ describe('application shell', () => {
     )
 
     fireEvent.click(
-      screen.getAllByRole('button', { name: 'Finanças' })[0],
+      screen.getAllByRole('button', { name: 'Configurações' })[0],
     )
     const dialog = await screen.findByRole('dialog', { name: 'Finanças' })
     const sections = within(dialog).getByRole('navigation', {
@@ -397,7 +427,7 @@ describe('application shell', () => {
       within(dialog).getByRole('button', { name: 'Fechar janela' }),
     )
     fireEvent.click(
-      screen.getAllByRole('button', { name: 'Finanças' })[0],
+      screen.getAllByRole('button', { name: 'Configurações' })[0],
     )
 
     await waitFor(() => {

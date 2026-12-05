@@ -19,6 +19,7 @@ type Props = {
   invoice: CreditCardInvoiceRow
   userId: string
   remaining: number
+  initialPaidAt?: string
   mode: 'advance' | 'settle'
   onClose: () => void
   onPaid: () => void
@@ -28,6 +29,7 @@ export function InvoicePaymentDialog({
   invoice,
   userId,
   remaining,
+  initialPaidAt,
   mode,
   onClose,
   onPaid,
@@ -39,7 +41,7 @@ export function InvoicePaymentDialog({
   const mutation = usePayCreditCardInvoice(userId)
   const [amount, setAmount] = useState(remaining.toFixed(2))
   const [bankAccountId, setBankAccountId] = useState('')
-  const [paidAt, setPaidAt] = useState(getTodayLocalDate)
+  const [paidAt, setPaidAt] = useState(initialPaidAt ?? getTodayLocalDate())
   const [validationError, setValidationError] = useState<string | null>(null)
   const isInvoiceSettlement = mode === 'settle'
   const bankAccounts = (accounts.data?.bankAccounts ?? []).filter((account) => account.is_active)

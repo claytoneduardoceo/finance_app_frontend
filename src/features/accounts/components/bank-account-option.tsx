@@ -2,6 +2,7 @@ import { ImageOff } from 'lucide-react'
 import { getBankLogoAsset } from '@/assets/banks/catalog'
 import type { BankAccount } from '@/features/accounts/accounts-service'
 import { useBankAccountImageUrl } from '@/features/accounts/hooks/use-bank-account-image-url'
+import { cn } from '@/lib/utils'
 
 type BankAccountOptionProps = {
   account: BankAccount
@@ -44,6 +45,7 @@ export function BankAccountOptionLogo({
   userId,
   logoUrl: providedLogoUrl,
   uploadFailed,
+  className,
 }: {
   account: Pick<
     BankAccount,
@@ -52,6 +54,7 @@ export function BankAccountOptionLogo({
   userId?: string
   logoUrl?: string
   uploadFailed?: boolean
+  className?: string
 }) {
   const catalogLogo =
     account.image_source === 'catalog'
@@ -67,7 +70,7 @@ export function BankAccountOptionLogo({
   const failed = uploadFailed ?? uploadedLogo.isError
 
   return (
-    <span className="grid size-6 shrink-0 place-items-center">
+    <span className={cn('grid size-6 shrink-0 place-items-center', className)}>
       {logoUrl ? (
         <img
           src={logoUrl}

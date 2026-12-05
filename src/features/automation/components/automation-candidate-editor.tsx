@@ -127,13 +127,17 @@ function InsertedCandidateTransactionEditor({
           {actionError}
         </p>
       )}
-      footerActionItems={[
-        {
-          label: 'Marcar como lido',
-          onClick: () => onMarkRead(candidate.id),
-          disabled: actionsPending,
-        },
-      ]}
+      footerActionItems={
+        candidate.read_at === null
+          ? [
+              {
+                label: 'Marcar como lido',
+                onClick: () => onMarkRead(candidate.id),
+                disabled: actionsPending,
+              },
+            ]
+          : []
+      }
     />
   )
 }
@@ -213,17 +217,8 @@ function NeedsContextCandidateEditor({
       initialValues={initial.values}
       title="Editar item aguardando contexto"
       submitLabel="Inserir"
-      requireValidSubmit
       submitDisabled={unsupportedEvent}
       submitDisabledMessage={submitDisabledMessage}
-      submitGuard={(values) =>
-        values.payment_method !== 'payroll_deduction' &&
-        (initial.kind !== 'installment' ||
-          values.series_mode === 'installment') &&
-        (values.series_mode !== 'installment' ||
-          values.payment_method === 'credit')
-      }
-      submitGuardMessage="Itens parcelados precisam permanecer parcelados no crédito; descontos em folha não são suportados por esta automação."
       confirmDiscardChanges
       hideCloseButton
       onOpenChange={(open) => !open && onClose()}

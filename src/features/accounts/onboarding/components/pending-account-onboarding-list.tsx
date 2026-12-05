@@ -1,10 +1,37 @@
 import { ArrowRight, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import type { AccountOnboardingDraft } from '@/features/accounts/onboarding/account-onboarding-service'
+import {
+  getCreditImportDraftStep,
+  isCreditImportDraft,
+  type CreditImportDraftStep,
+  type AccountOnboardingDraft,
+} from '@/features/accounts/onboarding/account-onboarding-service'
 
 const ACCOUNT_ONBOARDING_STEP_COUNT = 5
 
+function getDraftCreditStep(
+  draft: AccountOnboardingDraft,
+): CreditImportDraftStep {
+  const workflowStep = getCreditImportDraftStep(draft)
+  if (workflowStep) return workflowStep
+
+  const creditData = draft.credit_onboarding_data
+  const step =
+    typeof creditData === 'object' &&
+    creditData !== null &&
+    !Array.isArray(creditData)
+      ? creditData.step
+      : null
+  return step === 7 || step === 8 || step === 9 ? step : 6
+}
+
 function getDraftProgress(draft: AccountOnboardingDraft) {
+  if (isCreditImportDraft(draft)) {
+    const step = getDraftCreditStep(draft)
+    if (step === 'bank-account') return 0
+    return Math.round(((step - 5) / 4) * 100)
+  }
+
   return Math.round(
     ((Math.min(draft.current_step, ACCOUNT_ONBOARDING_STEP_COUNT) - 1) /
       ACCOUNT_ONBOARDING_STEP_COUNT) *
@@ -13,6 +40,23 @@ function getDraftProgress(draft: AccountOnboardingDraft) {
 }
 
 function getDraftAccountName(draft: AccountOnboardingDraft) {
+  if (isCreditImportDraft(draft)) {
+    const creditData = draft.credit_onboarding_data
+    if (
+      typeof creditData === 'object' &&
+      creditData !== null &&
+      !Array.isArray(creditData) &&
+      typeof creditData.account === 'object' &&
+      creditData.account !== null &&
+      !Array.isArray(creditData.account) &&
+      typeof creditData.account.name === 'string' &&
+      creditData.account.name.trim()
+    ) {
+      return creditData.account.name.trim()
+    }
+    return 'Importação de crédito'
+  }
+
   const formValues = draft.account_form_values
   if (
     typeof formValues === 'object' &&
@@ -24,6 +68,29 @@ function getDraftAccountName(draft: AccountOnboardingDraft) {
     return formValues.name.trim()
   }
   return 'Nova conta'
+}
+
+function getDraftProgressLabel(
+  draft: AccountOnboardingDraft,
+  progress: number,
+) {
+  if (isCreditImportDraft(draft)) {
+    const step = getDraftCreditStep(draft)
+    if (step === 'bank-account') {
+      return `${progress}% completo · Escolher conta existente ou criar uma nova · Clique para continuar`
+    }
+    const stage =
+      step === 6
+        ? 'Dados da conta'
+        : step === 7
+          ? 'Compras avulsas'
+          : step === 8
+            ? 'Compras parceladas'
+            : 'Resumo'
+    return `${progress}% completo · ${stage} · Clique para continuar`
+  }
+
+  return `${progress}% completo · Etapa ${draft.current_step} de ${ACCOUNT_ONBOARDING_STEP_COUNT} · Clique para continuar`
 }
 
 type PendingAccountOnboardingListProps = {
@@ -40,16 +107,27 @@ export function PendingAccountOnboardingList({
   onRemove,
 }: PendingAccountOnboardingListProps) {
   if (drafts.length === 0) return null
+  const isCreditOnlyList = drafts.every(isCreditImportDraft)
 
   return (
-    <section aria-label="Importações de contas em andamento" className="space-y-2">
+    <section
+      aria-label={
+        isCreditOnlyList
+          ? 'Importações de crédito em andamento'
+          : 'Configurações de conta em andamento'
+      }
+      className="space-y-2"
+    >
       <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        Configurações em andamento
+        {isCreditOnlyList
+          ? 'Importações de crédito em andamento'
+          : 'Configurações em andamento'}
       </h3>
       <ul className="space-y-2">
         {drafts.map((draft) => {
           const accountName = getDraftAccountName(draft)
           const progress = getDraftProgress(draft)
+          const isCreditDraft = isCreditImportDraft(draft)
           return (
             <li
               key={draft.id}
@@ -58,7 +136,11 @@ export function PendingAccountOnboardingList({
               <Button
                 type="button"
                 variant="ghost"
-                aria-label={`Continuar configuração da conta ${accountName}`}
+                aria-label={
+                  isCreditDraft
+                    ? `Continuar importação de crédito ${accountName}`
+                    : `Continuar configuração da conta ${accountName}`
+                }
                 className="h-auto min-h-[3.75rem] min-w-0 flex-1 justify-start gap-3 rounded-sm px-2 py-2 text-left"
                 onClick={() => onResume(draft)}
                 disabled={isRemoving}
@@ -74,8 +156,7 @@ export function PendingAccountOnboardingList({
                     {accountName}
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {progress}% completo · Etapa {draft.current_step} de{' '}
-                    {ACCOUNT_ONBOARDING_STEP_COUNT} · Clique para continuar
+                    {getDraftProgressLabel(draft, progress)}
                   </span>
                   <span
                     role="progressbar"

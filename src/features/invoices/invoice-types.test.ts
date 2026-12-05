@@ -24,6 +24,7 @@ function createInvoice(
 
   return {
     id: 'invoice-1',
+    card_account_id: 'card-account-1',
     period_start: getDateOffset(closingOffset - 25),
     closing_date: closingDate,
     due_date: dueDate,

@@ -52,7 +52,7 @@ export function BenefitsPage({ userId }: BenefitsPageProps) {
     return (
       <section
         aria-labelledby="benefits-heading"
-        className="mx-auto max-w-7xl"
+        className="w-full"
       >
         <div className="mb-6">
           <p className="text-sm font-medium text-primary">Finanças</p>
@@ -89,7 +89,7 @@ export function BenefitsPage({ userId }: BenefitsPageProps) {
   return (
     <section
       aria-labelledby="benefits-heading"
-      className="mx-auto flex min-h-[calc(100dvh-7rem)] max-w-7xl flex-col pb-8 lg:min-h-[calc(100dvh-6rem)]"
+      className="flex min-h-[calc(100dvh-7rem)] w-full flex-col pb-8 lg:min-h-[calc(100dvh-6rem)]"
     >
       <div className="mb-6">
         <p className="text-sm font-medium text-primary">Finanças</p>
@@ -156,27 +156,28 @@ export function BenefitsPage({ userId }: BenefitsPageProps) {
             ? `benefit-account-${selectedAccount.id}`
             : undefined
         }
-        className="grid min-w-0 flex-1 gap-5 lg:grid-cols-2"
+        className="min-w-0 flex-1 space-y-6"
       >
-        <div className="order-2 min-w-0 lg:order-1">
-          <BenefitTransactionStatement
-            key={selectedAccount.id}
-            userId={userId}
-            account={selectedAccount}
-          />
-        </div>
-        <div className="order-1 min-w-0 lg:order-2">
-          <BenefitAccountOverview
-            key={selectedAccount.id}
-            userId={userId}
-            account={selectedAccount}
-            currentBalance={currentBalance}
-            isBalancePending={balancesQuery.isPending}
-            isBalanceError={isBalanceError}
-            isBalanceFetching={balancesQuery.isFetching}
-            onRetryBalance={() => void balancesQuery.refetch()}
-          />
-        </div>
+        <BenefitAccountOverview
+          key={selectedAccount.id}
+          userId={userId}
+          account={selectedAccount}
+          currentBalance={currentBalance}
+          isBalancePending={balancesQuery.isPending}
+          isBalanceError={isBalanceError}
+          isBalanceFetching={balancesQuery.isFetching}
+          onRetryBalance={() => void balancesQuery.refetch()}
+        />
+        <BenefitTransactionStatement
+          key={`statement-${selectedAccount.id}`}
+          userId={userId}
+          account={selectedAccount}
+          currentBalance={currentBalance}
+          isBalancePending={balancesQuery.isPending}
+          isBalanceError={isBalanceError}
+          isBalanceFetching={balancesQuery.isFetching}
+          onRetryBalance={() => void balancesQuery.refetch()}
+        />
       </div>
     </section>
   )

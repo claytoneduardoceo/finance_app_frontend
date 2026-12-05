@@ -1,117 +1,245 @@
 import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useDebouncedValue } from '@mantine/hooks'
+import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Pagination } from '@/components/ui/pagination'
+import { Dialog } from '@/components/ui/dialog'
 import type { BankAccount } from '@/features/accounts/accounts-service'
-import { TransactionList } from '@/features/transactions/components/transaction-list'
+import { StatementDayGroup } from '@/features/bank-statement/components/statement-day-group'
+import { StatementFilters } from '@/features/bank-statement/components/statement-filters'
+import {
+  getStatementDateRange,
+  groupStatementEntries,
+} from '@/features/bank-statement/bank-statement-model'
+import { useBankStatement } from '@/features/bank-statement/hooks/use-bank-statement'
 import { TransactionFormDialog } from '@/features/transactions/components/transaction-form-dialog'
-import { useTransactions } from '@/features/transactions/hooks/use-transactions'
-import type { TransactionRow } from '@/features/transactions/transaction-types'
-import { getCurrentSaoPauloDate } from '@/features/benefits/benefits-service'
+import { getTransactionById } from '@/features/transactions/transaction-service'
+import type { TransactionKind } from '@/features/transactions/transaction-types'
+import { getTodayLocalDate } from '@/features/invoices/invoice-types'
+import type {
+  StatementDateRange,
+  StatementPeriod,
+} from '@/features/bank-statement/bank-statement-types'
 
 type BenefitTransactionStatementProps = {
   userId: string
   account: BankAccount
+  currentBalance?: number
+  isBalancePending: boolean
+  isBalanceError: boolean
+  isBalanceFetching: boolean
+  onRetryBalance: () => void
 }
 
-const pageSize = 8
+function getInitialCustomRange(today: string): StatementDateRange {
+  return getStatementDateRange('30-days', today, { from: '', to: null })
+}
 
 export function BenefitTransactionStatement({
   userId,
   account,
+  currentBalance,
+  isBalancePending,
+  isBalanceError,
+  isBalanceFetching,
+  onRetryBalance,
 }: BenefitTransactionStatementProps) {
-  const [page, setPage] = useState(1)
-  const [editingTransaction, setEditingTransaction] =
-    useState<TransactionRow | null>(null)
-  const query = useTransactions(userId, {
-    kind: 'all',
-    bankAccountId: account.id,
-    dueDateTo: getCurrentSaoPauloDate(),
-    search: '',
-    direction: 'all',
-    status: 'all',
-    sort: 'due_date_desc',
-    page,
-    pageSize,
+  const queryClient = useQueryClient()
+  const today = getTodayLocalDate()
+  const [period, setPeriod] = useState<StatementPeriod>('10-days')
+  const [customRange, setCustomRange] = useState<StatementDateRange>(() =>
+    getInitialCustomRange(today),
+  )
+  const [search, setSearch] = useState('')
+  const [debouncedSearch] = useDebouncedValue(search, 250)
+  const [editingTransactionId, setEditingTransactionId] = useState<
+    string | null
+  >(null)
+  const range = getStatementDateRange(period, today, customRange)
+  const statementQuery = useBankStatement(
+    userId,
+    account.id,
+    account.initial_balance_date ?? today,
+    range,
+    today,
+  )
+  const transactionQuery = useQuery({
+    queryKey: ['benefit-statement-transaction', userId, editingTransactionId],
+    queryFn: () => {
+      if (!editingTransactionId) {
+        throw new Error('Nenhum lançamento selecionado para edição.')
+      }
+
+      return getTransactionById(userId, editingTransactionId)
+    },
+    enabled: Boolean(editingTransactionId),
   })
-  const transactions = query.data?.items ?? []
-  const total = query.data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const displayedPage = Math.min(page, totalPages)
+  const allEntries = statementQuery.data?.entries ?? []
+  const entriesInRange = allEntries.filter(
+    (entry) =>
+      entry.date >= range.from && (!range.to || entry.date <= range.to),
+  )
+  const normalizedSearch = debouncedSearch.trim().toLocaleLowerCase('pt-BR')
+  const visibleEntries = normalizedSearch
+    ? entriesInRange.filter((entry) =>
+        entry.description.toLocaleLowerCase('pt-BR').includes(normalizedSearch),
+      )
+    : entriesInRange
+  const groups =
+    currentBalance === undefined || !statementQuery.data
+      ? []
+      : groupStatementEntries(
+          visibleEntries,
+          statementQuery.data.balanceMovements,
+          currentBalance,
+          today,
+          allEntries,
+        )
+  const hasError = statementQuery.isError || isBalanceError
+  const isLoading =
+    statementQuery.isPending ||
+    (isBalancePending && currentBalance === undefined)
+
+  async function retryLoading() {
+    await Promise.all([statementQuery.refetch(), onRetryBalance()])
+  }
+
+  async function closeEditor() {
+    setEditingTransactionId(null)
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ['bank-statement', userId, account.id],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ['accounts', userId, 'benefit-balances'],
+      }),
+    ])
+  }
+
+  const editingTransaction = transactionQuery.data
+  const editingKind: TransactionKind | undefined = editingTransaction
+    ? editingTransaction.series?.series_type ?? 'one_off'
+    : undefined
 
   return (
     <section
       aria-labelledby="benefit-statement-heading"
-      className="rounded-md border border-border bg-card p-4"
+      className="flex min-w-0 flex-col"
     >
-      <div className="mb-4 flex items-end justify-between gap-3">
-        <div>
-          <h2
-            id="benefit-statement-heading"
-            className="text-lg font-semibold tracking-tight"
+      <header className="mb-5">
+        <h2
+          id="benefit-statement-heading"
+          className="text-lg font-semibold tracking-tight"
+        >
+          Extrato
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Movimentações e saldo diário de {account.name}.
+        </p>
+      </header>
+
+      <StatementFilters
+        period={period}
+        customRange={customRange}
+        search={search}
+        onPeriodChange={setPeriod}
+        onSearchChange={setSearch}
+        onCustomRangeApply={(nextRange) => {
+          setCustomRange(nextRange)
+          setPeriod('custom')
+        }}
+      />
+
+      <div className="min-h-64 flex-1 rounded-md border border-border bg-card px-3 sm:px-5">
+        {hasError ? (
+          <div className="grid min-h-64 place-items-center py-8 text-center">
+            <div>
+              <p role="alert" className="text-sm text-destructive">
+                Não foi possível carregar o extrato ou o saldo desta conta.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-4"
+                onClick={() => void retryLoading()}
+                disabled={statementQuery.isFetching || isBalanceFetching}
+              >
+                <RefreshCw size={15} aria-hidden="true" />
+                Tentar novamente
+              </Button>
+            </div>
+          </div>
+        ) : isLoading ? (
+          <p
+            role="status"
+            className="py-8 text-center text-sm text-muted-foreground"
           >
-            Extrato
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Lançamentos até hoje vinculados a {account.name}.
+            Carregando extrato...
           </p>
-        </div>
-        <span className="shrink-0 text-xs text-muted-foreground">
-          {total} {total === 1 ? 'lançamento' : 'lançamentos'}
-        </span>
+        ) : groups.length === 0 ? (
+          <div className="py-12 text-center">
+            <p className="font-medium">Nenhum lançamento encontrado</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Tente outro período ou ajuste a busca.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-border/70">
+            {groups.map((group) => (
+              <StatementDayGroup
+                key={group.date}
+                group={group}
+                onEditEntry={(entry) =>
+                  setEditingTransactionId(entry.transactionId)
+                }
+              />
+            ))}
+          </div>
+        )}
       </div>
 
-      {query.isError ? (
-        <div className="space-y-3">
-          <p role="alert" className="text-sm text-destructive">
-            Não foi possível carregar o extrato desta conta.
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void query.refetch()}
-            disabled={query.isFetching}
+      {editingTransactionId &&
+        (transactionQuery.isPending || transactionQuery.isError) && (
+          <Dialog
+            open
+            title="Editar lançamento"
+            onOpenChange={(open) => {
+              if (!open) setEditingTransactionId(null)
+            }}
           >
-            Tentar novamente
-          </Button>
-        </div>
-      ) : transactions.length === 0 && !query.isPending ? (
-        <p className="rounded-md border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-          Ainda não há lançamentos nesta conta de benefícios.
-        </p>
-      ) : (
-        <TransactionList
-          transactions={transactions}
-          isLoading={query.isPending || query.isFetching}
-          onEdit={setEditingTransaction}
-        />
-      )}
+            <div className="space-y-4">
+              {transactionQuery.isError ? (
+                <>
+                  <p role="alert" className="text-sm text-destructive">
+                    Não foi possível carregar este lançamento para edição.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void transactionQuery.refetch()}
+                    disabled={transactionQuery.isFetching}
+                  >
+                    Tentar novamente
+                  </Button>
+                </>
+              ) : (
+                <p role="status" className="text-sm text-muted-foreground">
+                  Carregando lançamento...
+                </p>
+              )}
+            </div>
+          </Dialog>
+        )}
 
-      {!query.isError && total > 0 && (
-        <div className="mt-4 flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-muted-foreground">
-            Página {displayedPage} de {totalPages}
-          </p>
-          <Pagination
-            page={displayedPage}
-            totalPages={totalPages}
-            onChange={setPage}
-            disabled={query.isFetching}
-          />
-        </div>
-      )}
-
-      {editingTransaction && (
+      {editingTransaction && editingKind && (
         <TransactionFormDialog
           key={editingTransaction.id}
           open
           userId={userId}
-          kind={editingTransaction.series?.series_type ?? 'one_off'}
+          kind={editingKind}
           transaction={editingTransaction}
           onOpenChange={(open) => {
-            if (!open) {
-              setEditingTransaction(null)
-              setPage(1)
-            }
+            if (!open) void closeEditor()
           }}
         />
       )}

@@ -26,7 +26,7 @@ const items: Array<{
 ]
 
 type TransactionNavigationProps = {
-  activeKind: TransactionKind
+  activeKind: TransactionKind | null
   onChange: (kind: TransactionKind) => void
   className?: string
 }

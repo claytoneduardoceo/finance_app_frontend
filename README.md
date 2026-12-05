@@ -1,6 +1,6 @@
 # Finances Evolution
 
-Base de aplicação financeira construída com React, TypeScript e Vite. A aplicação inclui autenticação por email/senha com Supabase Auth, um dashboard protegido e as paletas Arctic Fintech e Midnight Cyan, ambas seguindo a preferência de modo claro/escuro do dispositivo.
+Base de aplicação financeira construída com React, TypeScript e Vite. A aplicação inclui autenticação por email/senha com Supabase Auth, um dashboard protegido e as paletas Arctic Fintech, Arctic Fintech Cinza, Evergreen Ledger e Copper Horizon, todas compatíveis com os modos claro e escuro.
 
 ## Requisitos
 

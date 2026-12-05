@@ -1,13 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TransactionFormValues } from '@/features/transactions/transaction-form-schema'
-import { createTransactionEntry } from '@/features/transactions/transaction-service'
+import {
+  createTransactionEntry,
+  reactivateSettledTransactionEntry,
+  settleTransactionEntry,
+} from '@/features/transactions/transaction-service'
 
-const { rpcMock } = vi.hoisted(() => ({
+const { rpcMock, fromMock, transactionQuery, settlementQuery } = vi.hoisted(() => ({
   rpcMock: vi.fn(),
+  fromMock: vi.fn(),
+  transactionQuery: {
+    select: vi.fn(),
+    eq: vi.fn(),
+    is: vi.fn(),
+    single: vi.fn(),
+  },
+  settlementQuery: {
+    insert: vi.fn(),
+    delete: vi.fn(),
+    eq: vi.fn(),
+    in: vi.fn(),
+    select: vi.fn(),
+  },
 }))
 
 vi.mock('@/lib/supabase/client', () => ({
-  createSupabaseClient: () => ({ rpc: rpcMock }),
+  createSupabaseClient: () => ({ rpc: rpcMock, from: fromMock }),
 }))
 
 const formValues: TransactionFormValues = {
@@ -45,6 +63,7 @@ const formValues: TransactionFormValues = {
   schedule_consider_holidays: false,
   schedule_adjustment: 'none',
   settled: false,
+  auto_settle_on_due_date: false,
   notes: '',
 }
 
@@ -90,5 +109,72 @@ describe('transaction creation budget periods', () => {
         }),
       }),
     )
+  })
+})
+
+describe('commitment settlement actions', () => {
+  const transaction = {
+    id: 'transaction-1',
+    status: 'partially_settled',
+    amount: 100,
+    payment_method: 'pix',
+    bank_account_id: 'bank-1',
+    card_account_id: null,
+    settlements: [{ amount: 25, settled_at: '2026-12-01T12:00:00.000Z' }],
+  }
+
+  beforeEach(() => {
+    fromMock.mockReset()
+    transactionQuery.select.mockReturnThis()
+    transactionQuery.eq.mockReturnThis()
+    transactionQuery.is.mockReturnThis()
+    transactionQuery.single.mockResolvedValue({ data: transaction, error: null })
+    settlementQuery.insert.mockReset().mockResolvedValue({ error: null })
+    settlementQuery.delete.mockReturnThis()
+    settlementQuery.eq.mockReturnThis()
+    settlementQuery.in.mockReturnThis()
+    settlementQuery.select.mockResolvedValue({
+      data: [{ id: 'settlement-2' }],
+      error: null,
+    })
+    fromMock.mockImplementation((table: string) =>
+      table === 'transactions' ? transactionQuery : settlementQuery,
+    )
+  })
+
+  it('settles only the remaining amount using today without editing the transaction', async () => {
+    await settleTransactionEntry('user-1', 'transaction-1', '2026-12-05')
+
+    expect(settlementQuery.insert).toHaveBeenCalledWith({
+      transaction_id: 'transaction-1',
+      settled_at: '2026-12-05T12:00:00.000Z',
+      amount: 75,
+      bank_account_id: 'bank-1',
+      card_account_id: null,
+      payment_method: 'pix',
+    })
+  })
+
+  it('does not add a settlement when the transaction is already fully paid', async () => {
+    transactionQuery.single.mockResolvedValue({
+      data: { ...transaction, status: 'settled', settlements: [{ amount: 100 }] },
+      error: null,
+    })
+
+    await expect(
+      settleTransactionEntry('user-1', 'transaction-1', '2026-12-05'),
+    ).rejects.toThrow('Esta movimentação já está totalmente realizada.')
+    expect(settlementQuery.insert).not.toHaveBeenCalled()
+  })
+
+  it('reactivates a settlement activity by removing only its settlement rows', async () => {
+    await reactivateSettledTransactionEntry('transaction-1', ['settlement-2'])
+
+    expect(settlementQuery.delete).toHaveBeenCalledOnce()
+    expect(settlementQuery.eq).toHaveBeenCalledWith(
+      'transaction_id',
+      'transaction-1',
+    )
+    expect(settlementQuery.in).toHaveBeenCalledWith('id', ['settlement-2'])
   })
 })

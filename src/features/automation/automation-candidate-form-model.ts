@@ -207,6 +207,13 @@ export function getAutomationCandidateFormDefaults(
   const date = getDateForDefaults(getString(data, 'data', 'date'))
   const installments = getNumber(data, 'parcelas', 'installment_count') ?? 1
   const kind = getCandidateKind(candidate, data)
+  const persistedAmountMode = getString(data, 'amount_mode')
+  const amountMode: TransactionFormValues['amount_mode'] =
+    persistedAmountMode === 'total' || persistedAmountMode === 'installment'
+      ? persistedAmountMode
+      : kind === 'installment'
+        ? 'total'
+        : 'installment'
   const amount = getNumber(data, 'valor', 'amount')
 
   return {
@@ -215,7 +222,7 @@ export function getAutomationCandidateFormDefaults(
       name: getString(data, 'descricao', 'description', 'estabelecimento'),
       direction,
       amount: amount === null ? '' : String(amount),
-      amount_mode: 'installment',
+      amount_mode: amountMode,
       series_mode: kind === 'installment' ? 'installment' : '',
       date,
       budget_month_offset: '0',
@@ -319,6 +326,7 @@ export function updateAutomationCandidateExtractedData(
     bank_account_id: account?.id ?? null,
     funcao: paymentFunction,
     payment_method: values.payment_method || null,
+    amount_mode: values.amount_mode,
     credit_account_id: values.payment_method === 'credit'
       ? values.credit_account_id || null
       : null,

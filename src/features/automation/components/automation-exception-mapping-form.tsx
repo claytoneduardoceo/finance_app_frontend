@@ -54,6 +54,7 @@ type AutomationExceptionMappingFormProps = {
   bankCards: BankCard[]
   optionsLoading: boolean
   open: boolean
+  forceGlobalSource?: boolean
   onClose: () => void
 }
 
@@ -64,6 +65,7 @@ export function AutomationExceptionMappingForm({
   bankCards,
   optionsLoading,
   open,
+  forceGlobalSource = false,
   onClose,
 }: AutomationExceptionMappingFormProps) {
   const queryClient = useQueryClient()
@@ -75,10 +77,13 @@ export function AutomationExceptionMappingForm({
   const mutation = useMutation({
     mutationFn: () =>
       saveAutomationExceptionRule(
-        buildAutomationExceptionRuleInput(draft, {
+      buildAutomationExceptionRuleInput(
+        forceGlobalSource ? { ...draft, source: 'all' } : draft,
+        {
           ruleId: rule?.id,
           bankCards,
-        }),
+        },
+      ),
       ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey })
@@ -158,24 +163,31 @@ export function AutomationExceptionMappingForm({
       <div className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField id="automation-map-source" label="Origem">
-            <Select
-              id="automation-map-source"
-              value={draft.source}
-              options={[
-                { value: 'all', label: 'Todas as origens' },
-                ...Object.entries(automationSourceLabels).map(
-                  ([value, label]) => ({ value, label }),
-                ),
-              ]}
-              onValueChange={(value) =>
-                setDraft((current) => ({
-                  ...current,
-                  source: value === 'all' || isAutomationSource(value)
-                    ? value
-                    : 'all',
-                }))
-              }
-            />
+            {forceGlobalSource ? (
+              <p className="rounded-md border border-border bg-muted/20 px-3 py-2 text-sm">
+                Todas as origens — usado pelas IAs de notificações e importações
+                financeiras.
+              </p>
+            ) : (
+              <Select
+                id="automation-map-source"
+                value={draft.source}
+                options={[
+                  { value: 'all', label: 'Todas as origens' },
+                  ...Object.entries(automationSourceLabels).map(
+                    ([value, label]) => ({ value, label }),
+                  ),
+                ]}
+                onValueChange={(value) =>
+                  setDraft((current) => ({
+                    ...current,
+                    source: value === 'all' || isAutomationSource(value)
+                      ? value
+                      : 'all',
+                  }))
+                }
+              />
+            )}
           </FormField>
           <FormField id="automation-map-mode" label="Como comparar">
             <Select
@@ -451,8 +463,8 @@ function TargetEditor({
                 }}
               />
               <p className="mt-1 text-xs text-muted-foreground">
-                Substitui a descrição gerada pela IA quando o texto de origem
-                corresponder.
+                Aplica este nome nos processamentos com IA quando o texto de
+                origem corresponder.
               </p>
             </FormField>
           ) : target.targetType === 'category' ? (

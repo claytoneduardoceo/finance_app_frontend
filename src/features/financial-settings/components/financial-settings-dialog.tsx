@@ -1,41 +1,42 @@
-import { useState } from 'react'
 import { CalendarDays, Gift, Tags, WalletCards } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
-import { AccountsManager } from '@/features/accounts/components/accounts-manager'
+import {
+  AccountsManager,
+  type AccountsManagerAction,
+} from '@/features/accounts/components/accounts-manager'
 import { CategoryManager } from '@/features/categories/components/category-manager'
 import { BenefitsManager } from '@/features/benefits/components/benefits-manager'
 import { HolidayManager } from '@/features/holidays/components/holiday-manager'
 
-type FinancialSection = 'accounts' | 'benefits' | 'categories' | 'holidays'
+export type FinancialSection =
+  | 'accounts'
+  | 'benefits'
+  | 'categories'
+  | 'holidays'
 
 type FinancialSettingsDialogProps = {
   open: boolean
   userId: string
+  activeSection: FinancialSection
+  accountAction?: AccountsManagerAction
+  onActiveSectionChange: (section: FinancialSection) => void
   onOpenChange: (open: boolean) => void
 }
 
 export function FinancialSettingsDialog({
   open,
   userId,
+  activeSection,
+  accountAction,
+  onActiveSectionChange,
   onOpenChange,
 }: FinancialSettingsDialogProps) {
-  const [activeSection, setActiveSection] =
-    useState<FinancialSection>('accounts')
-
-  function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) {
-      setActiveSection('accounts')
-    }
-
-    onOpenChange(nextOpen)
-  }
-
   return (
     <Dialog
       open={open}
       title="Finanças"
-      onOpenChange={handleOpenChange}
+      onOpenChange={onOpenChange}
       className="flex h-[min(42rem,calc(100dvh-2rem))] max-w-4xl flex-col overflow-hidden"
       contentClassName="flex h-full min-h-0 flex-col"
     >
@@ -53,7 +54,7 @@ export function FinancialSettingsDialog({
                 ? 'bg-card text-primary shadow-sm hover:bg-card'
                 : 'text-muted-foreground'
             }`}
-            onClick={() => setActiveSection('accounts')}
+            onClick={() => onActiveSectionChange('accounts')}
           >
             <WalletCards size={17} aria-hidden="true" />
             Contas
@@ -67,7 +68,7 @@ export function FinancialSettingsDialog({
                 ? 'bg-card text-primary shadow-sm hover:bg-card'
                 : 'text-muted-foreground'
             }`}
-            onClick={() => setActiveSection('benefits')}
+            onClick={() => onActiveSectionChange('benefits')}
           >
             <Gift size={17} aria-hidden="true" />
             Benefícios
@@ -81,7 +82,7 @@ export function FinancialSettingsDialog({
                 ? 'bg-card text-primary shadow-sm hover:bg-card'
                 : 'text-muted-foreground'
             }`}
-            onClick={() => setActiveSection('categories')}
+            onClick={() => onActiveSectionChange('categories')}
           >
             <Tags size={17} aria-hidden="true" />
             Categorias
@@ -95,7 +96,7 @@ export function FinancialSettingsDialog({
                 ? 'bg-card text-primary shadow-sm hover:bg-card'
                 : 'text-muted-foreground'
             }`}
-            onClick={() => setActiveSection('holidays')}
+            onClick={() => onActiveSectionChange('holidays')}
           >
             <CalendarDays size={17} aria-hidden="true" />
             Feriados
@@ -117,7 +118,10 @@ export function FinancialSettingsDialog({
         >
           {open &&
             (activeSection === 'accounts' ? (
-              <AccountsManager userId={userId} />
+              <AccountsManager
+                userId={userId}
+                initialAction={accountAction}
+              />
             ) : activeSection === 'benefits' ? (
               <BenefitsManager userId={userId} />
             ) : activeSection === 'categories' ? (

@@ -7,6 +7,50 @@ import {
 
 export type AccountOnboardingDraft = Tables<'account_onboarding_drafts'>
 export type AccountOnboardingFileType = 'csv' | 'pdf'
+export const CREDIT_IMPORT_DRAFT_SOURCE_TYPE = 'credit'
+export type CreditImportDraftStep = 'bank-account' | 6 | 7 | 8 | 9
+
+export function isCreditImportDraft(draft: AccountOnboardingDraft) {
+  return draft.source_file_type === CREDIT_IMPORT_DRAFT_SOURCE_TYPE
+}
+
+export function getCreditImportDraftBankAccountId(
+  draft: AccountOnboardingDraft,
+) {
+  if (!isCreditImportDraft(draft)) return null
+  const formValues = draft.account_form_values
+  if (
+    typeof formValues !== 'object' ||
+    formValues === null ||
+    Array.isArray(formValues)
+  ) {
+    return null
+  }
+  const bankAccountId = formValues.bank_account_id
+  return typeof bankAccountId === 'string' && bankAccountId.length > 0
+    ? bankAccountId
+    : null
+}
+
+export function getCreditImportDraftStep(draft: AccountOnboardingDraft) {
+  if (!isCreditImportDraft(draft)) return null
+  const formValues = draft.account_form_values
+  if (
+    typeof formValues !== 'object' ||
+    formValues === null ||
+    Array.isArray(formValues)
+  ) {
+    return null
+  }
+  const step = formValues.workflow_step
+  return step === 'bank-account' ||
+    step === 6 ||
+    step === 7 ||
+    step === 8 ||
+    step === 9
+    ? step
+    : null
+}
 
 export type AccountOnboardingDraftInput = Pick<
   TablesInsert<'account_onboarding_drafts'>,
@@ -18,6 +62,7 @@ export type AccountOnboardingDraftInput = Pick<
   | 'account_form_values'
 > & {
   account_form_values: Json
+  credit_onboarding_data?: Json | null
 }
 
 function throwConversationStateError(error: unknown): never {

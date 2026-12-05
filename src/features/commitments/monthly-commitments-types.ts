@@ -14,20 +14,29 @@ export type MonthlyCommitmentItem = {
   sourceId: string
   sourceType: 'transaction' | 'invoice' | 'settlement' | 'invoice_payment'
   date: string
+  paidDate?: string
   dueDate?: string
   direction: Exclude<TransactionDirection, 'transfer'>
   title: string
   detail: string
+  categoryName?: string | null
+  accountName?: string | null
+  paymentMethod?: string | null
+  recurrenceDetail?: string | null
   amount: number
   paidAmount: number
   scheduled: boolean
+  isAutomatic: boolean
+  wasAutomaticallySettled: boolean
   status?: string
   children?: MonthlyCommitmentChild[]
   invoice?: CreditCardInvoiceRow
+  settlementIds?: string[]
 }
 
 export type MonthlyCommitmentsResult = {
   items: MonthlyCommitmentItem[]
+  scheduledItems: MonthlyCommitmentItem[]
   expectedIncome: number
   expectedExpense: number
   actualIncome: number

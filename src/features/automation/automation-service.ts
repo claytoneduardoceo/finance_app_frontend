@@ -56,6 +56,17 @@ export type AutomationLogFilters = {
   outcome: AutomationLogOutcome | 'all'
 }
 
+const automationCandidateSelection = `id,candidate_number,candidate_type,extracted_data,missing_fields,
+  extraction_confidence,mapping_confidence,status,transaction_id,read_at,
+  created_at,event:automation_ingestion_events!automation_candidates_event_same_user_fkey(source,processing_result),
+  transaction:transactions!automation_candidates_transaction_same_user_fkey(
+    name,direction,amount,due_date,payment_method,
+    category:categories!transactions_category_same_user_fkey(name),
+    bank_account:bank_accounts!transactions_bank_account_same_user_fkey(
+      name,color,image_source,image_key,image_path
+    )
+  )` as const
+
 export const automationSourceLabels: Record<AutomationSource, string> = {
   email: 'Email',
   sms: 'SMS',
@@ -113,19 +124,7 @@ export async function getAutomationCandidatePage(
   const from = (page - 1) * pageSize
   let request = createSupabaseClient()
     .from('automation_candidates')
-    .select(
-      `id,candidate_number,candidate_type,extracted_data,missing_fields,
-      extraction_confidence,mapping_confidence,status,transaction_id,read_at,
-      created_at,event:automation_ingestion_events!automation_candidates_event_same_user_fkey(source,processing_result),
-      transaction:transactions!automation_candidates_transaction_same_user_fkey(
-        name,direction,amount,due_date,payment_method,
-        category:categories!transactions_category_same_user_fkey(name),
-        bank_account:bank_accounts!transactions_bank_account_same_user_fkey(
-          name,color,image_source,image_key,image_path
-        )
-      )`,
-      { count: 'exact' },
-    )
+    .select(automationCandidateSelection, { count: 'exact' })
     .eq('user_id', userId)
     .eq('status', status)
 
@@ -138,6 +137,64 @@ export async function getAutomationCandidatePage(
 
   if (error) throw error
   return { items: data ?? [], total: count ?? 0 }
+}
+
+export async function getRecentAutomationNotifications(userId: string) {
+  const client = createSupabaseClient()
+  const [insertedResult, contextResult] = await Promise.all([
+    client
+      .from('automation_candidates')
+      .select(automationCandidateSelection)
+      .eq('user_id', userId)
+      .eq('status', 'inserted')
+      .is('read_at', null)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(0, 4),
+    client
+      .from('automation_candidates')
+      .select(automationCandidateSelection)
+      .eq('user_id', userId)
+      .eq('status', 'needs_context')
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(0, 4),
+  ])
+
+  if (insertedResult.error) throw insertedResult.error
+  if (contextResult.error) throw contextResult.error
+
+  return [...(insertedResult.data ?? []), ...(contextResult.data ?? [])]
+    .sort((left, right) => {
+      const dateOrder =
+        new Date(right.created_at).getTime() -
+        new Date(left.created_at).getTime()
+      return dateOrder || left.id.localeCompare(right.id)
+    })
+    .slice(0, 5)
+}
+
+export async function getAutomationNotificationArchive(userId: string) {
+  const client = createSupabaseClient()
+  const pageSize = 500
+  const candidates: AutomationCandidate[] = []
+  let from = 0
+
+  while (true) {
+    const { data, error } = await client
+      .from('automation_candidates')
+      .select(automationCandidateSelection)
+      .eq('user_id', userId)
+      .in('status', ['inserted', 'needs_context'])
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, from + pageSize - 1)
+
+    if (error) throw error
+    candidates.push(...(data ?? []))
+    if (!data || data.length < pageSize) return candidates
+    from += pageSize
+  }
 }
 
 export type AutomationCandidate = Awaited<
@@ -369,6 +426,7 @@ export async function getAutomationCommitments(userId: string) {
     .from('recurring_series')
     .select('id,name,series_type,is_active')
     .eq('user_id', userId)
+    .is('deleted_at', null)
     .eq('is_active', true)
     .order('name')
 

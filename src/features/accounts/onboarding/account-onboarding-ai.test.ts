@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   analyzeRecurrenceGroupBatch,
+  classifyCreditCardPurchases,
   classifyStatementTransactionBatch,
   createTransactionReviewQuestion,
   interpretTransactionReviewAnswer,
@@ -110,6 +111,44 @@ describe('account onboarding AI analysis', () => {
       }],
       [],
     )).rejects.toThrow('A IA não retornou todos os itens deste lote.')
+  })
+
+  it('sends only purchase fields needed for category suggestions', async () => {
+    const category = makeCategory(
+      '00000000-0000-4000-8000-000000000001',
+      'expense',
+      'Alimentação',
+    )
+    mocks.sendAiAssistantPrompt.mockResolvedValue({
+      model: 'gpt-5-nano',
+      text: JSON.stringify({
+        purchases: [{
+          source_key: 'credit-purchase-00001',
+          category_id: category.id,
+          confidence: 0.95,
+        }],
+      }),
+    })
+
+    await expect(classifyCreditCardPurchases([{
+      source_key: 'credit-purchase-00001',
+      purchase_date: '2026-12-01',
+      description: 'CAFETERIA EXEMPLO',
+      amount: '25.00',
+      installment_number: null,
+      installment_count: null,
+      last_four_digits: '9876',
+    }], [category])).resolves.toEqual([{
+      source_key: 'credit-purchase-00001',
+      category_id: category.id,
+      confidence: 0.95,
+    }])
+
+    const prompt = mocks.sendAiAssistantPrompt.mock.calls[0][0]
+    expect(prompt).toContain('CAFETERIA EXEMPLO')
+    expect(prompt).not.toContain('9876')
+    expect(prompt).not.toContain('last_four_digits')
+    expect(prompt).not.toContain('Rua Confidencial')
   })
 
   it('keeps negative recurrence decisions for every group', async () => {

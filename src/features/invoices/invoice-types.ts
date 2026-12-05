@@ -2,7 +2,7 @@ import type { Database } from '@/lib/supabase/database.types'
 
 export type CreditCardInvoiceRow = Pick<
   Database['public']['Tables']['credit_card_invoices']['Row'],
-  'id' | 'period_start' | 'closing_date' | 'due_date'
+  'id' | 'card_account_id' | 'period_start' | 'closing_date' | 'due_date'
 > & {
   card_account: {
     name: string
@@ -66,6 +66,20 @@ export function getInvoiceItemGroups(
   return groups.filter((group) => group.items.length > 0)
 }
 
+export function getInvoiceCategoryTotals(items: CreditCardInvoiceItem[]) {
+  const totals = new Map<string, number>()
+
+  for (const item of items) {
+    if (item.status === 'cancelled') continue
+    const category = item.category?.name ?? 'Sem categoria'
+    totals.set(category, (totals.get(category) ?? 0) + item.amount)
+  }
+
+  return [...totals.entries()]
+    .map(([name, total]) => ({ name, total }))
+    .sort((left, right) => right.total - left.total)
+}
+
 export function getInvoiceInstallmentLabel(
   item: CreditCardInvoiceItem,
 ): string | null {
@@ -118,4 +132,12 @@ export function getInvoiceStatus(invoice: CreditCardInvoiceRow) {
   if (invoice.due_date < today) return 'Vencida'
   if (paid > 0) return 'Parcial'
   return 'Fechada'
+}
+
+export function getInvoiceDisplayStatus(invoice: CreditCardInvoiceRow) {
+  const status = getInvoiceStatus(invoice)
+  if (status === 'Antecipada') return 'Paga'
+  if (status === 'Fechada') return 'Aberta'
+  if (status === 'Aberta') return 'Futura'
+  return status
 }

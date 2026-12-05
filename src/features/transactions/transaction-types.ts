@@ -95,7 +95,7 @@ export type FinancialSeriesRow = Pick<
   | 'amount' | 'amount_rule' | 'start_date' | 'end_date' | 'frequency'
   | 'interval_count' | 'recurrence_kind' | 'installment_count'
   | 'installment_total' | 'schedule_rule' | 'category_id' | 'payment_method'
-  | 'budget_month_offset'
+  | 'budget_month_offset' | 'auto_settle_on_due_date' | 'auto_settle_from'
 > & {
   category: { name: string; color: string; icon: string } | null
   bank_account: { name: string; bank_name: string | null } | null

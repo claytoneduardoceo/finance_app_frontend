@@ -39,6 +39,7 @@ import {
   classifyStatementTransactionBatch,
   type StatementTransactionClassification,
 } from '@/features/accounts/onboarding/account-onboarding-ai'
+import { getAutomationExceptionRules } from '@/features/automation/automation-service'
 import { AccountOnboardingTransactionsChat } from '@/features/accounts/onboarding/components/account-onboarding-transactions-chat'
 import {
   parseAccountStatementTransactions,
@@ -317,6 +318,10 @@ export function AccountOnboardingTransactionsStep({
   const [isSaving, setIsSaving] = useState(false)
   const categoriesQuery = useCategories(userId)
   const accountsQuery = useAccounts(userId)
+  const automationMappingsQuery = useQuery({
+    queryKey: ['automation-exception-rules', userId],
+    queryFn: () => getAutomationExceptionRules(userId),
+  })
   const categories = useMemo(
     () => categoriesQuery.data?.categories ?? [],
     [categoriesQuery.data?.categories],
@@ -359,7 +364,9 @@ export function AccountOnboardingTransactionsStep({
   }
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0)
   const processed = total - counts.pending_ai
-  const isDataReady = Boolean(categoriesQuery.data && accounts)
+  const isDataReady = Boolean(
+    categoriesQuery.data && accounts && automationMappingsQuery.data,
+  )
   const isReviewReady =
     isDataReady &&
     !itemsQuery.isPending &&
@@ -372,6 +379,7 @@ export function AccountOnboardingTransactionsStep({
   const hasReviewLoadError =
     categoriesQuery.isError ||
     accountsQuery.isError ||
+    automationMappingsQuery.isError ||
     itemsQuery.isError ||
     countsQuery.isError ||
     Boolean(processingError)
@@ -421,7 +429,8 @@ export function AccountOnboardingTransactionsStep({
       isProcessing ||
       !isDataReady ||
       categoriesQuery.isError ||
-      accountsQuery.isError
+      accountsQuery.isError ||
+      automationMappingsQuery.isError
     ) return
     setIsProcessing(true)
     setProcessingError(null)
@@ -603,6 +612,7 @@ export function AccountOnboardingTransactionsStep({
             classifications = await classifyStatementTransactionBatch(
               uncertainRows,
               categories,
+              automationMappingsQuery.data ?? [],
             )
           } catch (error) {
             await upsertAccountOnboardingItems(
@@ -675,6 +685,8 @@ export function AccountOnboardingTransactionsStep({
     }
   }, [
     accountsQuery.isError,
+    automationMappingsQuery.data,
+    automationMappingsQuery.isError,
     categories,
     categoriesQuery.isError,
     draftId,
@@ -693,6 +705,7 @@ export function AccountOnboardingTransactionsStep({
       !isDataReady ||
       categoriesQuery.isError ||
       accountsQuery.isError ||
+      automationMappingsQuery.isError ||
       itemsQuery.isPending ||
       itemsQuery.isError ||
       countsQuery.isPending ||
@@ -711,6 +724,7 @@ export function AccountOnboardingTransactionsStep({
     void Promise.resolve().then(processHistory)
   }, [
     accountsQuery.isError,
+    automationMappingsQuery.isError,
     categoriesQuery.isError,
     counts.pending_ai,
     counts.needs_review,
@@ -1337,7 +1351,7 @@ export function AccountOnboardingTransactionsStep({
 
       {!isDataReady && (
         <p role="status" className="text-sm text-muted-foreground">
-          Carregando categorias e contas para análise...
+          Carregando categorias, contas e mapeamentos para análise...
         </p>
       )}
       {manualReviewFallbackCount > 0 && (
@@ -1348,10 +1362,26 @@ export function AccountOnboardingTransactionsStep({
           restante do extrato continuou sendo processado.
         </p>
       )}
-      {(categoriesQuery.isError || accountsQuery.isError) && (
-        <p role="alert" className="text-sm text-destructive">
-          Não foi possível carregar categorias ou contas necessárias para a revisão.
-        </p>
+      {(categoriesQuery.isError ||
+        accountsQuery.isError ||
+        automationMappingsQuery.isError) && (
+        <div className="flex flex-col gap-3 rounded-md border border-destructive/30 bg-destructive/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <p role="alert" className="text-sm text-destructive">
+            Não foi possível carregar categorias, contas ou mapeamentos
+            necessários para a revisão.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              void categoriesQuery.refetch()
+              void accountsQuery.refetch()
+              void automationMappingsQuery.refetch()
+            }}
+          >
+            Recarregar
+          </Button>
+        </div>
       )}
       {countsQuery.isError && (
         <p role="alert" className="text-sm text-destructive">

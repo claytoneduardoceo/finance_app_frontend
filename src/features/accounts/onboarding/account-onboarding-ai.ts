@@ -1,7 +1,13 @@
 import { z } from 'zod'
 import { sendAiAssistantPrompt } from '@/features/ai/ai-assistant-service'
 import type { Category } from '@/features/categories/category-service'
+import type { AutomationExceptionRuleWithTargets } from '@/features/automation/automation-service'
+import {
+  getApplicableAutomationMappings,
+  getMappedAutomationTarget,
+} from '@/features/automation/automation-mapping-matcher'
 import type { ParsedStatementTransaction } from '@/features/accounts/onboarding/account-statement-transactions'
+import type { ParsedCreditCardPurchase } from '@/features/accounts/onboarding/credit-card-statement'
 
 const paymentMethods = [
   'cash',
@@ -25,6 +31,14 @@ const transactionClassificationSchema = z.object({
     recurrence_hint: z.enum(['none', 'bill', 'subscription', 'installment', 'income']),
     confidence: z.number().min(0).max(1),
     reason: z.string().max(240),
+  })),
+})
+
+const creditPurchaseClassificationSchema = z.object({
+  purchases: z.array(z.object({
+    source_key: z.string(),
+    category_id: z.string().uuid().nullable(),
+    confidence: z.number().min(0).max(1),
   })),
 })
 
@@ -206,10 +220,49 @@ function getExplicitDirection(answer: string) {
   return matches.length === 1 ? matches[0]?.direction ?? null : null
 }
 
+function getPromptMappings(
+  description: string,
+  rules: AutomationExceptionRuleWithTargets[],
+  categories: Category[],
+  supportedTargets: string[],
+) {
+  return getApplicableAutomationMappings(description, rules)
+    .map((mapping) => ({
+      text: mapping.match_value,
+      match_mode: mapping.match_mode,
+      priority: mapping.priority,
+      targets: mapping.targets
+        .filter((target) => supportedTargets.includes(target.target_type))
+        .map((target) => ({
+          type: target.target_type,
+          value: target.value,
+          label: target.target_type === 'category'
+            ? categories.find((category) => category.id === target.value)?.name ??
+              target.value
+            : target.value,
+        })),
+    }))
+    .filter((mapping) => mapping.targets.length > 0)
+}
+
+function isPaymentMethod(value: string): value is (typeof paymentMethods)[number] {
+  return (paymentMethods as readonly string[]).includes(value)
+}
+
 export async function classifyStatementTransactionBatch(
   rows: ParsedStatementTransaction[],
   categories: Category[],
+  mappingRules: AutomationExceptionRuleWithTargets[] = [],
 ): Promise<StatementTransactionClassification[]> {
+  const mappedContext = rows.map((row) => ({
+    source_key: row.source_key,
+    mappings: getPromptMappings(
+      row.description,
+      mappingRules,
+      categories,
+      ['category', 'transaction_direction', 'payment_method', 'description'],
+    ),
+  })).filter((row) => row.mappings.length > 0)
   const prompt = [
     'Classifique as movimentações de extrato financeiro fornecidas, sem criar lançamentos.',
     'Retorne somente JSON válido no formato {"transactions":[{"source_key":"...","name":"...","direction":"expense|income|transfer","category_id":"UUID ou null","payment_method":"valor permitido ou null","event_type":"ordinary|transfer|refund|reversal|installment","recurrence_hint":"none|bill|subscription|installment|income","confidence":0.0,"reason":"..."}]}.',
@@ -220,8 +273,11 @@ export async function classifyStatementTransactionBatch(
     'Estorno, reembolso, cancelamento e movimentação ambígua devem ter baixa confiança ou event_type apropriado; nunca trate como renda habitual sem evidência.',
     'Não invente datas, valores, conta de destino, origem ou contexto. Se incerto, use null para categoria/método e reduza confidence.',
     'payment_method aceitos: cash, pix, debit, credit, bank_transfer, direct_debit, boleto, other. Não use benefit_card nem payroll_deduction neste fluxo de conta bancária.',
+    'Mapeamentos explícitos do usuário são regras globais por texto: quando houver correspondência, respeite seus destinos válidos. Em conflito, a regra com menor prioridade numérica vence.',
     'Categorias:',
     JSON.stringify(categoryCatalog(categories)),
+    'Mapeamentos correspondentes:',
+    JSON.stringify(mappedContext),
     'Movimentações:',
     JSON.stringify(rows.map((row) => ({
       source_key: row.source_key,
@@ -237,7 +293,167 @@ export async function classifyStatementTransactionBatch(
   })
   const result = extractJson(response.text, transactionClassificationSchema)
   ensureExactKeys(result.transactions, rows.map((row) => row.source_key), 'itens')
-  return result.transactions
+  const rowsByKey = new Map(rows.map((row) => [row.source_key, row]))
+
+  return result.transactions.map((classification) => {
+    const row = rowsByKey.get(classification.source_key)
+    if (!row) return classification
+    const mappings = getApplicableAutomationMappings(
+      row.description,
+      mappingRules,
+    )
+    const mappedDirection = getMappedAutomationTarget(
+      mappings,
+      'transaction_direction',
+    )
+    const hasMappedDirection =
+      mappedDirection === 'income' ||
+      mappedDirection === 'expense' ||
+      mappedDirection === 'transfer'
+    const direction = hasMappedDirection
+      ? mappedDirection
+      : classification.direction
+    const mappedCategoryId = getMappedAutomationTarget(mappings, 'category')
+    const mappedCategory = categories.find(
+      (category) =>
+        category.id === mappedCategoryId &&
+        category.is_active &&
+        direction !== 'transfer' &&
+        category.category_type === direction,
+    )
+    const currentCategory = categories.find(
+      (category) => category.id === classification.category_id,
+    )
+    const mappedPaymentMethod = getMappedAutomationTarget(
+      mappings,
+      'payment_method',
+    )
+    const mappedDescription = getMappedAutomationTarget(
+      mappings,
+      'description',
+    )
+
+    return {
+      ...classification,
+      name:
+        mappedDescription && mappedDescription.length <= 100
+          ? mappedDescription
+          : classification.name,
+      direction,
+      category_id: mappedCategory
+        ? mappedCategory.id
+        : direction !== classification.direction &&
+            currentCategory?.category_type !== direction
+          ? null
+          : classification.category_id,
+      payment_method:
+        mappedPaymentMethod && isPaymentMethod(mappedPaymentMethod)
+          ? mappedPaymentMethod
+          : classification.payment_method,
+      ...(hasMappedDirection
+        ? {
+            event_type:
+              direction === 'transfer'
+                ? 'transfer'
+                : classification.event_type === 'transfer'
+                  ? 'ordinary'
+                  : classification.event_type,
+          }
+        : {}),
+    }
+  })
+}
+
+export async function classifyCreditCardPurchases(
+  purchases: ParsedCreditCardPurchase[],
+  categories: Category[],
+  mappingRules: AutomationExceptionRuleWithTargets[] = [],
+) {
+  const activeExpenseCategories = categories.filter(
+    (category) =>
+      category.is_active && category.category_type === 'expense',
+  )
+  const expenseCategories = categoryCatalog(activeExpenseCategories)
+  const classifications: Array<{
+    source_key: string
+    category_id: string | null
+    confidence: number
+    description?: string
+  }> = []
+
+  for (let offset = 0; offset < purchases.length; offset += 20) {
+    const batch = purchases.slice(offset, offset + 20)
+    const mappedContext = batch.map((purchase) => ({
+      source_key: purchase.source_key,
+      mappings: getPromptMappings(
+        purchase.description,
+        mappingRules,
+        categories,
+        ['category', 'description'],
+      ),
+    })).filter((purchase) => purchase.mappings.length > 0)
+    const prompt = [
+      'Sugira categorias de despesa para compras de cartão de crédito.',
+      'Retorne somente JSON válido no formato {"purchases":[{"source_key":"...","category_id":"UUID ou null","confidence":0.0}]}.',
+      'Use apenas IDs da lista de categorias. Se não houver certeza, use null e baixa confiança.',
+      'Mapeamentos explícitos do usuário são regras globais por texto: respeite os destinos correspondentes. Em conflito, a regra com menor prioridade numérica vence.',
+      'Oculte ou ignore qualquer dado pessoal que apareça em uma descrição. Não tente identificar titular, cartão ou endereço.',
+      'Você receberá somente data, valor, descrição comercial e indicação de parcela; não solicite nem infira dados de cartão.',
+      'Categorias disponíveis:',
+      JSON.stringify(expenseCategories),
+      'Mapeamentos correspondentes:',
+      JSON.stringify(mappedContext),
+      'Compras:',
+      JSON.stringify(batch.map((purchase) => ({
+        source_key: purchase.source_key,
+        date: purchase.purchase_date,
+        amount: purchase.amount,
+        description: purchase.description.slice(0, 180),
+        is_installment: purchase.installment_count !== null,
+      }))),
+    ].join('\n')
+    const response = await sendAiAssistantPrompt(prompt, {
+      reasoningEffort: 'low',
+    })
+    const result = extractJson(response.text, creditPurchaseClassificationSchema)
+    ensureExactKeys(result.purchases, batch.map((purchase) => purchase.source_key), 'compras')
+    for (const classification of result.purchases) {
+      if (
+        classification.category_id &&
+        !expenseCategories.some((category) => category.id === classification.category_id)
+      ) {
+        throw new Error('A IA sugeriu uma categoria de despesa indisponível.')
+      }
+    }
+    const purchaseByKey = new Map(
+      batch.map((purchase) => [purchase.source_key, purchase]),
+    )
+    classifications.push(...result.purchases.map((classification) => {
+      const purchase = purchaseByKey.get(classification.source_key)
+      if (!purchase) return classification
+      const mappings = getApplicableAutomationMappings(
+        purchase.description,
+        mappingRules,
+      )
+      const mappedCategoryId = getMappedAutomationTarget(mappings, 'category')
+      const mappedCategory = activeExpenseCategories.find(
+        (category) => category.id === mappedCategoryId,
+      )
+      const mappedDescription = getMappedAutomationTarget(
+        mappings,
+        'description',
+      )
+      return {
+        ...classification,
+        category_id: mappedCategory?.id ?? classification.category_id,
+        ...(mappedDescription && mappedDescription.length <= 180
+          ? { description: mappedDescription }
+          : {}),
+      }
+    }))
+  }
+
+  return classifications
 }
 
 export async function analyzeRecurrenceGroupBatch(

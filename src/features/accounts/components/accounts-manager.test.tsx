@@ -106,6 +106,7 @@ const onboardingDraftFixture: AccountOnboardingDraft = {
   user_id: 'user-1',
   completed_at: null,
   created_bank_account_id: null,
+  credit_onboarding_data: null,
   current_step: 2,
   source_file_name: 'extrato.csv',
   source_file_type: 'csv',

@@ -36,7 +36,10 @@ export const bankAccountFormSchema = z.object({
   initial_balance_date: z
     .string()
     .refine(isValidDate, 'Informe uma data válida.'),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Escolha uma cor válida.'),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'Escolha uma cor válida.')
+    .transform((value) => value.toUpperCase()),
   image_key: z.string(),
   payment_methods: z.array(
     z.enum([
@@ -57,7 +60,12 @@ export type BankAccountFormValues = z.infer<typeof bankAccountFormSchema>
 
 export const cardAccountFormSchema = z.object({
   name: z.string().trim().min(1, 'Informe um nome para a conta.').max(80),
-  bank_account_id: z.string().min(1, 'Selecione uma conta bancária.'),
+  bank_account_id: z.string(),
+  institution_name: z
+    .string()
+    .trim()
+    .min(1, 'Informe a instituição emissora.')
+    .max(100, 'Use até 100 caracteres.'),
   credit_limit: z
     .string()
     .regex(

@@ -1,14 +1,14 @@
 import { createSupabaseClient } from '@/lib/supabase/client'
-import type { ColorMode, ThemeName } from '@/features/theme/theme-context'
+import {
+  isThemeName,
+  type ColorMode,
+  type ThemeName,
+} from '@/features/theme/theme-context'
 import type { Json } from '@/lib/supabase/database.types'
 
 export type UserPreferences = {
   theme: ThemeName
   colorMode: ColorMode
-}
-
-function isThemeName(value: string): value is ThemeName {
-  return value === 'arctic' || value === 'midnight'
 }
 
 function isColorMode(value: string): value is ColorMode {

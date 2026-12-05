@@ -32,6 +32,7 @@ describe('financial account form schemas', () => {
     const validAccount = {
       name: 'Nubank Platinum',
       bank_account_id: 'bank-account-1',
+      institution_name: 'Nubank',
       credit_limit: '',
       closing_day: '31',
       due_day: '1',

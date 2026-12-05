@@ -132,8 +132,8 @@ export function AutomationExceptionMappings({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <p className="max-w-2xl text-sm text-muted-foreground">
           Associe um texto de origem a vários destinos, com no máximo um
-          destino de cada tipo. As regras ainda não são aplicadas
-          automaticamente.
+          destino de cada tipo. Regras globais também orientam a IA ao revisar
+          faturas de crédito e extratos bancários.
         </p>
         <Button
           type="button"

@@ -31,7 +31,7 @@ export function FinancialSettingsTrigger({
         className="shrink-0 text-primary"
         aria-hidden="true"
       />
-      Finanças
+      Configurações
     </Button>
   )
 }

@@ -3,6 +3,22 @@ import type {
   MonthlyCommitmentItem,
 } from '@/features/commitments/monthly-commitments-types'
 
+export const COMMITMENT_SOON_WINDOW_DAYS = 7
+
+export function isAutomaticPaymentScheduledForDate(
+  dueDate: string,
+  series: {
+    is_active: boolean
+    auto_settle_on_due_date: boolean
+    auto_settle_from: string | null
+  },
+) {
+  return series.is_active &&
+    series.auto_settle_on_due_date &&
+    series.auto_settle_from !== null &&
+    dueDate >= series.auto_settle_from
+}
+
 export type MonthlyCommitmentStatus =
   | 'Realizada'
   | 'Parcial'
@@ -12,6 +28,25 @@ export type MonthlyCommitmentStatus =
   | 'Pendente'
   | 'Aberta'
   | 'Fechada'
+
+export function getRemainingCommitmentAmount(item: MonthlyCommitmentItem) {
+  return Math.max(0, item.amount - item.paidAmount)
+}
+
+export function isCommitmentCompleted(item: MonthlyCommitmentItem) {
+  return getRemainingCommitmentAmount(item) === 0
+}
+
+export function isCommitmentDueSoon(item: MonthlyCommitmentItem, today: string) {
+  if (!item.scheduled || isCommitmentCompleted(item)) return false
+  const dueDate = item.dueDate ?? item.date
+  if (dueDate < today) return false
+  const [year, month, day] = today.split('-').map(Number)
+  const lastSoonDate = new Date(
+    Date.UTC(year, month - 1, day + COMMITMENT_SOON_WINDOW_DAYS),
+  ).toISOString().slice(0, 10)
+  return dueDate <= lastSoonDate
+}
 
 export function getExpectedCommitmentTotals(items: MonthlyCommitmentItem[]) {
   return items.reduce(
@@ -50,7 +85,7 @@ export function getMonthlyCommitmentStatus(
 ): MonthlyCommitmentStatus {
   if (!item.scheduled) return 'Realizada'
 
-  const remaining = Math.max(0, item.amount - item.paidAmount)
+  const remaining = getRemainingCommitmentAmount(item)
   if (remaining === 0) return 'Realizada'
   const dueDate = item.dueDate ?? item.date
   if (dueDate < today) return 'Vencida'
@@ -67,6 +102,6 @@ export function getOutstandingOverdue(items: MonthlyCommitmentItem[], today: str
   return items.reduce((total, item) => {
     const dueDate = item.dueDate ?? item.date
     if (!item.scheduled || dueDate >= today) return total
-    return total + Math.max(0, item.amount - item.paidAmount)
+    return total + getRemainingCommitmentAmount(item)
   }, 0)
 }
