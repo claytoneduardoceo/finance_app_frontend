@@ -81,6 +81,13 @@ export function getAutomationProcessingErrorDetail(code: string): string {
   }
 }
 
+export function getAutomationStoredErrorDetail(
+  processingResult: Json | null | undefined,
+): string | null {
+  const result = getJsonObject(processingResult ?? undefined)
+  return result ? getJsonString(result.detail) : null
+}
+
 export function getAutomationProcessingStatusLabel(status: string): string {
   switch (status) {
     case 'received':

@@ -78,6 +78,33 @@ const themePalettes: Record<
     ],
     primaryShade: { light: 7, dark: 7 },
   },
+  'arctic-balance': {
+    brand: [
+      '#edf4f6',
+      '#e0ebee',
+      '#cbdfe3',
+      '#adcdd2',
+      '#82b5bd',
+      '#5d9ba6',
+      '#347c89',
+      '#2c6672',
+      '#244f59',
+      '#1d3d45',
+    ],
+    danger: [
+      '#fff0f3',
+      '#ffdee5',
+      '#ffc0cd',
+      '#ff9fb2',
+      '#ff8095',
+      '#d94a6b',
+      '#b42348',
+      '#941d3c',
+      '#721730',
+      '#541124',
+    ],
+    primaryShade: { light: 6, dark: 4 },
+  },
   evergreen: {
     brand: [
       '#e8f6f0',

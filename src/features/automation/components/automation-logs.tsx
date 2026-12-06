@@ -19,6 +19,7 @@ import {
   getAutomationProcessingErrorDetail,
   getAutomationProcessingErrorLabel,
   getAutomationProcessingStatusLabel,
+  getAutomationStoredErrorDetail,
   getAutomationSourceLabel,
 } from '@/features/automation/automation-utils'
 
@@ -160,7 +161,9 @@ export function AutomationLogs({ userId }: AutomationLogsProps) {
                     {getAutomationProcessingErrorLabel(item.error_code)}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    {getAutomationProcessingErrorDetail(item.error_code)}
+                    {getAutomationStoredErrorDetail(
+                      item.event?.processing_result,
+                    ) ?? getAutomationProcessingErrorDetail(item.error_code)}
                   </p>
                 </div>
               )}

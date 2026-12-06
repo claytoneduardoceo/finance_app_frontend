@@ -87,6 +87,32 @@
     radial-gradient(ellipse at 92% 88%, color-mix(in srgb, var(--app-primary) 6%, transparent), transparent 58%);
 }
 
+:root[data-theme="arctic-balance"] {
+  --app-background: #f3f6f7;
+  --app-foreground: #1d3444;
+  --app-card: #ffffff;
+  --app-primary: #347c89;
+  --app-primary-foreground: #ffffff;
+  --app-accent: #75aeb7;
+  --app-muted: #e8eef0;
+  --app-muted-foreground: #586c76;
+  --app-border: #d5e0e3;
+  --app-destructive: #b42348;
+  --app-destructive-foreground: #ffffff;
+  --app-income: #137a4b;
+  --app-expense: #c63562;
+  --app-transfer: #2563a6;
+  --app-benefit: #7652a8;
+  --app-investment: #9a6810;
+  --app-balance-gradient: linear-gradient(135deg, #dfecef 0%, #fdfefe 78%);
+  --app-balance-foreground: #1d3444;
+  --app-balance-muted: #586c76;
+  --app-card-shadow: 0 16px 38px -28px rgb(29 52 68 / 22%);
+  --app-auth-glow:
+    radial-gradient(ellipse at 12% 8%, color-mix(in srgb, var(--app-accent) 10%, transparent), transparent 62%),
+    radial-gradient(ellipse at 92% 88%, color-mix(in srgb, var(--app-primary) 7%, transparent), transparent 58%);
+}
+
 :root[data-theme="evergreen"] {
   --app-background: #f1f7f4;
   --app-foreground: #18362f;
@@ -221,6 +247,33 @@
       radial-gradient(ellipse at 92% 88%, color-mix(in srgb, var(--app-primary) 5%, transparent), transparent 58%);
   }
 
+  :root[data-theme="arctic-balance"]:not([data-color-mode="light"]) {
+    color-scheme: dark;
+    --app-background: #111b22;
+    --app-foreground: #e8f0f3;
+    --app-card: #19262e;
+    --app-primary: #82b5bd;
+    --app-primary-foreground: #10272d;
+    --app-accent: #9fc7cc;
+    --app-muted: #223139;
+    --app-muted-foreground: #afc0c7;
+    --app-border: #354a54;
+    --app-destructive: #ff8095;
+    --app-destructive-foreground: #34101a;
+    --app-income: #58d68d;
+    --app-expense: #fb829d;
+    --app-transfer: #78bdf8;
+    --app-benefit: #ceb5ff;
+    --app-investment: #ffd075;
+    --app-balance-gradient: linear-gradient(135deg, #1d343d 0%, #263e47 100%);
+    --app-balance-foreground: #f1f8fa;
+    --app-balance-muted: #c0d3d8;
+    --app-card-shadow: 0 18px 42px -30px rgb(0 0 0 / 42%);
+    --app-auth-glow:
+      radial-gradient(ellipse at 12% 8%, color-mix(in srgb, var(--app-accent) 9%, transparent), transparent 62%),
+      radial-gradient(ellipse at 92% 88%, color-mix(in srgb, var(--app-primary) 6%, transparent), transparent 58%);
+  }
+
   :root[data-theme="evergreen"]:not([data-color-mode="light"]) {
     color-scheme: dark;
     --app-background: #0c1b18;
@@ -327,6 +380,32 @@
   --app-auth-glow:
     radial-gradient(ellipse at 12% 8%, color-mix(in srgb, var(--app-accent) 8%, transparent), transparent 62%),
     radial-gradient(ellipse at 92% 88%, color-mix(in srgb, var(--app-primary) 5%, transparent), transparent 58%);
+}
+
+:root[data-color-mode="dark"][data-theme="arctic-balance"] {
+  --app-background: #111b22;
+  --app-foreground: #e8f0f3;
+  --app-card: #19262e;
+  --app-primary: #82b5bd;
+  --app-primary-foreground: #10272d;
+  --app-accent: #9fc7cc;
+  --app-muted: #223139;
+  --app-muted-foreground: #afc0c7;
+  --app-border: #354a54;
+  --app-destructive: #ff8095;
+  --app-destructive-foreground: #34101a;
+  --app-income: #58d68d;
+  --app-expense: #fb829d;
+  --app-transfer: #78bdf8;
+  --app-benefit: #ceb5ff;
+  --app-investment: #ffd075;
+  --app-balance-gradient: linear-gradient(135deg, #1d343d 0%, #263e47 100%);
+  --app-balance-foreground: #f1f8fa;
+  --app-balance-muted: #c0d3d8;
+  --app-card-shadow: 0 18px 42px -30px rgb(0 0 0 / 42%);
+  --app-auth-glow:
+    radial-gradient(ellipse at 12% 8%, color-mix(in srgb, var(--app-accent) 9%, transparent), transparent 62%),
+    radial-gradient(ellipse at 92% 88%, color-mix(in srgb, var(--app-primary) 6%, transparent), transparent 58%);
 }
 
 :root[data-color-mode="dark"][data-theme="evergreen"] {
@@ -443,6 +522,13 @@ body {
   --preview-surface: #ffffff;
   --preview-primary: #536773;
   --preview-accent: #a4b2bb;
+}
+
+.theme-preview[data-palette="arctic-balance"] {
+  --preview-background: #f3f6f7;
+  --preview-surface: #ffffff;
+  --preview-primary: #347c89;
+  --preview-accent: #9fc7cc;
 }
 
 .theme-preview[data-palette="evergreen"] {
