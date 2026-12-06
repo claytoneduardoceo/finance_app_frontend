@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { LogOut, Settings2, Trash2, UserRound } from 'lucide-react'
+import { ArrowDownUp, LogOut, Settings2, Trash2, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { AiMonthlySpend } from '@/features/ai/components/ai-monthly-spend'
 import { AccountResetDialog } from '@/features/dashboard/components/account-reset-dialog'
+import { DataPortabilityDialog } from '@/features/data-portability/components/data-portability-dialog'
 import type { AuthUser } from '@/features/auth/auth-context'
 
 type ProfileMenuProps = {
@@ -18,6 +18,7 @@ function getErrorMessage(error: unknown): string {
 export function ProfileMenu({ user, onOpenSettings, signOut }: ProfileMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false)
+  const [isDataPortabilityOpen, setIsDataPortabilityOpen] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState<string | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -103,12 +104,6 @@ export function ProfileMenu({ user, onOpenSettings, signOut }: ProfileMenuProps)
 
           <div aria-hidden="true" className="h-px bg-border/70" />
 
-          <div className="px-3 py-2">
-            <AiMonthlySpend userId={user.id} />
-          </div>
-
-          <div aria-hidden="true" className="h-px bg-border/70" />
-
           <Button
             type="button"
             variant="ghost"
@@ -121,6 +116,18 @@ export function ProfileMenu({ user, onOpenSettings, signOut }: ProfileMenuProps)
             <Settings2 size={16} aria-hidden="true" />
             Configurações
           </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-full justify-start"
+              onClick={() => {
+                setIsOpen(false)
+                setIsDataPortabilityOpen(true)
+              }}
+            >
+              <ArrowDownUp size={16} aria-hidden="true" />
+              Importar / exportar dados
+            </Button>
           <Button
             type="button"
             variant="ghost"
@@ -156,6 +163,11 @@ export function ProfileMenu({ user, onOpenSettings, signOut }: ProfileMenuProps)
         userId={user.id}
         open={isResetDialogOpen}
         onOpenChange={setIsResetDialogOpen}
+      />
+      <DataPortabilityDialog
+        userId={user.id}
+        open={isDataPortabilityOpen}
+        onOpenChange={setIsDataPortabilityOpen}
       />
     </div>
   )

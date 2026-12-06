@@ -12,10 +12,6 @@ vi.mock('@/features/accounts/account-reset-service', () => ({
   resetAccountData: mocks.resetAccountData,
 }))
 
-vi.mock('@/features/ai/components/ai-monthly-spend', () => ({
-  AiMonthlySpend: () => null,
-}))
-
 function renderProfileMenu() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
