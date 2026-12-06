@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { FileUp, RefreshCw } from 'lucide-react'
 import { useDebouncedValue } from '@mantine/hooks'
 import { Button } from '@/components/ui/button'
 import { StatementDayGroup } from '@/features/bank-statement/components/statement-day-group'
@@ -19,6 +19,7 @@ import type {
   StatementDateRange,
   StatementPeriod,
 } from '@/features/bank-statement/bank-statement-types'
+import { BulkTransactionImportDialog } from '@/features/transactions/components/bulk-transaction-import-dialog'
 
 type Props = {
   userId: string
@@ -41,6 +42,7 @@ export function BankStatementPage({ userId }: Props) {
   )
   const [search, setSearch] = useState('')
   const [editingTransactionId, setEditingTransactionId] = useState<string | null>(null)
+  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false)
   const [debouncedSearch] = useDebouncedValue(search, 250)
 
   const accounts = (accountsQuery.data?.bankAccounts ?? []).filter(
@@ -113,16 +115,31 @@ export function BankStatementPage({ userId }: Props) {
       className="flex min-h-[calc(100dvh-7rem)] flex-col pb-8 lg:min-h-[calc(100dvh-6rem)]"
     >
       <header className="mb-5">
-        <p className="text-sm font-medium text-primary">Painéis</p>
-        <h1
-          id="bank-statement-heading"
-          className="text-2xl font-semibold tracking-tight"
-        >
-          Extrato
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Movimentações e saldo por conta bancária.
-        </p>
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-primary">Painéis</p>
+            <h1
+              id="bank-statement-heading"
+              className="text-2xl font-semibold tracking-tight"
+            >
+              Extrato
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Movimentações e saldo por conta bancária.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="shrink-0"
+            aria-label="Importar lançamentos do extrato em massa"
+            disabled={!selectedAccount}
+            onClick={() => setIsBulkImportOpen(true)}
+          >
+            <FileUp size={18} aria-hidden="true" />
+          </Button>
+        </div>
         {orderedAccounts.length > 0 && (
           <StatementAccountSelector
             accounts={orderedAccounts}
@@ -155,6 +172,14 @@ export function BankStatementPage({ userId }: Props) {
           onSaved={async () => {
             await statementQuery.refetch()
           }}
+        />
+      )}
+      {selectedAccount && isBulkImportOpen && (
+        <BulkTransactionImportDialog
+          open
+          userId={userId}
+          initialBankAccountId={selectedAccount.id}
+          onOpenChange={setIsBulkImportOpen}
         />
       )}
 

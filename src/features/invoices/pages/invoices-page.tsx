@@ -1,8 +1,9 @@
 import { lazy, Suspense, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CreditCard } from 'lucide-react'
+import { CreditCard, FileUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MonthNavigator } from '@/components/ui/month-navigator'
+import { BulkTransactionImportDialog } from '@/features/transactions/components/bulk-transaction-import-dialog'
 import { useAccounts } from '@/features/accounts/hooks/use-accounts'
 import { InvoiceAccountSelector } from '@/features/invoices/components/invoice-account-selector'
 import { InvoiceItemsBreakdown } from '@/features/invoices/components/invoice-items-breakdown'
@@ -93,6 +94,7 @@ export function InvoicesPage({ userId }: Props) {
   const [monthStart, setMonthStart] = useState(getCurrentMonthStart)
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null)
   const [paymentMode, setPaymentMode] = useState<PaymentMode | null>(null)
+  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false)
   const accountsQuery = useAccounts(userId)
   const historyStart = getNextMonth(monthStart, -2)
   const historyEnd = getNextMonth(monthStart, 3)
@@ -174,13 +176,25 @@ export function InvoicesPage({ userId }: Props) {
             Acompanhe uma fatura por conta de crédito e mês.
           </p>
         </div>
-        <MonthNavigator
-          label={getMonthLabel(monthStart)}
-          canGoNext={canGoNext}
-          onPrevious={() => setMonthStart((month) => getNextMonth(month, -1))}
-          onNext={() => setMonthStart((month) => getNextMonth(month, 1))}
-          onToday={() => setMonthStart(getCurrentMonthStart())}
-        />
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
+          <MonthNavigator
+            label={getMonthLabel(monthStart)}
+            canGoNext={canGoNext}
+            onPrevious={() => setMonthStart((month) => getNextMonth(month, -1))}
+            onNext={() => setMonthStart((month) => getNextMonth(month, 1))}
+            onToday={() => setMonthStart(getCurrentMonthStart())}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Importar lançamentos da fatura em massa"
+            disabled={!selectedAccount}
+            onClick={() => setIsBulkImportOpen(true)}
+          >
+            <FileUp size={18} aria-hidden="true" />
+          </Button>
+        </div>
       </div>
 
       {accountsQuery.isError ? (
@@ -267,6 +281,15 @@ export function InvoicesPage({ userId }: Props) {
           mode={paymentMode}
           onClose={() => setPaymentMode(null)}
           onPaid={() => setPaymentMode(null)}
+        />
+      )}
+      {selectedAccount && isBulkImportOpen && (
+        <BulkTransactionImportDialog
+          open
+          userId={userId}
+          initialBankAccountId={selectedAccount.account.bank_account_id ?? ''}
+          initialCreditAccountId={selectedAccount.account.id}
+          onOpenChange={setIsBulkImportOpen}
         />
       )}
     </section>

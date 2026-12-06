@@ -74,7 +74,7 @@ export function AvailableBalanceDialog({
       open={open}
       title="Entenda o saldo disponível"
       onOpenChange={onOpenChange}
-      className="max-w-2xl"
+      size="wide"
       contentClassName="space-y-4"
     >
       {hasError ? (

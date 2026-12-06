@@ -98,7 +98,7 @@ export function RecurrenceFormDialog({
       open={open}
       title="Configurar recorrência"
       onOpenChange={onOpenChange}
-      className="max-w-2xl"
+      size="wide"
     >
       <div className="space-y-5">
         <section className="space-y-4 rounded-md border border-border bg-muted/20 p-4">

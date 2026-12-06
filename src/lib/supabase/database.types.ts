@@ -641,6 +641,9 @@ isOneToOne: false
 "import_credit_onboarding_draft_with_new_bank_account":
 { Args: { "p_draft_id": string }; Returns: Json
                            },
+"import_bulk_financial_items":
+{ Args: { "p_bank_account_id": string,"p_credit_account_id": string | null,"p_items": Json }; Returns: number
+                           },
 "finalize_automation_processing":
 { Args: { "p_bank_card_id": string,"p_candidate_type": string,"p_claim_id": string,"p_event_id": string,"p_extracted_data": Json,"p_missing_fields": (string)[],"p_processing_status": string,"p_request_log_id": string,"p_transaction_input": Json,"p_user_id": string }; Returns: {
               "candidate_id": string,"transaction_id": string

@@ -26,7 +26,7 @@ export function InvoiceDetailsDialog({ invoice, userId, onClose }: Props) {
 
   return (
     <>
-      <Dialog open title={`${invoice.card_account.institution_name} · ${invoice.card_account.name}`} onOpenChange={(open) => { if (!open && !paymentMode) onClose() }}>
+      <Dialog open size="wide" title={`${invoice.card_account.institution_name} · ${invoice.card_account.name}`} onOpenChange={(open) => { if (!open && !paymentMode) onClose() }}>
         <div className="space-y-4">
           <dl className="grid gap-3 rounded-md border border-border bg-muted/30 p-3 text-sm sm:grid-cols-2">
             <div><dt className="text-muted-foreground">Período</dt><dd>{formatDate(invoice.period_start)} – {formatDate(invoice.closing_date)}</dd></div>

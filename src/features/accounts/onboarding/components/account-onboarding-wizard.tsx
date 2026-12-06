@@ -3,7 +3,7 @@ import { ArrowLeft, FileUp, LoaderCircle } from 'lucide-react'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+import { FileDropzone } from '@/components/ui/file-dropzone'
 import { BankAccountFormDialog } from '@/features/accounts/components/bank-account-form-dialog'
 import {
   bankAccountFormSchema,
@@ -21,6 +21,7 @@ import {
 import {
   getStatementDateRange,
   MAX_ACCOUNT_STATEMENT_PERIOD_DAYS,
+  MAX_ACCOUNT_STATEMENT_FILE_SIZE,
   suggestAccountDetails,
   type AccountStatementSuggestions,
   type StatementDateRange,
@@ -567,15 +568,29 @@ export function AccountOnboardingWizard({
                 >
                   Arquivo do extrato
                 </label>
-                <Input
+                <FileDropzone
                   id="account-onboarding-statement-file"
-                  type="file"
                   accept=".csv,.pdf,text/csv,application/pdf"
                   disabled={isReadingFile}
-                  aria-describedby="account-onboarding-file-help"
-                  onChange={(event) => {
-                    void handleFileChange(event.currentTarget.files?.[0])
-                  }}
+                  maxFileSize={MAX_ACCOUNT_STATEMENT_FILE_SIZE}
+                  status={
+                    isReadingFile
+                      ? 'loading'
+                      : fileError
+                        ? 'error'
+                        : sourceFileName && dateRange
+                          ? 'success'
+                          : 'idle'
+                  }
+                  fileName={sourceFileName}
+                  description="CSV ou PDF com texto selecionável"
+                  successMessage={
+                    dateRange
+                      ? `${formatDate(dateRange.startDate)} a ${formatDate(dateRange.endDate)}`
+                      : undefined
+                  }
+                  errorMessage={fileError}
+                  onFileSelected={(file) => void handleFileChange(file)}
                 />
                 <p
                   id="account-onboarding-file-help"
@@ -895,7 +910,7 @@ export function AccountOnboardingWizard({
         open={isConfirmingCancel}
         title="Cancelar importação?"
         onOpenChange={setIsConfirmingCancel}
-        className="max-w-md"
+        size="compact"
       >
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">

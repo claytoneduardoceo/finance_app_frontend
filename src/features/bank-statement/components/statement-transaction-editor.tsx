@@ -34,7 +34,7 @@ export function StatementTransactionEditor({
         onOpenChange={(open) => {
           if (!open) onClose()
         }}
-        className="max-w-md"
+        size="compact"
       >
         <div className="space-y-4">
           <p role="alert" className="text-sm text-destructive">{message}</p>
@@ -55,7 +55,7 @@ export function StatementTransactionEditor({
         onOpenChange={(open) => {
           if (!open) onClose()
         }}
-        className="max-w-md"
+        size="compact"
       >
         <p role="status" className="text-sm text-muted-foreground">Carregando lançamento...</p>
       </Dialog>

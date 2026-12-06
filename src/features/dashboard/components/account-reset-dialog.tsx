@@ -60,6 +60,7 @@ export function AccountResetDialog({
   return (
     <Dialog
       open={open}
+      size="compact"
       title={completed ? 'Conta zerada' : 'Zerar dados da conta?'}
       onOpenChange={handleOpenChange}
       closeOnClickOutside={!resetMutation.isPending}

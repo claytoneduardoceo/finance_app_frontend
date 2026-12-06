@@ -110,7 +110,7 @@ export function BankCardFormDialog({
       open={open}
       title={card ? 'Editar cartão' : 'Adicionar cartão'}
       onOpenChange={onOpenChange}
-      className="max-w-md"
+      size="compact"
     >
       <form
         className="space-y-4"

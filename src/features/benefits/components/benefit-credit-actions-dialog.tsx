@@ -18,7 +18,7 @@ export function BenefitCreditActionsDialog({
       open={Boolean(account)}
       title={account ? `Créditos · ${account.name}` : 'Créditos'}
       onOpenChange={onOpenChange}
-      className="max-w-md"
+      size="compact"
     >
       <div className="space-y-3">
         <p className="text-sm text-muted-foreground">

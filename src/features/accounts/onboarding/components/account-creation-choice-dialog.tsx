@@ -22,7 +22,7 @@ export function AccountCreationChoiceDialog({
       open={open}
       title="Adicionar conta"
       onOpenChange={onOpenChange}
-      className="max-w-2xl"
+      size="wide"
     >
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Button

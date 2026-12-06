@@ -78,7 +78,7 @@ export function CommitmentItemOpenDialog({ item, userId, onClose }: Props) {
         onOpenChange={(open) => {
           if (!open) setIsSeriesFormOpen(false)
         }}
-        className="max-w-md"
+        size="compact"
       >
         <div className="space-y-4">
           {seriesQuery.isPending ? (
@@ -136,7 +136,7 @@ export function CommitmentItemOpenDialog({ item, userId, onClose }: Props) {
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      className="max-w-md"
+      size="compact"
     >
       <div className="space-y-4">
         {query.isPending ? (

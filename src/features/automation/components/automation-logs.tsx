@@ -16,6 +16,7 @@ import {
   getAutomationErrorMessage,
   getAutomationOutcomeLabel,
   getAutomationOriginLabel,
+  getAutomationProcessingErrorDetail,
   getAutomationProcessingErrorLabel,
   getAutomationProcessingStatusLabel,
   getAutomationSourceLabel,
@@ -147,9 +148,22 @@ export function AutomationLogs({ userId }: AutomationLogsProps) {
                   </span>
                 )}
               </div>
-              <p className="break-all text-xs text-muted-foreground">
-                Hash do payload: {item.payload_hash}
-              </p>
+              {item.error_code && ![
+                'duplicate_ignored',
+                'reversal_matched',
+              ].includes(item.error_code) && (
+                <div
+                  role="alert"
+                  className="rounded-md border border-destructive/20 bg-destructive/5 p-3"
+                >
+                  <p className="text-sm font-medium text-destructive">
+                    {getAutomationProcessingErrorLabel(item.error_code)}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    {getAutomationProcessingErrorDetail(item.error_code)}
+                  </p>
+                </div>
+              )}
               {item.raw_request ? (
                 <details className="rounded-sm bg-muted/40 p-3">
                   <summary className="cursor-pointer text-sm font-medium">
@@ -161,11 +175,29 @@ export function AutomationLogs({ userId }: AutomationLogsProps) {
                   <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-sm bg-background p-3 text-xs">
                     {item.raw_request}
                   </pre>
+                  <p className="mt-3 break-all border-t border-border/70 pt-3 text-[11px] text-muted-foreground">
+                    Hash SHA-256 do payload: {item.payload_hash}
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                    Identificador técnico do conteúdo usado para reconhecer
+                    duplicidades e conflitos de idempotência. Não é uma chave
+                    de acesso e não precisa ser usado no reenvio.
+                  </p>
                 </details>
               ) : (
-                <p className="text-xs text-muted-foreground">
-                  O conteúdo original expirou; os metadados do log foram mantidos.
-                </p>
+                <div className="rounded-sm bg-muted/40 p-3">
+                  <p className="text-xs text-muted-foreground">
+                    O conteúdo original expirou; os metadados do log foram mantidos.
+                  </p>
+                  <details className="mt-2">
+                    <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+                      Detalhes técnicos
+                    </summary>
+                    <p className="mt-2 break-all text-[11px] text-muted-foreground">
+                      Hash SHA-256 do payload: {item.payload_hash}
+                    </p>
+                  </details>
+                </div>
               )}
             </article>
           ))

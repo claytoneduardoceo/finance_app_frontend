@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+import { FileDropzone } from '@/components/ui/file-dropzone'
 import { Tabs, type TabOption } from '@/components/ui/tabs'
 import {
   createDataBackup,
@@ -66,6 +66,7 @@ export function DataPortabilityDialog({
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [importWarnings, setImportWarnings] = useState<string[]>([])
+  const [importFileName, setImportFileName] = useState('')
 
   function updateSelection(
     selection: BackupSelection,
@@ -113,6 +114,7 @@ export function DataPortabilityDialog({
     setStatusMessage(null)
     setImportWarnings([])
     if (!file) return
+    setImportFileName(file.name)
 
     try {
       const parsed = parseDataBackup(await file.text())
@@ -165,6 +167,7 @@ export function DataPortabilityDialog({
   return (
     <Dialog
       open={open}
+      size="wide"
       title="Importar e exportar dados"
       onOpenChange={onOpenChange}
       contentClassName="space-y-5"
@@ -176,6 +179,7 @@ export function DataPortabilityDialog({
         options={dialogTabs}
         value={activeTab}
         onValueChange={setActiveTab}
+        className="h-11 flex-none self-stretch"
       />
 
       <div
@@ -249,16 +253,22 @@ export function DataPortabilityDialog({
                 atualizados; os demais serão adicionados. O que não estiver no
                 arquivo não será apagado.
               </p>
-              <Input
-                type="file"
+              <FileDropzone
                 accept=".json,application/json"
-                aria-label="Selecionar arquivo de backup"
                 disabled={isWorking}
-                onChange={(event) => {
-                  const file = event.currentTarget.files?.[0]
-                  event.currentTarget.value = ''
-                  void handleFileChange(file)
-                }}
+                maxFileSize={10 * 1024 * 1024}
+                description="Arquivo JSON de backup do Finances Evolution"
+                status={
+                  errorMessage
+                    ? 'error'
+                    : backup
+                      ? 'success'
+                      : 'idle'
+                }
+                fileName={importFileName}
+                successMessage="Backup validado e pronto para importar."
+                errorMessage={errorMessage}
+                onFileSelected={(file) => void handleFileChange(file)}
               />
             </div>
             {backup && (

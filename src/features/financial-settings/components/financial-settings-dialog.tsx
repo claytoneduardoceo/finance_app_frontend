@@ -37,7 +37,8 @@ export function FinancialSettingsDialog({
       open={open}
       title="Finanças"
       onOpenChange={onOpenChange}
-      className="flex h-[min(42rem,calc(100dvh-2rem))] max-w-4xl flex-col overflow-hidden"
+      size="wide"
+      className="flex flex-col overflow-hidden"
       contentClassName="flex h-full min-h-0 flex-col"
     >
       <div className="flex min-h-0 flex-1 flex-col gap-5 sm:flex-row sm:gap-6">

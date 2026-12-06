@@ -47,7 +47,7 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
       classNames={{
         root: 'w-full min-w-0',
         input: cn(
-          'h-10 min-w-0 rounded-md border-0 bg-muted/60 px-3 py-2 text-left text-sm tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+          'h-11 min-w-0 rounded-md border-0 bg-muted/60 px-3 py-2 text-left text-base tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:h-10 sm:text-sm',
           className,
         ),
       }}

@@ -64,6 +64,23 @@ export function getAutomationProcessingErrorLabel(code: string): string {
   }
 }
 
+export function getAutomationProcessingErrorDetail(code: string): string {
+  switch (code) {
+    case 'ai_not_configured':
+      return 'O serviço de interpretação está sem a configuração necessária. Confira as credenciais da integração no Supabase e tente novamente.'
+    case 'ai_access_denied':
+      return 'O usuário que enviou a entrada não está autorizado a usar a integração de IA configurada no ambiente.'
+    case 'ai_request_failed':
+      return 'A solicitação chegou ao sistema, mas a IA não respondeu a tempo ou recusou a análise. Verifique a chave, o saldo/créditos e o limite da OpenAI; depois reenvie a notificação.'
+    case 'invalid_parser_response':
+      return 'A IA respondeu, mas não conseguiu produzir os dados estruturados exigidos. Isso pode ocorrer com textos incompletos ou formatos incomuns; revise o conteúdo e reenvie.'
+    case 'processing_failed':
+      return 'A entrada foi recebida, mas falhou ao preparar ou salvar o lançamento. Tente reenviar; se continuar, use a requisição original abaixo para revisar os dados recebidos.'
+    default:
+      return 'A entrada foi recebida, mas não pôde ser processada. Revise a requisição original e tente reenviar.'
+  }
+}
+
 export function getAutomationProcessingStatusLabel(status: string): string {
   switch (status) {
     case 'received':

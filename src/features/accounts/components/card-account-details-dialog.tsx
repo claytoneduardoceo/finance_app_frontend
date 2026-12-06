@@ -21,7 +21,7 @@ export function CardAccountDetailsDialog({
       open={account !== null}
       title={account?.name ?? 'Conta de crédito'}
       onOpenChange={onOpenChange}
-      className="max-w-xl"
+      size="standard"
     >
       {account && (
         <section

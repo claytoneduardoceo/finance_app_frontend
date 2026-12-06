@@ -103,7 +103,7 @@ export function CardAccountFormDialog({
       open={open}
       title={account ? 'Editar conta de crédito' : 'Nova conta de crédito'}
       onOpenChange={onOpenChange}
-      className="max-w-lg"
+      size="standard"
     >
       <form
         className="space-y-4"

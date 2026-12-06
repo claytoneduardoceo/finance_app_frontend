@@ -1691,7 +1691,7 @@ export function AccountOnboardingTransactionsStep({
               setActionError(null)
             }
           }}
-          className="max-w-2xl"
+          size="wide"
         >
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
@@ -1809,7 +1809,7 @@ export function AccountOnboardingTransactionsStep({
               setActionError(null)
             }
           }}
-          className="max-w-2xl"
+          size="wide"
         >
           <div className="space-y-4">
             <p className="rounded-md bg-muted/30 p-3 text-sm text-muted-foreground">

@@ -70,7 +70,7 @@ export function HolidayFormDialog({
       open={open}
       title={holiday ? 'Editar feriado' : 'Novo feriado'}
       onOpenChange={onOpenChange}
-      className="max-w-lg"
+      size="standard"
     >
       <form
         className="space-y-4"

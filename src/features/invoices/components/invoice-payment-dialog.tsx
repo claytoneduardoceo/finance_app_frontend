@@ -94,7 +94,7 @@ export function InvoicePaymentDialog({
       open
       title={isInvoiceSettlement ? 'Pagar Fatura' : 'Registrar pagamento'}
       onOpenChange={(open) => { if (!open && !mutation.isPending) onClose() }}
-      className="max-w-md"
+      size="compact"
     >
       <form className="space-y-4" noValidate onSubmit={(event) => void submit(event)}>
         <p className="text-sm text-muted-foreground">

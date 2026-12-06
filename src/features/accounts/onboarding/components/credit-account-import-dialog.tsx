@@ -903,7 +903,7 @@ export function CreditAccountImportDialog({
         open={isConfirmingCancel}
         title="Cancelar importação de crédito?"
         onOpenChange={setIsConfirmingCancel}
-        className="max-w-md"
+        size="compact"
       >
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">

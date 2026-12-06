@@ -270,6 +270,7 @@ export function AutomationExceptionMappings({
 
       <Dialog
         open={Boolean(deleting)}
+        size="compact"
         title="Excluir regra"
         onOpenChange={(open) => {
           if (!open) setDeleting(null)

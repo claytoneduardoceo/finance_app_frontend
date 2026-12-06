@@ -44,7 +44,7 @@ function LoadingCandidateDialog({
   retry?: () => void
 }) {
   return (
-    <Dialog open title={title} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open size="compact" title={title} onOpenChange={(open) => !open && onClose()}>
       <div className="space-y-4">
         {error ? (
           <>

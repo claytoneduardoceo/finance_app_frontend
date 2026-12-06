@@ -125,7 +125,7 @@ export function CompetenceBalanceDialog({
       open={open}
       title="Entenda o saldo de competência"
       onOpenChange={onOpenChange}
-      className="max-w-3xl"
+      size="wide"
       contentClassName="space-y-5"
     >
       {query.isError ? (

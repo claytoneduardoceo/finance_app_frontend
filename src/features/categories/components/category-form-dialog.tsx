@@ -98,7 +98,7 @@ export function CategoryFormDialog({
       open={open}
       title={category ? 'Editar categoria' : 'Nova categoria'}
       onOpenChange={onOpenChange}
-      className="max-w-lg"
+      size="standard"
     >
       <form
         className="space-y-4"

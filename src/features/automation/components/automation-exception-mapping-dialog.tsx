@@ -33,6 +33,7 @@ export function AutomationExceptionMappingDialog({
     return (
       <Dialog
         open={open}
+        size="compact"
         title="Nova regra de mapeamento"
         onOpenChange={(nextOpen) => {
           if (!nextOpen) onClose()

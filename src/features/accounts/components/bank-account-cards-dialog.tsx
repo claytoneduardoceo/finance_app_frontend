@@ -46,7 +46,7 @@ export function BankAccountCardsDialog({
       open={account !== null}
       title={`Cartões · ${account?.name ?? 'Conta bancária'}`}
       onOpenChange={onOpenChange}
-      className="max-w-xl"
+      size="standard"
     >
       {account && (
         <section aria-label="Cartões da conta bancária" className="space-y-3">

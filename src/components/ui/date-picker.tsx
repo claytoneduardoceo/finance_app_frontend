@@ -42,7 +42,7 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
       classNames={{
         root: 'w-full min-w-0',
         input: cn(
-          'h-10 min-w-0 rounded-md border-0 bg-muted/60 px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50',
+          'h-11 min-w-0 rounded-md border-0 bg-muted/60 px-3 py-2 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 sm:text-sm',
         ),
       }}
       onChange={(nextValue) => {

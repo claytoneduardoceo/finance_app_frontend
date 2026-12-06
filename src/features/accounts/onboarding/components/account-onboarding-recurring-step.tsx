@@ -723,7 +723,7 @@ export function AccountOnboardingRecurringStep({
               setActionError(null)
             }
           }}
-          className="max-w-2xl"
+          size="wide"
         >
           <div className="space-y-4">
             <div className="rounded-md bg-muted/30 p-3">

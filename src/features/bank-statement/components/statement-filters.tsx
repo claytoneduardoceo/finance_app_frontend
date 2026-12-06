@@ -115,6 +115,7 @@ export function StatementFilters({
 
       <Dialog
         open={dialogOpen}
+        size="standard"
         title="Selecionar período"
         onOpenChange={setDialogOpen}
         contentClassName="space-y-4"

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useDebouncedValue } from '@mantine/hooks'
-import { Plus, Search } from 'lucide-react'
+import { FileUp, Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Pagination } from '@/components/ui/pagination'
 import { Select } from '@/components/ui/select'
 import { TransactionList } from '@/features/transactions/components/transaction-list'
 import { TransactionFormDialog } from '@/features/transactions/components/transaction-form-dialog'
+import { BulkTransactionImportDialog } from '@/features/transactions/components/bulk-transaction-import-dialog'
 import { SeriesPage } from '@/features/transactions/pages/series-page'
 import { useTransactions } from '@/features/transactions/hooks/use-transactions'
 import {
@@ -64,6 +65,7 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [isFormOpen, setIsFormOpen] = useState(false)
+  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false)
   const [editingTransaction, setEditingTransaction] =
     useState<TransactionRow | null>(null)
   const filters: TransactionListFilters = {
@@ -102,19 +104,34 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
               : 'Ocorrências vinculadas a este tipo de compromisso financeiro.'}
           </p>
         </div>
-        <Button
-          type="button"
-          size="icon"
-          className="shrink-0"
-          aria-label={`Adicionar ${transactionKindLabels[kind].toLowerCase()}`}
-          onClick={() => {
-            setEditingTransaction(null)
-            setIsFormOpen(true)
-          }}
-        >
-          <Plus size={19} aria-hidden="true" />
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Importar lançamentos em massa"
+            onClick={() => setIsBulkImportOpen(true)}
+          >
+            <FileUp size={18} aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            aria-label={`Adicionar ${transactionKindLabels[kind].toLowerCase()}`}
+            onClick={() => {
+              setEditingTransaction(null)
+              setIsFormOpen(true)
+            }}
+          >
+            <Plus size={19} aria-hidden="true" />
+          </Button>
+        </div>
       </div>
+      <BulkTransactionImportDialog
+        open={isBulkImportOpen}
+        userId={userId}
+        onOpenChange={setIsBulkImportOpen}
+      />
       {isFormOpen && (
         <TransactionFormDialog
           open={isFormOpen}

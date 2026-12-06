@@ -28,7 +28,8 @@ export function AutomationSettingsDialog({
       open={open}
       title="Configurações de notificações"
       onOpenChange={onOpenChange}
-      className="flex h-[min(42rem,calc(100dvh-2rem))] max-w-5xl flex-col overflow-hidden"
+      size="large"
+      className="flex flex-col overflow-hidden"
       contentClassName="flex min-h-0 flex-1 flex-col"
     >
       <div className="flex min-h-0 flex-1 flex-col gap-5 sm:flex-row sm:gap-6">

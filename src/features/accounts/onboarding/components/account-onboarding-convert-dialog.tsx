@@ -77,7 +77,7 @@ export function AccountOnboardingConvertDialog({
       onOpenChange={(nextOpen) => {
         if (!isSaving) onOpenChange(nextOpen)
       }}
-      className="max-w-xl"
+      size="standard"
     >
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">

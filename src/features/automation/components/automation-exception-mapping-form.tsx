@@ -158,7 +158,7 @@ export function AutomationExceptionMappingForm({
       onOpenChange={(nextOpen) => {
         if (!nextOpen) onClose()
       }}
-      className="max-w-3xl"
+      size="wide"
     >
       <div className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">

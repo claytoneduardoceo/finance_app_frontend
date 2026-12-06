@@ -108,7 +108,7 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
   }
 
   return (
-    <Dialog open title="Editar lançamento" onOpenChange={(open) => { if (!open) requestClose() }}>
+    <Dialog open size="wide" title="Editar lançamento" onOpenChange={(open) => { if (!open) requestClose() }}>
       <form className="space-y-4" noValidate onSubmit={form.handleSubmit(submit)}>
         <p className="text-sm text-muted-foreground">
           {account && `${account} · `}Início: {formatDate(series.start_date)} · {series.is_active ? 'Ativo' : 'Cancelado'}
@@ -272,7 +272,7 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
         />
       )}
       {isCloseConfirmationOpen && (
-        <Dialog open title="Descartar alterações?" onOpenChange={(open) => { if (!open) setIsCloseConfirmationOpen(false) }}>
+        <Dialog open size="compact" title="Descartar alterações?" onOpenChange={(open) => { if (!open) setIsCloseConfirmationOpen(false) }}>
           <p className="mb-4 text-sm text-muted-foreground">As alterações não salvas serão descartadas.</p>
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => setIsCloseConfirmationOpen(false)}>Continuar editando</Button>

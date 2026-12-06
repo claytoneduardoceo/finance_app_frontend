@@ -6,6 +6,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { FileDropzone } from '@/components/ui/file-dropzone'
+import { MAX_ACCOUNT_STATEMENT_FILE_SIZE } from '@/features/accounts/onboarding/account-statement-analysis'
 import { CategorySelect } from '@/features/categories/components/category-select'
 import { formatCurrency, formatDate } from '@/features/accounts/account-utils'
 import { useCategories } from '@/features/categories/hooks/use-categories'
@@ -776,15 +778,29 @@ export function CreditCardOnboardingStep({
         className="space-y-3 rounded-md border border-border bg-card p-4"
       >
         <FormField id="credit-statement-file" label="Fatura (PDF ou CSV)">
-          <Input
+          <FileDropzone
             id="credit-statement-file"
-            type="file"
             accept=".csv,.pdf,text/csv,application/pdf"
             disabled={isReadingFile || isClassifying}
-            onChange={(event) => {
-              void handleFileChange(event.currentTarget.files?.[0])
-              event.currentTarget.value = ''
-            }}
+            maxFileSize={MAX_ACCOUNT_STATEMENT_FILE_SIZE}
+            description="Fatura em CSV ou PDF com texto selecionável"
+            status={
+              isReadingFile || isClassifying
+                ? 'loading'
+                : fileError
+                  ? 'error'
+                  : value.statement_due_date
+                    ? 'success'
+                    : 'idle'
+            }
+            fileName={value.statement_due_date ? 'Fatura processada' : undefined}
+            successMessage={
+              value.statement_due_date
+                ? `Vencimento em ${formatDate(value.statement_due_date)}`
+                : undefined
+            }
+            errorMessage={fileError}
+            onFileSelected={(file) => void handleFileChange(file)}
           />
         </FormField>
         <p className="text-xs text-muted-foreground">
@@ -1077,7 +1093,7 @@ export function CreditCardOnboardingStep({
           hideCloseButton
           closeOnClickOutside={false}
           closeOnEscape={false}
-          className="max-w-md"
+          size="compact"
         >
           <div className="space-y-4">
             {!value.skipped && value.statement_due_date && (

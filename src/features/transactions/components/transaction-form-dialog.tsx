@@ -684,7 +684,7 @@ export function TransactionFormDialog({
           requestClose()
         }
       }}
-      className="max-w-2xl"
+      size="wide"
     >
       <form
         className="space-y-4"
@@ -1699,7 +1699,7 @@ export function TransactionFormDialog({
               setPendingAction(null)
             }
           }}
-          className="max-w-md"
+          size="compact"
         >
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">

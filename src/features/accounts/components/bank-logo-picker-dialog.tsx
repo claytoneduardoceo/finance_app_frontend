@@ -44,7 +44,7 @@ export function BankLogoPickerDialog({
       open={open}
       title="Logo da conta"
       onOpenChange={onOpenChange}
-      className="max-w-2xl"
+      size="wide"
     >
       <div className="space-y-5">
         <section aria-labelledby="bank-logo-upload-heading" className="space-y-2">
@@ -63,6 +63,7 @@ export function BankLogoPickerDialog({
           <FileDropzone
             accept={bankAccountImageAccept}
             maxFileSize={bankAccountImageMaxSize}
+            description="PNG, JPEG, WebP ou SVG"
             onFileSelected={(file) => {
               onSelectUpload(file)
               onOpenChange(false)

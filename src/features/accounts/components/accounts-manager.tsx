@@ -880,7 +880,7 @@ export function AccountsManager({
                 setDraftActionError(null)
               }
             }}
-            className="max-w-md"
+            size="compact"
           >
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">

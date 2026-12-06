@@ -594,7 +594,7 @@ export function BankAccountFormDialog({
                 : 'Nova conta bancária'
           }
           onOpenChange={onOpenChange}
-          className="max-w-xl"
+          size="standard"
         >
           {formContent}
         </Dialog>
