@@ -38,7 +38,7 @@ export function StatementTransactionEditor({
       >
         <div className="space-y-4">
           <p role="alert" className="text-sm text-destructive">{message}</p>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={onClose}>Fechar</Button>
             <Button type="button" onClick={() => void query.refetch()}>Tentar novamente</Button>
           </div>

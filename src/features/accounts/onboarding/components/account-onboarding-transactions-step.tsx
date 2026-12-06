@@ -1758,7 +1758,7 @@ export function AccountOnboardingTransactionsStep({
                 {actionError}
               </p>
             )}
-            <div className="flex justify-end gap-2 border-t border-border pt-4">
+            <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
               <Button
                 type="button"
                 variant="ghost"

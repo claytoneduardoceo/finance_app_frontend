@@ -11,13 +11,14 @@ export function DateRangePicker({
   onValueChange: (value: DateRangeValue) => void
 }) {
   return (
-    <div className="flex justify-center">
+    <div className="min-w-0 overflow-x-auto">
       <MantineDatePicker
         type="range"
         value={value}
         locale="pt-br"
         firstDayOfWeek={1}
         aria-label="Calendário de período"
+        className="mx-auto w-fit"
         onChange={onValueChange}
       />
     </div>

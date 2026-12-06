@@ -372,7 +372,7 @@ export function RecurrenceFormDialog({
 
         {attemptedSave && <ValidationSummary messages={Object.values(validationErrors)} />}
 
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>

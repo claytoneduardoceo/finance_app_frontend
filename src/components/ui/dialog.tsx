@@ -61,25 +61,26 @@ export function Dialog({
       closeButtonProps={{ 'aria-label': 'Fechar janela' }}
       overlayProps={{ backgroundOpacity: 0.6 }}
       classNames={{
+        inner: 'max-sm:h-dvh max-sm:p-0',
         content: cn(
           fullScreen
-            ? 'h-dvh max-h-dvh w-screen max-w-none rounded-none border-0 bg-card p-0 text-foreground shadow-none'
-            : 'max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto rounded-lg border-0 bg-card p-0 text-foreground shadow-card',
+            ? 'h-dvh max-h-dvh w-screen min-w-0 max-w-none rounded-none border-0 bg-card p-0 text-foreground shadow-none'
+            : 'h-dvh max-h-dvh w-screen min-w-0 max-w-none overflow-y-auto rounded-none border-0 bg-card p-0 text-foreground shadow-none sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:max-w-2xl sm:rounded-lg sm:shadow-card',
           className,
         ),
         header: cn(
-          'mb-5 flex items-center justify-between gap-4 bg-card p-5 pb-0 sm:p-6 sm:pb-0',
+          'mb-5 flex min-w-0 items-center justify-between gap-3 bg-card p-5 pb-0 max-sm:sticky max-sm:top-0 max-sm:z-10 sm:gap-4 sm:p-6 sm:pb-0',
           headerClassName,
         ),
         title: cn(
-          'text-lg font-semibold tracking-tight text-foreground',
+          'min-w-0 text-lg font-semibold tracking-tight text-foreground',
           titleClassName,
         ),
         close: cn(
           'text-muted-foreground hover:bg-muted hover:text-foreground',
           closeClassName,
         ),
-        body: cn('p-5 pt-0 sm:p-6 sm:pt-0', contentClassName),
+        body: cn('min-w-0 p-5 pt-0 sm:p-6 sm:pt-0', contentClassName),
       }}
     >
       {children}

@@ -275,7 +275,7 @@ export function OverviewSummary({
           <h2 className="mb-2 px-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             Movimentação do mês
           </h2>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-3">
             <MetricCard
               label="Entradas"
               value={incomeValue}

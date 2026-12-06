@@ -17,7 +17,7 @@ export function MonthNavigator({
   onToday,
 }: Props) {
   return (
-    <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-card p-1 sm:justify-start">
+    <div className="flex w-full min-w-0 items-center justify-between gap-1 rounded-md border border-border bg-card p-1 sm:w-auto sm:justify-start sm:gap-2">
       <Button
         type="button"
         variant="ghost"
@@ -29,7 +29,7 @@ export function MonthNavigator({
       </Button>
       <span
         aria-live="polite"
-        className="min-w-36 text-center text-sm font-medium capitalize"
+        className="min-w-0 flex-1 text-center text-sm font-medium capitalize sm:min-w-36 sm:flex-none"
       >
         {label}
       </span>
@@ -47,7 +47,7 @@ export function MonthNavigator({
         type="button"
         variant="outline"
         size="sm"
-        className="ml-1"
+        className="ml-0 px-2 sm:ml-1 sm:px-3"
         onClick={onToday}
       >
         Hoje

@@ -274,7 +274,7 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
       {isCloseConfirmationOpen && (
         <Dialog open title="Descartar alterações?" onOpenChange={(open) => { if (!open) setIsCloseConfirmationOpen(false) }}>
           <p className="mb-4 text-sm text-muted-foreground">As alterações não salvas serão descartadas.</p>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => setIsCloseConfirmationOpen(false)}>Continuar editando</Button>
             <Button type="button" variant="destructive" onClick={onClose}>Descartar</Button>
           </div>

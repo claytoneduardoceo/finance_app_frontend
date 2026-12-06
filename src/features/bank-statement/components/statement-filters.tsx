@@ -120,7 +120,7 @@ export function StatementFilters({
         contentClassName="space-y-4"
       >
         <DateRangePicker value={draftRange} onValueChange={setDraftRange} />
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button
             type="button"
             variant="ghost"

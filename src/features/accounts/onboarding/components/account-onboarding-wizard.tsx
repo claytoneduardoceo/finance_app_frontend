@@ -903,7 +903,7 @@ export function AccountOnboardingWizard({
               ? 'O processo salvo e todos os dados extraídos serão removidos.'
               : 'Os dados extraídos neste processo serão descartados.'}
           </p>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button
               type="button"
               variant="secondary"

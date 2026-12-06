@@ -18,8 +18,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       spellCheck={false}
       ref={ref}
       classNames={{
+        root: 'w-full min-w-0',
         input: cn(
-          'h-10 rounded-md border-0 bg-muted/60 px-3 py-2 text-sm text-foreground outline-none transition-none placeholder:text-muted-foreground/80 focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50',
+          'h-10 min-w-0 rounded-md border-0 bg-muted/60 px-3 py-2 text-sm text-foreground outline-none transition-none placeholder:text-muted-foreground/80 focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50',
           className,
         ),
       }}

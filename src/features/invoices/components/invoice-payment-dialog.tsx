@@ -169,7 +169,7 @@ export function InvoicePaymentDialog({
         )}
         {validationError && <p role="alert" className="text-sm text-destructive">{validationError}</p>}
         {mutation.isError && <p role="alert" className="text-sm text-destructive">{errorMessage}</p>}
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" disabled={mutation.isPending} onClick={onClose}>Voltar</Button>
           <Button type="submit" disabled={mutation.isPending || accounts.isPending || accounts.isError || bankAccounts.length === 0}>
             {mutation.isPending

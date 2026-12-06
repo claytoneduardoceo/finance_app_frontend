@@ -73,9 +73,10 @@ export function Select({
       aria-describedby={ariaDescribedBy}
       comboboxProps={{ withinPortal: true, zIndex: 2400 }}
       classNames={{
+        root: 'w-full min-w-0',
         label: 'sr-only',
         input: cn(
-          'h-10 rounded-md border-0 bg-muted/60 py-2 text-sm text-foreground outline-none transition-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50',
+          'h-10 min-w-0 rounded-md border-0 bg-muted/60 py-2 text-sm text-foreground outline-none transition-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50',
           className,
         ),
         dropdown: 'rounded-md border-border bg-card text-foreground shadow-xl',

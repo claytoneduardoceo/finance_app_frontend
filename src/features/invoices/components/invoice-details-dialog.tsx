@@ -84,7 +84,7 @@ export function InvoiceDetailsDialog({ invoice, userId, onClose }: Props) {
               </ul>
             </div>
           )}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={onClose}>Fechar</Button>
             {remaining > 0 && (
               <Button

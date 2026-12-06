@@ -34,14 +34,14 @@ export function AutomationSettingsDialog({
       <div className="flex min-h-0 flex-1 flex-col gap-5 sm:flex-row sm:gap-6">
         <nav
           aria-label="Configurações de notificações"
-          className="flex w-full shrink-0 flex-col gap-1 rounded-md bg-muted/40 p-1 sm:w-48 sm:p-2"
+          className="flex w-full shrink-0 gap-1 overflow-x-auto rounded-md bg-muted/40 p-1 sm:w-48 sm:flex-col sm:overflow-visible sm:p-2"
         >
           <Button
             type="button"
             variant="ghost"
             aria-current={activeSection === 'mappings' ? 'page' : undefined}
             aria-controls="automation-settings-panel"
-            className={`min-h-10 justify-start whitespace-nowrap sm:w-full ${
+            className={`min-h-10 shrink-0 justify-start whitespace-nowrap sm:w-full ${
               activeSection === 'mappings'
                 ? 'bg-card text-primary shadow-sm hover:bg-card'
                 : 'text-muted-foreground'
@@ -57,7 +57,7 @@ export function AutomationSettingsDialog({
             variant="ghost"
             aria-current={activeSection === 'devices' ? 'page' : undefined}
             aria-controls="automation-settings-panel"
-            className={`min-h-10 justify-start whitespace-nowrap sm:w-full ${
+            className={`min-h-10 shrink-0 justify-start whitespace-nowrap sm:w-full ${
               activeSection === 'devices'
                 ? 'bg-card text-primary shadow-sm hover:bg-card'
                 : 'text-muted-foreground'
@@ -74,7 +74,7 @@ export function AutomationSettingsDialog({
               variant="ghost"
               aria-current={activeSection === 'simulator' ? 'page' : undefined}
               aria-controls="automation-settings-panel"
-              className={`min-h-10 justify-start whitespace-nowrap sm:w-full ${
+              className={`min-h-10 shrink-0 justify-start whitespace-nowrap sm:w-full ${
                 activeSection === 'simulator'
                   ? 'bg-card text-primary shadow-sm hover:bg-card'
                   : 'text-muted-foreground'
@@ -91,7 +91,7 @@ export function AutomationSettingsDialog({
             variant="ghost"
             aria-current={activeSection === 'logs' ? 'page' : undefined}
             aria-controls="automation-settings-panel"
-            className={`min-h-10 justify-start whitespace-nowrap sm:w-full ${
+            className={`min-h-10 shrink-0 justify-start whitespace-nowrap sm:w-full ${
               activeSection === 'logs'
                 ? 'bg-card text-primary shadow-sm hover:bg-card'
                 : 'text-muted-foreground'
