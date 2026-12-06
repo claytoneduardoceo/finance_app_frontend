@@ -279,7 +279,7 @@ export function FinancialSummaryBar({
             <SummaryMetric {...competenceMetric} />
           </div>
         )}
-        <div className="absolute right-5 top-5 z-30 ml-auto flex h-10 shrink-0 items-center gap-2 sm:right-8 sm:top-8 lg:static lg:z-auto">
+        <div className="absolute right-5 top-5 z-[120] ml-auto flex h-10 shrink-0 items-center gap-2 sm:right-8 sm:top-8 lg:static lg:z-auto">
           <AutomationReviewTrigger
             userId={user.id}
             pendingCount={automationReviewCount}

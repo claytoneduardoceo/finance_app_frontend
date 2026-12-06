@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, Settings2 } from 'lucide-react'
+import { Bell, Settings2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AutomationCandidateEditor } from '@/features/automation/components/automation-candidate-editor'
 import { AutomationNotificationCard } from '@/features/automation/components/automation-notification-card'
@@ -155,9 +155,9 @@ export function AutomationReviewTrigger({
           <section
             id="notifications-menu"
             aria-label="Notificações recentes"
-            className="absolute right-0 top-full z-50 mt-2 flex max-h-[min(36rem,calc(100dvh-5rem))] w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border border-border bg-card text-foreground shadow-card"
+            className="fixed inset-0 z-[1200] flex h-dvh w-screen flex-col overflow-hidden rounded-none border-0 bg-card text-foreground shadow-none sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:h-auto sm:max-h-[min(36rem,calc(100dvh-5rem))] sm:w-[min(26rem,calc(100vw-2rem))] sm:rounded-lg sm:border sm:border-border sm:shadow-card"
           >
-            <header className="flex items-start justify-between gap-3 border-b border-border/70 p-4">
+            <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border/70 p-4 pt-[max(1rem,env(safe-area-inset-top))]">
               <div className="min-w-0">
                 <h2 className="font-semibold">Notificações</h2>
                 <p className="mt-0.5 text-sm text-muted-foreground">
@@ -170,17 +170,30 @@ export function AutomationReviewTrigger({
                         : 'Nenhuma nova'}
                 </p>
               </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Configurações de notificações"
-                title="Configurações"
-                className="shrink-0"
-                onClick={openSettings}
-              >
-                <Settings2 size={18} aria-hidden="true" />
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Configurações de notificações"
+                  title="Configurações"
+                  className="shrink-0"
+                  onClick={openSettings}
+                >
+                  <Settings2 size={18} aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Fechar notificações"
+                  title="Fechar"
+                  className="shrink-0 sm:hidden"
+                  onClick={() => setIsOpen(false)}
+                >
+                  <X size={18} aria-hidden="true" />
+                </Button>
+              </div>
             </header>
 
             <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
@@ -234,7 +247,7 @@ export function AutomationReviewTrigger({
               )}
             </div>
 
-            <footer className="border-t border-border/70 px-3 py-1.5">
+            <footer className="shrink-0 border-t border-border/70 px-3 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
               <Button
                 type="button"
                 variant="ghost"
