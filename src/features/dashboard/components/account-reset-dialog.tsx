@@ -71,7 +71,8 @@ export function AccountResetDialog({
         <>
           <p role="status" className="text-sm text-income">
             Dados financeiros zerados. Seu login, perfil, preferências e
-            categorias padrão foram mantidos.
+            tokens de dispositivos foram mantidos. As categorias padrão
+            foram restauradas.
           </p>
           <div className="flex justify-end">
             <Button type="button" onClick={() => handleOpenChange(false)}>
@@ -88,8 +89,8 @@ export function AccountResetDialog({
               importação.
             </p>
             <p>
-              Seu login, perfil e preferências serão preservados. As categorias
-              padrão serão restauradas.
+              Seu login, perfil, preferências e tokens de dispositivos serão
+              preservados. As categorias padrão serão restauradas.
             </p>
           </div>
 

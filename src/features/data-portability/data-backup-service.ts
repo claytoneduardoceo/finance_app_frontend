@@ -15,7 +15,7 @@ export const dataBackupSections = [
   {
     id: 'benefits',
     label: 'Benefícios',
-    description: 'Contas e cartões de benefícios.',
+    description: 'Contas, cartões e lançamentos vinculados aos benefícios.',
   },
   {
     id: 'holidays',
@@ -341,7 +341,11 @@ export async function createDataBackup(
     data.holidays = withoutUserId(requireData(result.data, result.error))
   }
 
-  if (selection.transactions) {
+  if (selection.transactions || selection.benefits) {
+    const benefitAccountIds = accounts
+      .filter((account) => account.account_type === 'benefits')
+      .map(({ id }) => id)
+    const benefitAccountIdSet = new Set(benefitAccountIds)
     const [
       seriesResult,
       transactionsResult,
@@ -359,27 +363,65 @@ export async function createDataBackup(
       client.from('credit_card_invoices').select('*').eq('user_id', userId),
       client.from('credit_card_invoice_payments').select('*').eq('user_id', userId),
     ])
-    data.recurring_series = withoutUserId(
-      requireData(seriesResult.data, seriesResult.error),
+    const series = requireData(seriesResult.data, seriesResult.error)
+    const transactions = requireData(
+      transactionsResult.data,
+      transactionsResult.error,
     )
-    data.transactions = withoutUserId(
-      requireData(transactionsResult.data, transactionsResult.error),
+    const settlements = requireData(
+      settlementsResult.data,
+      settlementsResult.error,
     )
+    const selectedTransactions = selection.transactions
+      ? transactions
+      : transactions.filter((transaction) =>
+          transaction.bank_account_id !== null
+            ? benefitAccountIdSet.has(transaction.bank_account_id)
+            : transaction.destination_bank_account_id !== null &&
+              benefitAccountIdSet.has(transaction.destination_bank_account_id),
+        )
+    const selectedTransactionIds = new Set(
+      selectedTransactions.map(({ id }) => id),
+    )
+
+    data.transactions = withoutUserId(selectedTransactions)
     data.transaction_settlements = withoutUserId(
-      requireData(settlementsResult.data, settlementsResult.error),
+      selection.transactions
+        ? settlements
+        : settlements.filter(
+            (settlement) =>
+              selectedTransactionIds.has(settlement.transaction_id) ||
+              (
+                settlement.bank_account_id !== null &&
+                benefitAccountIdSet.has(settlement.bank_account_id)
+              ),
+          ),
     )
-    data.transaction_relationships = withoutUserId(
-      requireData(relationshipsResult.data, relationshipsResult.error),
+    data.recurring_series = withoutUserId(
+      selection.transactions
+        ? series
+        : series.filter((item) =>
+            item.bank_account_id !== null
+              ? benefitAccountIdSet.has(item.bank_account_id)
+              : item.destination_bank_account_id !== null &&
+                benefitAccountIdSet.has(item.destination_bank_account_id),
+          ),
     )
-    data.payroll_deduction_plans = withoutUserId(
-      requireData(payrollPlansResult.data, payrollPlansResult.error),
-    )
-    data.credit_card_invoices = withoutUserId(
-      requireData(invoicesResult.data, invoicesResult.error),
-    )
-    data.credit_card_invoice_payments = withoutUserId(
-      requireData(invoicePaymentsResult.data, invoicePaymentsResult.error),
-    )
+
+    if (selection.transactions) {
+      data.transaction_relationships = withoutUserId(
+        requireData(relationshipsResult.data, relationshipsResult.error),
+      )
+      data.payroll_deduction_plans = withoutUserId(
+        requireData(payrollPlansResult.data, payrollPlansResult.error),
+      )
+      data.credit_card_invoices = withoutUserId(
+        requireData(invoicesResult.data, invoicesResult.error),
+      )
+      data.credit_card_invoice_payments = withoutUserId(
+        requireData(invoicePaymentsResult.data, invoicePaymentsResult.error),
+      )
+    }
   }
 
   if (selection.notificationRules) {
@@ -454,6 +496,12 @@ export async function importDataBackup(
       )
       .flatMap((row) => typeof row.id === 'string' ? [row.id] : []),
   )
+  const benefitAccountIds = new Set(
+    (backup.data.bank_accounts ?? [])
+      .filter(isRecord)
+      .filter((row) => row.account_type === 'benefits')
+      .flatMap((row) => typeof row.id === 'string' ? [row.id] : []),
+  )
 
   if (includedSections.has('categories')) {
     data.categories = backup.data.categories ?? []
@@ -484,11 +532,66 @@ export async function importDataBackup(
   if (includedSections.has('holidays')) {
     data.holidays = backup.data.holidays ?? []
   }
-  if (includedSections.has('transactions')) {
+  if (
+    includedSections.has('transactions') ||
+    includedSections.has('benefits')
+  ) {
+    const includeAllTransactions = includedSections.has('transactions')
     for (const table of [
       'recurring_series',
       'transactions',
       'transaction_settlements',
+    ]) {
+      if (!backup.data[table]) continue
+      if (includeAllTransactions) {
+        data[table] = backup.data[table]
+        continue
+      }
+      const benefitTransactions =
+        (backup.data.transactions ?? []).filter(isRecord)
+      const benefitTransactionIds = new Set(
+        benefitTransactions
+          .filter((row) =>
+            (
+              typeof row.bank_account_id === 'string' &&
+              benefitAccountIds.has(row.bank_account_id)
+            ) ||
+            (
+              typeof row.destination_bank_account_id === 'string' &&
+              benefitAccountIds.has(row.destination_bank_account_id)
+            ),
+          )
+          .flatMap((row) => typeof row.id === 'string' ? [row.id] : []),
+      )
+      data[table] = backup.data[table].filter((row) => {
+        if (!isRecord(row)) return false
+        if (table === 'transaction_settlements') {
+          return (
+            (
+              typeof row.transaction_id === 'string' &&
+              benefitTransactionIds.has(row.transaction_id)
+            ) ||
+            (
+              typeof row.bank_account_id === 'string' &&
+              benefitAccountIds.has(row.bank_account_id)
+            )
+          )
+        }
+        return (
+          (
+            typeof row.bank_account_id === 'string' &&
+            benefitAccountIds.has(row.bank_account_id)
+          ) ||
+          (
+            typeof row.destination_bank_account_id === 'string' &&
+            benefitAccountIds.has(row.destination_bank_account_id)
+          )
+        )
+      })
+    }
+  }
+  if (includedSections.has('transactions')) {
+    for (const table of [
       'transaction_relationships',
       'payroll_deduction_plans',
       'credit_card_invoices',
