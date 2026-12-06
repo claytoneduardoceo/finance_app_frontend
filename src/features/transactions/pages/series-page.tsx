@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useDebouncedValue } from '@mantine/hooks'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Plus, Search } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Pagination } from '@/components/ui/pagination'
@@ -52,8 +52,7 @@ export function SeriesPage({ userId, kind }: Props) {
       {editing && <SeriesFormDialog series={editing} userId={userId} onClose={() => setEditing(null)} />}
       <div className="mb-4 grid gap-3 rounded-md border border-border bg-card p-3 md:grid-cols-[minmax(14rem,1fr)_11rem_13rem]">
         <div className="relative">
-          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground" />
-          <Input type="search" value={search} aria-label="Buscar lançamentos" placeholder="Buscar por descrição" className="pl-9"
+          <Input type="search" value={search} aria-label="Buscar lançamentos" placeholder="Buscar por descrição"
             onChange={(event) => { setSearch(event.currentTarget.value); setPage(1) }} />
         </div>
         <Select value={status} aria-label="Filtrar por status" options={[

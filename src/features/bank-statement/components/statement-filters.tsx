@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DateRangePicker, type DateRangeValue } from '@/components/ui/date-range-picker'
 import { Dialog } from '@/components/ui/dialog'
@@ -62,17 +61,11 @@ export function StatementFilters({
     <>
       <div className="mb-5 flex flex-col gap-3 rounded-md border border-border bg-card p-3 lg:flex-row lg:items-center">
         <div className="relative min-w-0 flex-1">
-          <Search
-            size={16}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
-          />
           <Input
             type="search"
             value={search}
             aria-label="Buscar no extrato"
             placeholder="Buscar lançamento"
-            className="pl-9"
             onChange={(event) => onSearchChange(event.currentTarget.value)}
           />
         </div>

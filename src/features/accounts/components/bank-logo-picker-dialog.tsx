@@ -103,7 +103,6 @@ export function BankLogoPickerDialog({
               onChange={(event) => setSearch(event.currentTarget.value)}
               aria-label="Buscar logo"
               placeholder="Buscar instituição"
-              className="pl-9"
             />
           </div>
 

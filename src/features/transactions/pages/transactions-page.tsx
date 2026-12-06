@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useDebouncedValue } from '@mantine/hooks'
-import { FileUp, Plus, Search } from 'lucide-react'
+import { FileUp, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Pagination } from '@/components/ui/pagination'
@@ -147,17 +147,11 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
 
       <div className="mb-4 grid gap-3 rounded-md border border-border bg-card p-3 md:grid-cols-[minmax(14rem,1fr)_12rem_11rem_13rem] md:items-center">
         <div className="relative">
-          <Search
-            size={16}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
-          />
           <Input
             type="search"
             value={search}
             aria-label="Buscar transações"
             placeholder="Buscar por descrição"
-            className="pl-9"
             onChange={(event) => {
               setSearch(event.currentTarget.value)
               setPage(1)

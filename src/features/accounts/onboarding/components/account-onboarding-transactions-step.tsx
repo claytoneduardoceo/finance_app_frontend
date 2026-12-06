@@ -6,7 +6,6 @@ import {
   LoaderCircle,
   Pencil,
   Repeat,
-  Search,
   Sparkles,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -1536,17 +1535,11 @@ export function AccountOnboardingTransactionsStep({
         </div>
 
         <div className="relative max-w-xl">
-          <Search
-            size={16}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
-          />
           <Input
             type="search"
             value={search}
             aria-label="Buscar movimentações"
             placeholder="Buscar por descrição ou classificação"
-            className="pl-9"
             onChange={(event) => {
               setSearch(event.currentTarget.value)
               setPage(1)

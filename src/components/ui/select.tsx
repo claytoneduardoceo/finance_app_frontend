@@ -3,7 +3,7 @@ import {
   type SelectProps as MantineSelectProps,
 } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
-import { ChevronDown, Search } from 'lucide-react'
+import { ChevronDown, ListFilter, Search } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
@@ -99,7 +99,13 @@ export function Select({
             setMobileOpen(true)
           }}
         >
-          {leftSection}
+          {leftSection ?? (
+            <ListFilter
+              size={16}
+              aria-hidden="true"
+              className="shrink-0 text-muted-foreground"
+            />
+          )}
           <span className="min-w-0 flex-1 truncate">
             {selectedOption?.label ?? options[0]?.label ?? 'Selecionar'}
           </span>
@@ -116,19 +122,15 @@ export function Select({
           contentClassName="flex min-h-0 flex-1 flex-col gap-3"
         >
           {searchable && (
-            <div className="relative">
-              <Search
-                size={17}
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
-              />
+            <div>
               <Input
                 type="search"
                 value={mobileSearch}
+                leftSection={<Search size={16} aria-hidden="true" />}
                 autoFocus
                 aria-label={`Buscar em ${ariaLabel ?? 'opções'}`}
                 placeholder="Buscar..."
-                className="h-11 pl-9"
+                className="h-11"
                 onChange={(event) =>
                   setMobileSearch(event.currentTarget.value)
                 }
@@ -187,8 +189,16 @@ export function Select({
       clearable={false}
       maxDropdownHeight={240}
       renderOption={renderOption}
-      leftSection={leftSection}
-      leftSectionWidth={leftSection ? 38 : undefined}
+      leftSection={
+        leftSection ?? (
+          <ListFilter
+            size={16}
+            aria-hidden="true"
+            className="text-muted-foreground"
+          />
+        )
+      }
+      leftSectionWidth={38}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
       aria-invalid={ariaInvalid}
