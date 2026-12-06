@@ -181,7 +181,7 @@ describe('financial summary bar', () => {
 
     const summary = screen.getByRole('group', { name: 'Resumo financeiro' })
     const benefits = within(summary).getByRole('group', { name: 'Benefícios' })
-    const accounts = within(summary).getByRole('group', { name: 'Em contas' })
+    const accounts = within(summary).getByRole('group', { name: 'Saldo' })
     const available = within(summary).getByRole('group', { name: 'Disponível' })
 
     expect(benefits).toHaveTextContent('R$ 258,00')
@@ -202,7 +202,7 @@ describe('financial summary bar', () => {
 
     const summary = screen.getByRole('group', { name: 'Resumo financeiro' })
     expect(within(summary).queryByRole('group', { name: 'Benefícios' })).toBeNull()
-    expect(within(summary).queryByRole('group', { name: 'Em contas' })).toBeNull()
+    expect(within(summary).queryByRole('group', { name: 'Saldo' })).toBeNull()
     expect(within(summary).queryByRole('group', { name: 'Disponível' })).toBeNull()
     expect(
       within(summary).getByRole('button', { name: 'Abrir menu do perfil' }),
@@ -288,7 +288,7 @@ describe('financial summary bar', () => {
 
     renderSummary()
 
-    const accounts = screen.getByRole('group', { name: 'Em contas' })
+    const accounts = screen.getByRole('group', { name: 'Saldo' })
     expect(accounts).toHaveTextContent('R$ 75,00')
     fireEvent.click(within(accounts).getByRole('button', { name: 'Informações' }))
     await waitFor(() =>

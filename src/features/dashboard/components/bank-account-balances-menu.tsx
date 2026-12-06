@@ -96,7 +96,7 @@ export function BankAccountBalancesMenu({
     <div
       ref={containerRef}
       role="group"
-      aria-label="Em contas"
+      aria-label="Saldo"
       className={cn(
         isCard
           ? 'relative flex min-w-0 flex-col rounded-md border border-border/70 bg-background/70 px-3 py-3 text-left'
@@ -105,7 +105,7 @@ export function BankAccountBalancesMenu({
       )}
     >
       <div className={`flex ${isCard ? 'items-center' : 'h-6 items-center'} gap-1 ${isCard ? 'justify-between' : 'justify-center'}`}>
-        <span className="text-xs leading-4 text-muted-foreground">Em contas</span>
+        <span className="text-xs leading-4 text-muted-foreground">Saldo</span>
         <Tooltip
           type="Information"
           content="Saldo total em todas as contas bancárias. Clique para ver os detalhes por conta."
@@ -125,7 +125,7 @@ export function BankAccountBalancesMenu({
           }
           aria-expanded={isOpen}
           aria-controls="bank-account-balances-menu"
-          aria-label={`Em contas: ${displayBalance}. Abrir saldos por conta`}
+          aria-label={`Saldo: ${displayBalance}. Abrir saldos por conta`}
           onClick={() => setIsOpen((open) => !open)}
         >
           <span

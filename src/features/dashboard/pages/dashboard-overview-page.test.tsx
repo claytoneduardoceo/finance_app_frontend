@@ -30,7 +30,7 @@ vi.mock('@/features/dashboard/hooks/use-dashboard-overview', () => ({
 
 vi.mock('@/features/dashboard/components/bank-account-balances-menu', () => ({
   BankAccountBalancesMenu: () => (
-    <div role="group" aria-label="Em contas">R$ 1.000,00</div>
+    <div role="group" aria-label="Saldo">R$ 1.000,00</div>
   ),
 }))
 
