@@ -85,7 +85,8 @@ export function getAutomationStoredErrorDetail(
   processingResult: Json | null | undefined,
 ): string | null {
   const result = getJsonObject(processingResult ?? undefined)
-  return result ? getJsonString(result.detail) : null
+  const detail = result ? getJsonString(result.detail) : null
+  return detail && detail !== 'Error' ? detail : null
 }
 
 export function getAutomationProcessingStatusLabel(status: string): string {
