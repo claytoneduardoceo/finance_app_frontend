@@ -85,11 +85,12 @@ export function createAutomationTargetDraft(
 
 export function createAutomationRuleDraft(
   rule?: AutomationExceptionRuleWithTargets | null,
+  initialMatchValue = '',
 ): AutomationRuleDraft {
   if (!rule) {
     return {
       source: 'all',
-      matchValue: '',
+      matchValue: initialMatchValue,
       matchMode: 'contains',
       priority: '100',
       enabled: true,

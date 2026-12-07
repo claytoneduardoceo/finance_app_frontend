@@ -3,6 +3,7 @@ import { ArrowLeft, FileUp, LoaderCircle } from 'lucide-react'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
+import { AutomationExceptionMappingDialog } from '@/features/automation/components/automation-exception-mapping-dialog'
 import { FileDropzone } from '@/components/ui/file-dropzone'
 import { BankAccountFormDialog } from '@/features/accounts/components/bank-account-form-dialog'
 import {
@@ -243,6 +244,7 @@ export function AccountOnboardingWizard({
   const [fileError, setFileError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [isFinalizing, setIsFinalizing] = useState(false)
+  const [mappingDescription, setMappingDescription] = useState<string | null>(null)
   const [step3CanContinue, setStep3CanContinue] = useState(false)
   const [step4CanContinue, setStep4CanContinue] = useState(false)
   const [step5CanContinue, setStep5CanContinue] = useState(false)
@@ -747,6 +749,7 @@ export function AccountOnboardingWizard({
               value={creditData}
               onChange={setCreditData}
               onCanContinueChange={handleStep6ReadinessChange}
+              onCreateMapping={setMappingDescription}
             />
           ) : (
             <p role="alert" className="text-sm text-destructive">
@@ -938,6 +941,14 @@ export function AccountOnboardingWizard({
           </div>
         </div>
       </Dialog>
+      {mappingDescription !== null && (
+        <AutomationExceptionMappingDialog
+          userId={userId}
+          open
+          initialMatchValue={mappingDescription}
+          onClose={() => setMappingDescription(null)}
+        />
+      )}
     </>
   )
 }

@@ -9,12 +9,14 @@ import { useCategories } from '@/features/categories/hooks/use-categories'
 type AutomationExceptionMappingDialogProps = {
   userId: string
   open: boolean
+  initialMatchValue?: string
   onClose: () => void
 }
 
 export function AutomationExceptionMappingDialog({
   userId,
   open,
+  initialMatchValue,
   onClose,
 }: AutomationExceptionMappingDialogProps) {
   const accounts = useAccounts(userId)
@@ -85,6 +87,7 @@ export function AutomationExceptionMappingDialog({
       targetOptions={targetOptions}
       bankCards={targetOptions.bankCards}
       optionsLoading={optionsLoading}
+      initialMatchValue={initialMatchValue}
       open={open}
       forceGlobalSource
       onClose={onClose}

@@ -55,6 +55,7 @@ type AutomationExceptionMappingFormProps = {
   optionsLoading: boolean
   open: boolean
   forceGlobalSource?: boolean
+  initialMatchValue?: string
   onClose: () => void
 }
 
@@ -66,11 +67,12 @@ export function AutomationExceptionMappingForm({
   optionsLoading,
   open,
   forceGlobalSource = false,
+  initialMatchValue = '',
   onClose,
 }: AutomationExceptionMappingFormProps) {
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<AutomationRuleDraft>(() =>
-    createAutomationRuleDraft(rule),
+    createAutomationRuleDraft(rule, initialMatchValue),
   )
   const [saveError, setSaveError] = useState<string | null>(null)
   const queryKey = ['automation-exception-rules', userId]

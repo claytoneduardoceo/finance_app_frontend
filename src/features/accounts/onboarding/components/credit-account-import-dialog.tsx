@@ -20,6 +20,7 @@ import {
   type CreditImportBankAccountDraft,
 } from '@/features/accounts/onboarding/components/credit-import-bank-account-fields'
 import { AutomationExceptionMappingDialog } from '@/features/automation/components/automation-exception-mapping-dialog'
+import { getAiAnalysisPercent } from '@/components/ui/ai-analysis-progress'
 import { classifyCreditCardPurchases } from '@/features/accounts/onboarding/account-onboarding-ai'
 import { getAutomationExceptionRules } from '@/features/automation/automation-service'
 import {
@@ -270,8 +271,12 @@ export function CreditAccountImportDialog({
   const [isFinalizing, setIsFinalizing] = useState(false)
   const [isSavingDraft, setIsSavingDraft] = useState(false)
   const [isDiscarding, setIsDiscarding] = useState(false)
-  const [isCreatingMapping, setIsCreatingMapping] = useState(false)
+  const [mappingDescription, setMappingDescription] = useState<string | null>(null)
   const [isReanalyzing, setIsReanalyzing] = useState(false)
+  const [reanalysisProgress, setReanalysisProgress] = useState({
+    completed: 0,
+    total: 0,
+  })
   const [isConfirmingCancel, setIsConfirmingCancel] = useState(false)
   const categoriesQuery = useCategories(userId)
   const automationMappingsQuery = useQuery({
@@ -396,6 +401,8 @@ export function CreditAccountImportDialog({
         purchases,
         categories,
         mappingRules,
+        (completed, total) =>
+          setReanalysisProgress({ completed, total }),
       )
       const classificationsByKey = new Map(
         classifications.map((classification) => [
@@ -609,7 +616,7 @@ export function CreditAccountImportDialog({
           className="gap-1 px-2 sm:px-3"
           aria-label="Nova regra de mapeamento global"
           title="Nova regra de mapeamento"
-          onClick={() => setIsCreatingMapping(true)}
+          onClick={() => setMappingDescription('')}
         >
           <GitMerge size={16} aria-hidden="true" />
           <span className="hidden sm:inline">Nova regra</span>
@@ -639,7 +646,14 @@ export function CreditAccountImportDialog({
             <Sparkles size={16} aria-hidden="true" />
           )}
           <span className="hidden sm:inline">
-            {isReanalyzing ? 'Reanalisando...' : 'Reanalisar com IA'}
+            {isReanalyzing
+              ? `Analisando… ${
+                  getAiAnalysisPercent(
+                    reanalysisProgress.completed,
+                    reanalysisProgress.total,
+                  ) ?? 0
+                }%`
+              : 'Reanalisar com IA'}
           </span>
         </Button>
       </div>
@@ -791,6 +805,7 @@ export function CreditAccountImportDialog({
                 onChange={updateCreditData}
                 onCanContinueChange={setCreditAccountCanContinue}
                 onProcessingChange={setIsCreditProcessing}
+                onCreateMapping={setMappingDescription}
               />
               {isCreatingBankAccount && activeStep === 6 && (
                 <CreditImportBankAccountFields
@@ -891,11 +906,12 @@ export function CreditAccountImportDialog({
         </div>
       </Dialog>
 
-      {isCreatingMapping && (
+      {mappingDescription !== null && (
         <AutomationExceptionMappingDialog
           userId={userId}
           open
-          onClose={() => setIsCreatingMapping(false)}
+          initialMatchValue={mappingDescription}
+          onClose={() => setMappingDescription(null)}
         />
       )}
 

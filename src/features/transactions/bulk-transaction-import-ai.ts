@@ -65,10 +65,12 @@ export async function analyzeBulkTransactions({
   source,
   categories,
   creditMode,
+  onProgress,
 }: {
   source: string
   categories: Category[]
   creditMode: boolean
+  onProgress?: (completed: number, total: number) => void
 }): Promise<BulkTransactionImportItem[]> {
   const catalog = categories
     .filter((category) => category.is_active)
@@ -80,6 +82,7 @@ export async function analyzeBulkTransactions({
     }))
   const result: BulkTransactionImportItem[] = []
   const chunks = splitSourceText(source)
+  onProgress?.(0, chunks.length)
 
   for (const [chunkIndex, chunk] of chunks.entries()) {
     const response = await sendAiAssistantPrompt([
@@ -122,6 +125,7 @@ export async function analyzeBulkTransactions({
       const parsed = bulkTransactionImportItemSchema.safeParse(normalized)
       if (parsed.success) result.push(parsed.data)
     }
+    onProgress?.(chunkIndex + 1, chunks.length)
   }
 
   const unique = new Map<string, BulkTransactionImportItem>()

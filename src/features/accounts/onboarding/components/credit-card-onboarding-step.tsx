@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CircleAlert, LoaderCircle, Sparkles, Trash2 } from 'lucide-react'
+import { CircleAlert, GitMerge, LoaderCircle, Sparkles, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { FileDropzone } from '@/components/ui/file-dropzone'
+import { AiAnalysisProgress } from '@/components/ui/ai-analysis-progress'
+import { ImportReviewGroup } from '@/features/import-review/components/import-review-group'
 import { MAX_ACCOUNT_STATEMENT_FILE_SIZE } from '@/features/accounts/onboarding/account-statement-analysis'
 import { CategorySelect } from '@/features/categories/components/category-select'
 import { formatCurrency, formatDate } from '@/features/accounts/account-utils'
@@ -40,6 +42,7 @@ type CreditCardOnboardingStepProps = {
   onChange: (value: CreditOnboardingData) => void
   onCanContinueChange?: (canContinue: boolean) => void
   onProcessingChange?: (isProcessing: boolean) => void
+  onCreateMapping?: (description: string) => void
 }
 
 function getErrorMessage(error: unknown) {
@@ -91,6 +94,7 @@ export function CreditCardOnboardingStep({
   onChange,
   onCanContinueChange,
   onProcessingChange,
+  onCreateMapping,
 }: CreditCardOnboardingStepProps) {
   const {
     data: categoriesData,
@@ -109,6 +113,10 @@ export function CreditCardOnboardingStep({
   })
   const [isReadingFile, setIsReadingFile] = useState(false)
   const [isClassifying, setIsClassifying] = useState(false)
+  const [classificationProgress, setClassificationProgress] = useState({
+    completed: 0,
+    total: 0,
+  })
   const [fileError, setFileError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [cardName, setCardName] = useState('')
@@ -171,6 +179,8 @@ export function CreditCardOnboardingStep({
           purchases,
           categories,
           mappingRules,
+          (completed, total) =>
+            setClassificationProgress({ completed, total }),
         )
         const classificationsByKey = new Map(
           results.map((result) => [result.source_key, result]),
@@ -524,79 +534,81 @@ export function CreditCardOnboardingStep({
           const groupSourceKeys = new Set(
             group.purchases.map((purchase) => purchase.source_key),
           )
+          const groupActions = (
+            <>
+              <div className="min-w-52 flex-1">
+                <CategorySelect
+                  id={`credit-category-group-${group.key}`}
+                  userId={userId}
+                  value={group.categoryId ?? ''}
+                  categories={categories}
+                  categoryType="expense"
+                  disabled={isLoadingCategories || hasCategoryError}
+                  ariaLabel={`Categoria para todas as compras do grupo ${group.label}`}
+                  onValueChange={(categoryId) =>
+                    updatePurchaseCategory(
+                      groupSourceKeys,
+                      categoryId || null,
+                      installments,
+                    )
+                  }
+                />
+              </div>
+              {!isReviewed && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-expanded={isExpanded}
+                  onClick={() =>
+                    setExpandedCategoryGroups((current) => ({
+                      ...current,
+                      [group.key]: !isExpanded,
+                    }))
+                  }
+                >
+                  {isExpanded ? 'Fechar' : 'Alterar'}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant={isReviewed ? 'outline' : 'ghost'}
+                size="sm"
+                aria-expanded={!isReviewed}
+                onClick={() =>
+                  toggleGroupReviewed(
+                    reviewGroupKey,
+                    group.key,
+                    isReviewed,
+                  )
+                }
+              >
+                {isReviewed ? 'Abrir' : 'Revisado'}
+              </Button>
+            </>
+          )
 
           return (
-            <section
+            <ImportReviewGroup
               key={group.key}
-              aria-label={`Categoria ${group.label}`}
-              className="space-y-3 rounded-md border border-border bg-muted/20 p-3"
+              id={`credit-review-${group.key}`}
+              title={group.label}
+              itemCount={group.purchases.length}
+              actions={groupActions}
+              accentColor={
+                categories.find((category) => category.id === group.categoryId)
+                  ?.color
+              }
+              reviewed={isReviewed}
+              onReviewedChange={() =>
+                toggleGroupReviewed(
+                  reviewGroupKey,
+                  group.key,
+                  isReviewed,
+                )
+              }
             >
-              <header className="flex flex-wrap items-center gap-3">
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-medium">{group.label}</h3>
-                  <p className="text-xs text-muted-foreground">
-                    {group.purchases.length}{' '}
-                    {group.purchases.length === 1 ? 'compra' : 'compras'}
-                  </p>
-                </div>
-                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 sm:max-w-md">
-                  <CategorySelect
-                    id={`credit-category-group-${group.key}`}
-                    userId={userId}
-                    value={group.categoryId ?? ''}
-                    categories={categories}
-                    categoryType="expense"
-                    disabled={isLoadingCategories || hasCategoryError}
-                    ariaLabel={`Categoria para todas as compras do grupo ${group.label}`}
-                    onValueChange={(categoryId) =>
-                      updatePurchaseCategory(
-                        groupSourceKeys,
-                        categoryId || null,
-                        installments,
-                      )
-                    }
-                  />
-                  {!isReviewed && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      aria-expanded={isExpanded}
-                      onClick={() =>
-                        setExpandedCategoryGroups((current) => ({
-                          ...current,
-                          [group.key]: !isExpanded,
-                        }))
-                      }
-                    >
-                      {isExpanded ? 'Fechar' : 'Alterar'}
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant={isReviewed ? 'outline' : 'ghost'}
-                    size="sm"
-                    aria-expanded={!isReviewed}
-                    onClick={() =>
-                      toggleGroupReviewed(
-                        reviewGroupKey,
-                        group.key,
-                        isReviewed,
-                      )
-                    }
-                  >
-                    {isReviewed ? 'Abrir' : 'Revisado'}
-                  </Button>
-                </div>
-              </header>
-
-              {isReviewed ? (
-                <p className="text-xs text-muted-foreground">
-                  Grupo revisado · {group.purchases.length}{' '}
-                  {group.purchases.length === 1 ? 'item recolhido' : 'itens recolhidos'}
-                </p>
-              ) : (
-                <div className="space-y-2">
+              <div className="space-y-2 p-3">
                   {group.purchases.map((purchase) => (
                     <article
                       key={purchase.source_key}
@@ -632,6 +644,19 @@ export function CreditCardOnboardingStep({
                               }
                             />
                           </div>
+                          {onCreateMapping && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                onCreateMapping(purchase.description)
+                              }
+                            >
+                              <GitMerge size={15} aria-hidden="true" />
+                              Mapear
+                            </Button>
+                          )}
                         </div>
                         <p className="pl-7 text-xs text-muted-foreground">
                           {formatDate(purchase.purchase_date)} ·{' '}
@@ -667,9 +692,8 @@ export function CreditCardOnboardingStep({
                       )}
                     </article>
                   ))}
-                </div>
-              )}
-            </section>
+              </div>
+            </ImportReviewGroup>
           )
         })}
       </div>
@@ -821,14 +845,11 @@ export function CreditCardOnboardingStep({
           </p>
         )}
         {isClassifying && (
-          <p role="status" className="flex items-center gap-2 text-sm">
-            <LoaderCircle
-              size={16}
-              className="animate-spin"
-              aria-hidden="true"
-            />
-            Sugerindo categorias com IA...
-          </p>
+          <AiAnalysisProgress
+            completed={classificationProgress.completed}
+            total={classificationProgress.total}
+            label="Sugerindo categorias com IA"
+          />
         )}
         {isAssisted && !value.statement_due_date && !isReadingFile && (
           <p className="text-sm text-muted-foreground">
@@ -1051,19 +1072,32 @@ export function CreditCardOnboardingStep({
           className="space-y-5"
           aria-labelledby="credit-purchase-review-title"
         >
-          <div>
-            <h2
-              id="credit-purchase-review-title"
-              className="text-base font-semibold"
-            >
-              {installments
-                ? 'Revise as compras parceladas'
-                : 'Revise as compras avulsas'}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Confirme quais compras importar e selecione uma categoria de
-              despesa. Itens desmarcados não serão criados.
-            </p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2
+                id="credit-purchase-review-title"
+                className="text-base font-semibold"
+              >
+                {installments
+                  ? 'Revise as compras parceladas'
+                  : 'Revise as compras avulsas'}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Confirme quais compras importar e selecione uma categoria de
+                despesa. Itens desmarcados não serão criados.
+              </p>
+            </div>
+            {onCreateMapping && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onCreateMapping('')}
+              >
+                <GitMerge size={16} aria-hidden="true" />
+                Nova regra de mapeamento
+              </Button>
+            )}
           </div>
           {renderPurchases(installments)}
           {!areCreditPurchasesReady(value.purchases, installments) && (

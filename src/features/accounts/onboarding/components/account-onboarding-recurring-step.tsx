@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, LoaderCircle, Pencil, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { getAiAnalysisPercent } from '@/components/ui/ai-analysis-progress'
 import { CurrencyInput } from '@/components/ui/currency-input'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Dialog } from '@/components/ui/dialog'
@@ -570,7 +571,10 @@ export function AccountOnboardingRecurringStep({
             <Sparkles size={16} aria-hidden="true" />
           )}
           {isAnalyzing
-            ? 'Analisando grupos...'
+            ? `Analisando… ${getAiAnalysisPercent(
+                analysisProcessedGroups,
+                analysisTotalGroups,
+              ) ?? 0}%`
             : analysisCompleteQuery.data
               ? 'Análise concluída'
               : 'Identificar sugestões com IA'}

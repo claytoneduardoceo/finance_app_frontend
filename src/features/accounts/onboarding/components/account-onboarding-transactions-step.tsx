@@ -8,6 +8,7 @@ import {
   Repeat,
   Sparkles,
 } from 'lucide-react'
+import { GitMerge } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { CurrencyInput } from '@/components/ui/currency-input'
@@ -17,6 +18,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Pagination } from '@/components/ui/pagination'
 import { Select, type SelectOption } from '@/components/ui/select'
+import { AiAnalysisProgress } from '@/components/ui/ai-analysis-progress'
 import { CategorySelect } from '@/features/categories/components/category-select'
 import {
   AccountOnboardingConvertDialog,
@@ -40,6 +42,8 @@ import {
 } from '@/features/accounts/onboarding/account-onboarding-ai'
 import { getAutomationExceptionRules } from '@/features/automation/automation-service'
 import { AccountOnboardingTransactionsChat } from '@/features/accounts/onboarding/components/account-onboarding-transactions-chat'
+import { AutomationExceptionMappingDialog } from '@/features/automation/components/automation-exception-mapping-dialog'
+import { ImportReviewGroup } from '@/features/import-review/components/import-review-group'
 import {
   parseAccountStatementTransactions,
   getStatementTransactionRule,
@@ -49,7 +53,6 @@ import {
   getTransactionData,
   getSeriesAnchorDate,
   getNextRecurringDate,
-  getOnboardingTransactionDisplayGroup,
   isTransactionReady,
   normalizeOnboardingGroupKey,
   onboardingTransactionDataSchema,
@@ -250,15 +253,8 @@ function buildClassifiedData(
 function getItemGroupKey(item: AccountOnboardingItem) {
   const parsed = onboardingTransactionDataSchema.safeParse(item.data)
   return parsed.success
-    ? getOnboardingTransactionDisplayGroup(parsed.data).key
+    ? parsed.data.category_id ?? '__uncategorized__'
     : item.source_key
-}
-
-function getItemGroupLabel(item: AccountOnboardingItem) {
-  const parsed = onboardingTransactionDataSchema.safeParse(item.data)
-  return parsed.success
-    ? getOnboardingTransactionDisplayGroup(parsed.data).label
-    : 'Movimentações semelhantes'
 }
 
 function getCommonValue<T>(values: T[]): T | null {
@@ -314,6 +310,7 @@ export function AccountOnboardingTransactionsStep({
   const [processingError, setProcessingError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [conversionNotice, setConversionNotice] = useState<string | null>(null)
+  const [mappingDescription, setMappingDescription] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const categoriesQuery = useCategories(userId)
   const accountsQuery = useAccounts(userId)
@@ -1082,6 +1079,32 @@ export function AccountOnboardingTransactionsStep({
     }
   }
 
+  async function updateGroupCategory(
+    targetItems: AccountOnboardingItem[],
+    categoryId: string,
+  ) {
+    setIsSaving(true)
+    setActionError(null)
+    try {
+      await Promise.all(targetItems.map((item) => {
+        const parsed = onboardingTransactionDataSchema.safeParse(item.data)
+        if (!parsed.success) return Promise.resolve()
+        return updateAccountOnboardingItem(userId, draftId, item.id, {
+          data: {
+            ...parsed.data,
+            category_id: categoryId || null,
+          },
+          review_status: 'needs_review',
+        })
+      }))
+      invalidateLists()
+    } catch (error) {
+      setActionError(getErrorMessage(error))
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
   const canConvertSelection = (() => {
     if (selectedItems.length === 0 || selectedItems.length !== selectedIds.length) {
       return false
@@ -1323,10 +1346,12 @@ export function AccountOnboardingTransactionsStep({
         </div>
         <div className="shrink-0">
           {isProcessing ? (
-            <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-              <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
-              Analisando {processedCount} de {processingTotal} movimentações...
-            </p>
+            <AiAnalysisProgress
+              completed={processedCount}
+              total={processingTotal}
+              label={`Analisando ${processedCount} de ${processingTotal} movimentações`}
+              compact
+            />
           ) : processingError ? (
             <Button
               type="button"
@@ -1414,12 +1439,23 @@ export function AccountOnboardingTransactionsStep({
             A revisão ficará disponível após corrigir o erro ou concluir a análise.
           </p>
         ) : (
-          <p role="status" className="flex items-center gap-2 rounded-md border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-            <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
-            {isProcessing || counts.pending_ai > 0
-              ? `Analisando as movimentações (${processedCount} de ${processingTotal})...`
-              : 'Preparando as movimentações para revisão...'}
-          </p>
+          <div className="rounded-md border border-border bg-muted/20 p-4">
+            {isProcessing || counts.pending_ai > 0 ? (
+              <AiAnalysisProgress
+                completed={processedCount}
+                total={processingTotal}
+                label={`Analisando ${processedCount} de ${processingTotal} movimentações`}
+              />
+            ) : (
+              <p
+                role="status"
+                className="flex items-center gap-2 text-sm text-muted-foreground"
+              >
+                <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
+                Preparando as movimentações para revisão...
+              </p>
+            )}
+          </div>
         )
       ) : (
       <>
@@ -1427,6 +1463,15 @@ export function AccountOnboardingTransactionsStep({
         <p className="text-sm text-muted-foreground">
           Escolha como deseja revisar as movimentações pendentes.
         </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setMappingDescription('')}
+        >
+          <GitMerge size={16} aria-hidden="true" />
+          Nova regra de mapeamento
+        </Button>
         <div
           role="group"
           aria-label="Modo de revisão das movimentações"
@@ -1568,16 +1613,28 @@ export function AccountOnboardingTransactionsStep({
         ) : (
           <>
             <div className="space-y-3">
-              {groups.map(([groupKey, groupedItems]) => (
-                <section key={groupKey} className="overflow-hidden rounded-md border border-border bg-card">
-                  <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-3 py-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">
-                        {getItemGroupLabel(groupedItems[0])}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {groupedItems.length} registro{groupedItems.length === 1 ? '' : 's'} neste grupo
-                      </p>
+              {groups.map(([groupKey, groupedItems]) => {
+                const first = onboardingTransactionDataSchema.safeParse(
+                  groupedItems[0]?.data,
+                )
+                const categoryId = first.success
+                  ? first.data.category_id
+                  : null
+                const categoryLabel =
+                  categories.find((category) => category.id === categoryId)?.name ??
+                  'Sem categoria'
+                const groupActions = (
+                  <>
+                    <div className="min-w-52 flex-1">
+                      <CategorySelect
+                        id={`onboarding-category-group-${groupKey}`}
+                        userId={userId}
+                        value={categoryId ?? ''}
+                        categories={categories}
+                        onValueChange={(nextCategoryId) =>
+                          void updateGroupCategory(groupedItems, nextCategoryId)
+                        }
+                      />
                     </div>
                     {listMode === 'attention' && groupedItems.length > 1 && (
                       <Button
@@ -1591,8 +1648,20 @@ export function AccountOnboardingTransactionsStep({
                           : 'Revisar grupo'}
                       </Button>
                     )}
-                  </header>
-                  <div className="divide-y divide-border">
+                  </>
+                )
+                return (
+                <ImportReviewGroup
+                  key={groupKey}
+                  id={`onboarding-review-${groupKey}`}
+                  title={categoryLabel}
+                  itemCount={groupedItems.length}
+                  actions={groupActions}
+                  accentColor={
+                    categories.find((category) => category.id === categoryId)
+                      ?.color
+                  }
+                >
                     {groupedItems.map((item) => {
                       const parsed = onboardingTransactionDataSchema.safeParse(item.data)
                       const data = parsed.success ? parsed.data : null
@@ -1632,15 +1701,28 @@ export function AccountOnboardingTransactionsStep({
                             {formatCurrency(data?.amount ?? null)}
                           </p>
                           {item.review_status !== 'linked' && (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => openEditor(item)}
-                            >
-                              <Pencil size={15} aria-hidden="true" />
-                              Revisar
-                            </Button>
+                            <>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                  setMappingDescription(data?.name ?? '')
+                                }
+                              >
+                                <GitMerge size={15} aria-hidden="true" />
+                                Mapear
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => openEditor(item)}
+                              >
+                                <Pencil size={15} aria-hidden="true" />
+                                Revisar
+                              </Button>
+                            </>
                           )}
                           {listMode === 'attention' && (
                             <Button
@@ -1655,9 +1737,8 @@ export function AccountOnboardingTransactionsStep({
                         </article>
                       )
                     })}
-                  </div>
-                </section>
-              ))}
+                </ImportReviewGroup>
+              )})}
             </div>
             <Pagination
               page={page}
@@ -1944,6 +2025,14 @@ export function AccountOnboardingTransactionsStep({
             </div>
           </div>
         </Dialog>
+      )}
+      {mappingDescription !== null && (
+        <AutomationExceptionMappingDialog
+          userId={userId}
+          open
+          initialMatchValue={mappingDescription}
+          onClose={() => setMappingDescription(null)}
+        />
       )}
     </section>
   )

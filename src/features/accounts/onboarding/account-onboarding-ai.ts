@@ -368,6 +368,7 @@ export async function classifyCreditCardPurchases(
   purchases: ParsedCreditCardPurchase[],
   categories: Category[],
   mappingRules: AutomationExceptionRuleWithTargets[] = [],
+  onProgress?: (completed: number, total: number) => void,
 ) {
   const activeExpenseCategories = categories.filter(
     (category) =>
@@ -380,6 +381,7 @@ export async function classifyCreditCardPurchases(
     confidence: number
     description?: string
   }> = []
+  onProgress?.(0, purchases.length)
 
   for (let offset = 0; offset < purchases.length; offset += 20) {
     const batch = purchases.slice(offset, offset + 20)
@@ -451,6 +453,10 @@ export async function classifyCreditCardPurchases(
           : {}),
       }
     }))
+    onProgress?.(
+      Math.min(offset + batch.length, purchases.length),
+      purchases.length,
+    )
   }
 
   return classifications
