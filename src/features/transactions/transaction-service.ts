@@ -638,6 +638,52 @@ export async function getTransactionById(
   return data as unknown as TransactionRow
 }
 
+function getCurrentLocalDate() {
+  const date = new Date()
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+export async function getNextTransactionIdForSeries(
+  userId: string,
+  seriesId: string,
+) {
+  const client = createSupabaseClient()
+  const today = getCurrentLocalDate()
+  const upcoming = await client
+    .from('transactions')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('series_id', seriesId)
+    .is('deleted_at', null)
+    .neq('status', 'cancelled')
+    .gte('due_date', today)
+    .order('due_date')
+    .order('id')
+    .limit(1)
+    .maybeSingle()
+
+  if (upcoming.error) throw upcoming.error
+  if (upcoming.data) return upcoming.data.id
+
+  const latest = await client
+    .from('transactions')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('series_id', seriesId)
+    .is('deleted_at', null)
+    .neq('status', 'cancelled')
+    .lt('due_date', today)
+    .order('due_date', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (latest.error) throw latest.error
+  if (latest.data) return latest.data.id
+
+  throw new Error('Esta recorrência ainda não possui ocorrências para editar.')
+}
+
 export async function settleTransactionEntry(
   userId: string,
   transactionId: string,
