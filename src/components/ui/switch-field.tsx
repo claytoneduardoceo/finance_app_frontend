@@ -7,6 +7,7 @@ type SwitchFieldProps = {
   label: string
   description?: string
   tooltipContent?: string
+  tooltipPlacement?: 'start' | 'end'
   checked: boolean
   disabled?: boolean
   className?: string
@@ -18,22 +19,26 @@ export function SwitchField({
   label,
   description,
   tooltipContent,
+  tooltipPlacement = 'end',
   checked,
   disabled,
   className,
   onCheckedChange,
 }: SwitchFieldProps) {
+  const tooltip = tooltipContent && (
+    <Tooltip
+      type="Information"
+      content={tooltipContent}
+      className="[&>button]:size-6"
+    />
+  )
+
   return (
     <div className={cn('space-y-1.5', className)}>
       <span className="flex items-center gap-1 text-sm font-medium">
+        {tooltipPlacement === 'start' && tooltip}
         {label}
-        {tooltipContent && (
-          <Tooltip
-            type="Information"
-            content={tooltipContent}
-            className="[&>button]:size-6"
-          />
-        )}
+        {tooltipPlacement === 'end' && tooltip}
       </span>
       {description && (
         <p className="text-xs text-muted-foreground">{description}</p>

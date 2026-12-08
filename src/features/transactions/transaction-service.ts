@@ -48,6 +48,7 @@ const selectFields = `
   amount,
   charge_date,
   due_date,
+  auto_settle_on_due_date,
   payroll_payment_date,
   budget_period,
   payment_method,
@@ -871,12 +872,12 @@ export function buildCreateFinancialEntryParams(
             ? 2
             : 1,
       auto_settle_on_due_date:
-        kind !== 'one_off' &&
-        !isInstallment &&
+        values.auto_settle_on_due_date &&
+        (isOneOff ? !values.settled : !isInstallment) &&
         values.payment_method !== 'credit' &&
         values.payment_method !== 'payroll_deduction' &&
         direction !== 'transfer' &&
-        values.auto_settle_on_due_date,
+        (isOneOff || !isInstallment),
       schedule_rule: isOneOff || isCreditInstallment
         ? { type: 'fixed_day', day: Number(values.date.slice(-2)) }
         : getScheduleRule(values),
@@ -946,6 +947,12 @@ export async function updateTransactionEntry(
             : null,
         schedule_rule: getScheduleRule(values),
         settled: values.settled,
+        auto_settle_on_due_date:
+          kind === 'one_off' &&
+          values.auto_settle_on_due_date &&
+          !values.settled &&
+          values.payment_method !== 'credit' &&
+          direction !== 'transfer',
         preserve_settlements: preserveSettlements,
         settled_at: values.settled
           ? `${values.date}T12:00:00.000Z`

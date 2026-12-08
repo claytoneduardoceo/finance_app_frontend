@@ -91,6 +91,63 @@ describe('transaction creation budget periods', () => {
     )
   })
 
+  it('sends automatic settlement for an eligible one-off entry', async () => {
+    await createTransactionEntry('one_off', {
+      ...formValues,
+      auto_settle_on_due_date: true,
+    })
+
+    expect(rpcMock).toHaveBeenCalledWith(
+      'create_financial_entry_with_budget_offset',
+      expect.objectContaining({
+        p_input: expect.objectContaining({
+          entry_kind: 'one_off',
+          auto_settle_on_due_date: true,
+        }),
+      }),
+    )
+  })
+
+  it('does not send automatic settlement for a one-off transfer', async () => {
+    await createTransactionEntry('one_off', {
+      ...formValues,
+      direction: 'transfer',
+      destination_bank_account: 'bank:00000000-0000-4000-8000-000000000002',
+      payment_method: 'bank_transfer',
+      auto_settle_on_due_date: true,
+    })
+
+    expect(rpcMock).toHaveBeenCalledWith(
+      'create_financial_entry_with_budget_offset',
+      expect.objectContaining({
+        p_input: expect.objectContaining({
+          entry_kind: 'one_off',
+          auto_settle_on_due_date: false,
+        }),
+      }),
+    )
+  })
+
+  it('keeps recurring automatic settlement when the first occurrence is settled', async () => {
+    await createTransactionEntry('bill', {
+      ...formValues,
+      series_mode: 'recurring',
+      settled: true,
+      auto_settle_on_due_date: true,
+    })
+
+    expect(rpcMock).toHaveBeenCalledWith(
+      'create_financial_entry_with_budget_offset',
+      expect.objectContaining({
+        p_input: expect.objectContaining({
+          entry_kind: 'series',
+          settled: true,
+          auto_settle_on_due_date: true,
+        }),
+      }),
+    )
+  })
+
   it('preserves the selected offset for recurring entries', async () => {
     await createTransactionEntry('income', {
       ...formValues,

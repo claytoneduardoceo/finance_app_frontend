@@ -287,7 +287,7 @@ export function TransactionFormDialog({
           : defaultScheduleType ?? seriesDefaults.schedule_type,
       recurrence_configured: Boolean(transaction?.series) && !isEditingOccurrence,
       settled: transaction?.status === 'settled',
-      auto_settle_on_due_date: false,
+      auto_settle_on_due_date: transaction?.auto_settle_on_due_date ?? false,
       notes: transaction?.notes ?? '',
       ...initialValues,
     },
@@ -416,6 +416,7 @@ export function TransactionFormDialog({
     control: form.control,
     name: 'destination_bank_account',
   })
+  const transactionDate = useWatch({ control: form.control, name: 'date' })
   const watchedValues = useWatch({ control: form.control })
   const budgetMonthOffset = useWatch({
     control: form.control,
@@ -461,12 +462,27 @@ export function TransactionFormDialog({
   const isRecurring =
     !isOneOff && Boolean(paymentMethod) && !isPayrollDeduction &&
     !isCreditInstallment && (!showSeriesChoice || seriesMode === 'recurring')
-  const canAutoSettleOnDueDate =
-    !transaction &&
-    isRecurring &&
-    !isInstallment &&
+  const oneOffDateIsFuture = transactionDate > getLocalDate()
+  const oneOffSupportsAutoSettle =
+    isOneOff &&
     paymentMethod !== 'credit' &&
-    direction !== 'transfer'
+    paymentMethod !== 'payroll_deduction' &&
+    direction !== 'transfer' &&
+    (!transaction ||
+      ((transaction.status === 'pending' ||
+        transaction.status === 'projected') &&
+        transaction.settlements.length === 0))
+  const canAutoSettleOneOff =
+    oneOffSupportsAutoSettle &&
+    oneOffDateIsFuture &&
+    !settled
+  const canAutoSettleOnDueDate =
+    canAutoSettleOneOff ||
+    (!transaction &&
+      isRecurring &&
+      !isInstallment &&
+      paymentMethod !== 'credit' &&
+      direction !== 'transfer')
   const showInstallments = isInstallment
   const installmentAmounts =
     showInstallments && amountMode === 'total'
@@ -1246,7 +1262,16 @@ export function TransactionFormDialog({
                   <DatePicker
                     id="transaction-date"
                     value={field.value}
-                    onValueChange={field.onChange}
+                    onValueChange={(value) => {
+                      field.onChange(value)
+                      if (isOneOff) {
+                        if (value > getLocalDate()) {
+                          form.setValue('settled', false)
+                        } else {
+                          form.setValue('auto_settle_on_due_date', false)
+                        }
+                      }
+                    }}
                     ref={field.ref}
                     aria-invalid={Boolean(errors.date)}
                   />
@@ -1427,7 +1452,16 @@ export function TransactionFormDialog({
                   <DatePicker
                     id="transaction-date"
                     value={field.value}
-                    onValueChange={field.onChange}
+                    onValueChange={(value) => {
+                      field.onChange(value)
+                      if (isOneOff) {
+                        if (value > getLocalDate()) {
+                          form.setValue('settled', false)
+                        } else {
+                          form.setValue('auto_settle_on_due_date', false)
+                        }
+                      }
+                    }}
                     ref={field.ref}
                     aria-invalid={Boolean(errors.date)}
                   />
@@ -1492,20 +1526,42 @@ export function TransactionFormDialog({
         {!isEditingOccurrence &&
           !isPayrollDeduction &&
           !isOneOffCredit &&
-          (transaction || !isCreditInstallment) && (
+          (transaction || !isCreditInstallment) &&
+          (!oneOffSupportsAutoSettle ||
+            !oneOffDateIsFuture ||
+            settled) && (
           <Controller
             control={form.control}
             name="settled"
             render={({ field }) => (
               <SwitchField
                 label="Já foi realizada?"
+                tooltipContent={
+                  isOneOff
+                    ? oneOffDateIsFuture
+                      ? settled
+                        ? 'Este lançamento já está marcado como liquidado. A liquidação automática não será aplicada.'
+                        : oneOffSupportsAutoSettle
+                          ? 'Como a data é futura, esta opção permite informar uma liquidação antecipada; caso contrário, use a liquidação automática no vencimento.'
+                          : 'A liquidação automática não está disponível para este tipo de lançamento. Marque se a movimentação já foi liquidada.'
+                      : 'Para lançamentos com data de hoje ou anterior, marque esta opção se a movimentação já foi liquidada.'
+                    : 'Indica que a primeira ocorrência já foi liquidada.'
+                }
+                tooltipPlacement="end"
                 description={
-                  isEditingOccurrence
+                  isOneOff
+                    ? 'Marque se este lançamento já foi liquidado.'
+                    : isEditingOccurrence
                     ? 'Esta ocorrência será registrada como realizada.'
                     : 'A primeira ocorrência será registrada como liquidada.'
                 }
                 checked={settled}
-                onCheckedChange={field.onChange}
+                onCheckedChange={(checked) => {
+                  field.onChange(checked)
+                  if (isOneOff && checked) {
+                    form.setValue('auto_settle_on_due_date', false)
+                  }
+                }}
               />
             )}
           />
@@ -1518,9 +1574,24 @@ export function TransactionFormDialog({
             render={({ field }) => (
               <SwitchField
                 label="Liquidar automaticamente no vencimento"
-                description="Ocorrências a partir da ativação serão registradas como realizadas no vencimento, mesmo sem confirmação bancária."
+                tooltipContent={
+                  isOneOff
+                    ? 'Para uma data futura, o lançamento será registrado como liquidado no vencimento, sem confirmação bancária. Se a data for hoje ou anterior, use “Já foi realizada?”.'
+                    : 'As ocorrências elegíveis serão registradas como realizadas no vencimento, sem confirmação bancária.'
+                }
+                tooltipPlacement="end"
+                description={
+                  isOneOff
+                    ? 'Este lançamento será registrado como realizado no vencimento.'
+                    : 'Ocorrências a partir da ativação serão registradas como realizadas no vencimento, mesmo sem confirmação bancária.'
+                }
                 checked={field.value}
-                onCheckedChange={field.onChange}
+                onCheckedChange={(checked) => {
+                  field.onChange(checked)
+                  if (isOneOff && checked) {
+                    form.setValue('settled', false)
+                  }
+                }}
               />
             )}
           />

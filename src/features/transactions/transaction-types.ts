@@ -29,6 +29,7 @@ export type TransactionRow = {
   direction: TransactionDirection
   status: TransactionStatus
   amount: number
+  auto_settle_on_due_date: boolean
   charge_date: string | null
   due_date: string
   payroll_payment_date: string | null
