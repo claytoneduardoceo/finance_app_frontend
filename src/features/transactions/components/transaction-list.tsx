@@ -3,6 +3,8 @@ import type {
   CardAccount,
 } from '@/features/accounts/accounts-service'
 import { StatementDayCard } from '@/features/bank-statement/components/statement-day-card'
+import { CancelledGroup } from '@/components/ui/cancelled-group'
+import { CancelledEntryRow } from '@/features/transactions/components/cancelled-entry-row'
 import type { StatementDayCardEntry } from '@/features/bank-statement/components/statement-day-card'
 import type { TransactionRow } from '@/features/transactions/transaction-types'
 
@@ -200,24 +202,56 @@ export function TransactionList({
     )
   }
 
+  const activeTransactions = transactions.filter(
+    (transaction) => transaction.status !== 'cancelled',
+  )
+  const cancelledTransactions = transactions
+    .filter((transaction) => transaction.status === 'cancelled')
+    .sort((left, right) => right.updated_at.localeCompare(left.updated_at))
+
   return (
-    <div aria-label="Lista de movimentações" className="relative">
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-[2.625rem] z-10 w-0 border-l-2 border-dashed border-primary/40 sm:left-[2.875rem]"
-      />
-      <div className="relative space-y-3">
-        {getTransactionDayGroups(transactions).map((group) => (
-          <TransactionGroup
-            key={group.date}
-            group={group}
-            onEdit={onEdit}
-            bankAccountsById={bankAccountsById}
-            cardAccountsById={cardAccountsById}
-            userId={userId}
+    <div aria-label="Lista de movimentações" className="space-y-4">
+      {activeTransactions.length > 0 && (
+        <div className="relative">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-[2.625rem] z-10 w-0 border-l-2 border-dashed border-primary/40 sm:left-[2.875rem]"
           />
-        ))}
-      </div>
+          <div className="relative space-y-3">
+            {getTransactionDayGroups(activeTransactions).map((group) => (
+              <TransactionGroup
+                key={group.date}
+                group={group}
+                onEdit={onEdit}
+                bankAccountsById={bankAccountsById}
+                cardAccountsById={cardAccountsById}
+                userId={userId}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+      {cancelledTransactions.length > 0 && (
+        <CancelledGroup count={cancelledTransactions.length}>
+          {cancelledTransactions.map((transaction) => (
+            <CancelledEntryRow
+              key={transaction.id}
+              name={transaction.name}
+              detail={[
+                transaction.category?.name ?? directionLabels[transaction.direction],
+                getTransactionSource(transaction),
+              ]
+                .filter((value): value is string => Boolean(value))
+                .join(' · ')}
+              amount={transaction.amount}
+              sign={transaction.direction === 'income' ? '+' : transaction.direction === 'expense' ? '−' : ''}
+              updatedAt={transaction.updated_at}
+              ariaLabel={`Editar ${transaction.name}`}
+              onOpen={() => onEdit(transaction)}
+            />
+          ))}
+        </CancelledGroup>
+      )}
     </div>
   )
 }

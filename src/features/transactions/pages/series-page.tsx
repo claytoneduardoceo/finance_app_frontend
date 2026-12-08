@@ -3,6 +3,8 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { CancelledGroup } from '@/components/ui/cancelled-group'
+import { CancelledEntryRow } from '@/features/transactions/components/cancelled-entry-row'
 import { Input } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/page-header'
 import { Select } from '@/components/ui/select'
@@ -83,7 +85,11 @@ export function SeriesPage({ userId, kind }: Props) {
     queryFn: () => getFinancialSeriesSummaryData(userId, kind),
   })
   const items = query.data ?? []
-  const groups = groupSeriesByCategory(items)
+  const activeItems = items.filter((item) => item.is_active)
+  const cancelledItems = items
+    .filter((item) => !item.is_active)
+    .sort((left, right) => right.updated_at.localeCompare(left.updated_at))
+  const groups = groupSeriesByCategory(activeItems)
 
   return (
     <section
@@ -241,6 +247,28 @@ export function SeriesPage({ userId, kind }: Props) {
                   onAdd={(categoryId) => setCreation({ categoryId })}
                 />
               ))}
+              {cancelledItems.length > 0 && (
+                <li>
+                  <CancelledGroup count={cancelledItems.length}>
+                    {cancelledItems.map((series) => (
+                      <CancelledEntryRow
+                        key={series.id}
+                        name={series.name}
+                        detail={
+                          series.direction === 'transfer'
+                            ? `${series.bank_account?.name ?? 'Conta de origem'} → ${series.destination_bank_account?.name ?? 'Conta de destino'}`
+                            : series.bank_account?.name ?? series.card_account?.name ?? null
+                        }
+                        amount={series.amount}
+                        sign={kind === 'income' ? '+' : kind === 'transfer' ? '' : '−'}
+                        updatedAt={series.updated_at}
+                        ariaLabel={`Editar lançamento ${series.name}`}
+                        onOpen={() => setEditing(series)}
+                      />
+                    ))}
+                  </CancelledGroup>
+                </li>
+              )}
             </ul>
           )}
         </div>

@@ -42,6 +42,7 @@ export type TransactionRow = {
   budget_period: string
   payment_method: string | null
   created_at: string
+  updated_at: string
   notes: string | null
   category_id: string | null
   bank_account_id: string | null
@@ -100,6 +101,7 @@ export type FinancialSeriesRow = Pick<
   | 'installment_total' | 'schedule_rule' | 'category_id' | 'payment_method'
   | 'destination_bank_account_id'
   | 'budget_month_offset' | 'auto_settle_on_due_date' | 'auto_settle_from'
+  | 'updated_at'
 > & {
   category: { name: string; color: string; icon: string } | null
   bank_account: { name: string; bank_name: string | null } | null
