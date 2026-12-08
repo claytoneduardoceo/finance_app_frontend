@@ -8,11 +8,15 @@ import type {
 import type { TransactionFormValues } from '@/features/transactions/transaction-form-schema'
 import type { Database } from '@/lib/supabase/database.types'
 import { getInstallmentAmounts } from '@/features/transactions/installment-amount'
-import type { RecurrenceValues } from '@/features/transactions/transaction-recurrence'
+import {
+  getScheduleRule,
+  type RecurrenceValues,
+} from '@/features/transactions/transaction-recurrence'
 import {
   getPayrollIncomeSeriesOptions,
   type PayrollIncomeOption,
 } from '@/features/transactions/payroll-income-options'
+import type { FinancialSeriesSummaryData } from '@/features/transactions/series-list-model'
 
 type TransactionPaymentMethod =
   Database['public']['Enums']['transaction_payment_method']
@@ -89,28 +93,15 @@ export type SeriesListFilters = {
   search: string
   status: 'all' | 'active' | 'cancelled'
   sort: 'start_desc' | 'start_asc' | 'created_desc' | 'amount_desc' | 'amount_asc' | 'name_asc'
-  page: number
-  pageSize: number
 }
 
-export async function getFinancialSeries(userId: string, filters: SeriesListFilters): Promise<{
-  items: FinancialSeriesRow[]
-  total: number
-}> {
-  const { error: refreshError } = await createSupabaseClient().rpc('refresh_payroll_income_occurrences')
+export async function getFinancialSeries(
+  userId: string,
+  filters: SeriesListFilters,
+): Promise<FinancialSeriesRow[]> {
+  const client = createSupabaseClient()
+  const { error: refreshError } = await client.rpc('refresh_payroll_income_occurrences')
   if (refreshError) throw refreshError
-  let query = createSupabaseClient()
-    .from('recurring_series')
-    .select(financialSeriesFields, { count: 'exact' })
-    .eq('user_id', userId)
-    .is('deleted_at', null)
-    .eq('series_type', filters.kind)
-
-  if (filters.search.trim()) {
-    const search = filters.search.trim().replaceAll('%', '\\%')
-    query = query.or(`name.ilike.%${search}%,description.ilike.%${search}%`)
-  }
-  if (filters.status !== 'all') query = query.eq('is_active', filters.status === 'active')
   const sort = {
     start_desc: { column: 'start_date', ascending: false },
     start_asc: { column: 'start_date', ascending: true },
@@ -119,13 +110,214 @@ export async function getFinancialSeries(userId: string, filters: SeriesListFilt
     amount_asc: { column: 'amount', ascending: true },
     name_asc: { column: 'name', ascending: true },
   }[filters.sort]
-  const from = (filters.page - 1) * filters.pageSize
-  const { data, error, count } = await query
-    .order(sort.column, { ascending: sort.ascending })
-    .order('id')
-    .range(from, from + filters.pageSize - 1)
-  if (error) throw error
-  return { items: data ?? [], total: count ?? 0 }
+  const pageSize = 500
+  const items: FinancialSeriesRow[] = []
+
+  for (let from = 0; ; from += pageSize) {
+    let query = client
+      .from('recurring_series')
+      .select(financialSeriesFields)
+      .eq('user_id', userId)
+      .is('deleted_at', null)
+      .eq('series_type', filters.kind)
+
+    if (filters.search.trim()) {
+      const search = filters.search.trim().replaceAll('%', '\\%')
+      query = query.or(`name.ilike.%${search}%,description.ilike.%${search}%`)
+    }
+    if (filters.status !== 'all') {
+      query = query.eq('is_active', filters.status === 'active')
+    }
+
+    const { data, error } = await query
+      .order(sort.column, { ascending: sort.ascending })
+      .order('id')
+      .range(from, from + pageSize - 1)
+    if (error) throw error
+
+    const batch = data ?? []
+    items.push(...batch)
+    if (batch.length < pageSize) return items
+  }
+}
+
+export async function getSeriesSettledAmounts(
+  userId: string,
+  seriesIds: string[],
+): Promise<Record<string, number>> {
+  const totals: Record<string, number> = {}
+  const seriesBatchSize = 100
+  const transactionBatchSize = 500
+  const client = createSupabaseClient()
+
+  for (let seriesOffset = 0; seriesOffset < seriesIds.length; seriesOffset += seriesBatchSize) {
+    const seriesBatch = seriesIds.slice(seriesOffset, seriesOffset + seriesBatchSize)
+
+    for (let from = 0; ; from += transactionBatchSize) {
+      const { data, error } = await client
+        .from('transactions')
+        .select('series_id,settlements:transaction_settlements!transaction_settlements_transaction_same_user_fkey(amount)')
+        .eq('user_id', userId)
+        .is('deleted_at', null)
+        .in('series_id', seriesBatch)
+        .order('id')
+        .range(from, from + transactionBatchSize - 1)
+
+      if (error) throw error
+
+      const batch = data ?? []
+      for (const transaction of batch) {
+        if (!transaction.series_id) continue
+        const settledAmount = transaction.settlements.reduce(
+          (sum, settlement) => sum + settlement.amount,
+          0,
+        )
+        totals[transaction.series_id] =
+          (totals[transaction.series_id] ?? 0) + settledAmount
+      }
+
+      if (batch.length < transactionBatchSize) break
+    }
+  }
+
+  return totals
+}
+
+export async function getSeriesSettledInstallmentCounts(
+  userId: string,
+  seriesIds: string[],
+): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {}
+  const seriesBatchSize = 100
+  const transactionBatchSize = 500
+  const client = createSupabaseClient()
+
+  for (let seriesOffset = 0; seriesOffset < seriesIds.length; seriesOffset += seriesBatchSize) {
+    const seriesBatch = seriesIds.slice(seriesOffset, seriesOffset + seriesBatchSize)
+
+    for (let from = 0; ; from += transactionBatchSize) {
+      const { data, error } = await client
+        .from('transactions')
+        .select('series_id')
+        .eq('user_id', userId)
+        .is('deleted_at', null)
+        .in('series_id', seriesBatch)
+        .eq('status', 'settled')
+        .order('id')
+        .range(from, from + transactionBatchSize - 1)
+
+      if (error) throw error
+
+      const batch = data ?? []
+      for (const transaction of batch) {
+        if (!transaction.series_id) continue
+        counts[transaction.series_id] = (counts[transaction.series_id] ?? 0) + 1
+      }
+
+      if (batch.length < transactionBatchSize) break
+    }
+  }
+
+  return counts
+}
+
+function formatLocalDate(date: Date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+export async function getFinancialSeriesSummaryData(
+  userId: string,
+  kind: SeriesListFilters['kind'],
+): Promise<FinancialSeriesSummaryData> {
+  const client = createSupabaseClient()
+  const now = new Date()
+  const monthStart = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), 1))
+  const nextMonthStart = formatLocalDate(new Date(now.getFullYear(), now.getMonth() + 1, 1))
+  const monthEnd = formatLocalDate(new Date(now.getFullYear(), now.getMonth() + 1, 0))
+  const { error: prepareError } = await client.rpc('prepare_monthly_commitments', {
+    p_through_date: monthEnd,
+  })
+  if (prepareError) throw prepareError
+
+  const activeSeries: FinancialSeriesRow[] = []
+  const monthlyOccurrences: FinancialSeriesSummaryData['monthlyOccurrences'] = []
+  const pageSize = 500
+
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await client
+      .from('recurring_series')
+      .select(financialSeriesFields)
+      .eq('user_id', userId)
+      .is('deleted_at', null)
+      .eq('series_type', kind)
+      .eq('is_active', true)
+      .order('id')
+      .range(from, from + pageSize - 1)
+
+    if (error) throw error
+
+    const batch = (data ?? []) as unknown as FinancialSeriesRow[]
+    activeSeries.push(...batch)
+    if (batch.length < pageSize) break
+  }
+
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await client
+      .from('transactions')
+      .select(`
+        series_id,amount,due_date,status,
+        settlements:transaction_settlements!transaction_settlements_transaction_same_user_fkey(amount),
+        series:recurring_series!transactions_series_same_user_fkey!inner(
+          series_type,is_active
+        )
+      `)
+      .eq('user_id', userId)
+      .is('deleted_at', null)
+      .not('series_id', 'is', null)
+      .eq('series.series_type', kind)
+      .eq('series.is_active', true)
+      .neq('status', 'cancelled')
+      .gte('due_date', monthStart)
+      .lt('due_date', nextMonthStart)
+      .order('due_date')
+      .range(from, from + pageSize - 1)
+
+    if (error) throw error
+
+    const batch = data ?? []
+    for (const occurrence of batch) {
+      if (!occurrence.series_id) continue
+      monthlyOccurrences.push({
+        series_id: occurrence.series_id,
+        amount: occurrence.amount,
+        settled_amount: occurrence.settlements.reduce(
+          (total, settlement) => total + settlement.amount,
+          0,
+        ),
+        due_date: occurrence.due_date,
+        status: occurrence.status,
+      })
+    }
+    if (batch.length < pageSize) break
+  }
+
+  const installmentIds = activeSeries
+    .filter((series) => series.recurrence_kind === 'installment')
+    .map((series) => series.id)
+  const [settledAmounts, settledInstallmentCounts] = await Promise.all([
+    getSeriesSettledAmounts(userId, installmentIds),
+    getSeriesSettledInstallmentCounts(userId, installmentIds),
+  ])
+
+  return {
+    activeSeries,
+    monthlyOccurrences,
+    settledAmounts,
+    settledInstallmentCounts,
+  }
 }
 
 export async function getFinancialSeriesById(
@@ -337,6 +529,15 @@ export async function getTransactions(
       `bank_account_id.eq.${filters.bankAccountId},destination_bank_account_id.eq.${filters.bankAccountId}`,
     )
   }
+  if (filters.cardAccountId) {
+    query = query.eq('card_account_id', filters.cardAccountId)
+  }
+  if (filters.categoryId) {
+    query = query.eq('category_id', filters.categoryId)
+  }
+  if (filters.dueDateFrom) {
+    query = query.gte('due_date', filters.dueDateFrom)
+  }
   if (filters.dueDateTo) {
     query = query.lte('due_date', filters.dueDateTo)
   }
@@ -523,54 +724,6 @@ function getBudgetPeriod(date: string, offset: number) {
   return new Date(Date.UTC(year, month - 1 + offset, 1))
     .toISOString()
     .slice(0, 10)
-}
-
-export function getScheduleRule(values: Pick<TransactionFormValues,
-  'schedule_type' | 'schedule_offset' | 'schedule_business_direction' |
-  'schedule_ordinal' | 'schedule_relative_anchor' | 'schedule_relative_days' |
-  'schedule_day' | 'schedule_weekday_policy' | 'schedule_consider_holidays' |
-  'schedule_adjustment'
->) {
-  switch (values.schedule_type) {
-    case 'last_day_of_month':
-      return { type: 'last_day_of_month' }
-    case 'penultimate_day_of_month':
-      return { type: 'penultimate_day_of_month' }
-    case 'last_business_day':
-      return {
-        type: 'last_business_day',
-        offset: Number(values.schedule_offset),
-      }
-    case 'business_day':
-      return values.schedule_business_direction === 'end'
-        ? {
-            type: 'last_business_day',
-            offset: -(Number(values.schedule_ordinal) - 1),
-          }
-        : {
-            type: 'business_day',
-            ordinal: Number(values.schedule_ordinal),
-          }
-    case 'relative':
-      return {
-        type: 'relative',
-        anchor: values.schedule_relative_anchor,
-        days: Number(values.schedule_relative_days),
-      }
-    default:
-      return {
-        type: 'fixed_day',
-        day: Number(values.schedule_day),
-        exclude_weekdays:
-          values.schedule_weekday_policy === 'weekends'
-            ? [6, 7]
-            : values.schedule_weekday_policy === 'sunday'
-              ? [7]
-              : [],
-        consider_holidays: values.schedule_consider_holidays,
-        adjustment: values.schedule_adjustment,
-      }
-  }
 }
 
 async function savePayrollDeduction(

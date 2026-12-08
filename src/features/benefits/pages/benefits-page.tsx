@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Tabs } from '@/components/ui/tabs'
-import { BenefitAccountOverview } from '@/features/benefits/components/benefit-account-overview'
+import { PageHeader } from '@/components/ui/page-header'
+import { AccountLogoWatermark } from '@/features/accounts/components/account-logo-watermark'
+import { BenefitAccountSelector } from '@/features/benefits/components/benefit-account-selector'
 import { BenefitTransactionStatement } from '@/features/benefits/components/benefit-transaction-statement'
 import { useBenefitAccountBalances } from '@/features/benefits/hooks/use-benefit-account-balances'
 import { useAccounts } from '@/features/accounts/hooks/use-accounts'
-import { BankAccountOptionLogo } from '@/features/accounts/components/bank-account-option'
 
 type BenefitsPageProps = {
   userId: string
@@ -54,19 +54,12 @@ export function BenefitsPage({ userId }: BenefitsPageProps) {
         aria-labelledby="benefits-heading"
         className="w-full"
       >
-        <div className="mb-6">
-          <p className="text-sm font-medium text-primary">Finanças</p>
-          <h1
-            id="benefits-heading"
-            className="text-2xl font-semibold tracking-tight"
-          >
-            Benefícios
-          </h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            Acompanhe saldos, gastos e lançamentos das suas contas de
-            benefícios.
-          </p>
-        </div>
+        <PageHeader
+          eyebrow="Finanças"
+          title="Benefícios"
+          titleId="benefits-heading"
+          description="Acompanhe saldos, gastos e lançamentos das suas contas de benefícios."
+        />
         <div className="rounded-md border border-dashed border-border bg-card px-5 py-10 text-center">
           <h2 className="font-medium">Nenhuma conta de benefícios cadastrada</h2>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -89,85 +82,28 @@ export function BenefitsPage({ userId }: BenefitsPageProps) {
   return (
     <section
       aria-labelledby="benefits-heading"
-      className="flex min-h-[calc(100dvh-7rem)] w-full flex-col pb-8 lg:min-h-[calc(100dvh-6rem)]"
+      className="relative isolate flex min-h-[calc(100dvh-7rem)] w-full flex-col pb-8 lg:min-h-[calc(100dvh-6rem)]"
     >
-      <div className="mb-6">
-        <p className="text-sm font-medium text-primary">Finanças</p>
-        <h1
-          id="benefits-heading"
-          className="text-2xl font-semibold tracking-tight"
-        >
-          Benefícios
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Acompanhe saldos, gastos e lançamentos das suas contas de benefícios.
-        </p>
-      </div>
+      <AccountLogoWatermark account={selectedAccount} userId={userId} />
+      <PageHeader
+        eyebrow="Finanças"
+        title="Benefícios"
+        titleId="benefits-heading"
+        description="Acompanhe saldos, gastos e lançamentos das suas contas de benefícios."
+      />
 
-      {benefitAccounts.length > 1 && (
-        <div className="mb-5 overflow-hidden rounded-md border border-border bg-card/60 px-3 pt-2">
-          <Tabs
-            ariaLabel="Contas de benefícios"
-            idPrefix="benefit-account"
-            panelId="benefit-account-panel"
-            options={benefitAccounts.map((account) => ({
-              value: account.id,
-              label: (
-                <span className="flex items-center gap-2">
-                  <BankAccountOptionLogo account={account} userId={userId} />
-                  <span>{account.name}</span>
-                </span>
-              ),
-            }))}
-            value={selectedAccount.id}
-            onValueChange={setSelectedAccountId}
-            className="h-11 flex-none self-stretch"
-          />
-        </div>
-      )}
-
-      <div className="mb-5 flex items-center justify-between gap-3">
-        <h2 className="min-w-0 truncate text-lg font-semibold">
-          <span className="mr-2 inline-flex align-middle">
-            <BankAccountOptionLogo account={selectedAccount} userId={userId} />
-          </span>
-          {selectedAccount.name}
-        </h2>
-        <span
-          className={`shrink-0 rounded-md px-2 py-1 text-xs font-medium ${
-            selectedAccount.is_active
-              ? 'bg-income/10 text-income'
-              : 'bg-muted text-muted-foreground'
-          }`}
-        >
-          {selectedAccount.is_active ? 'Ativo' : 'Inativo'}
-        </span>
-      </div>
+      <BenefitAccountSelector
+        accounts={benefitAccounts}
+        balances={balancesQuery.data}
+        isBalancePending={balancesQuery.isPending}
+        selectedAccountId={selectedAccount.id}
+        userId={userId}
+        onSelect={setSelectedAccountId}
+      />
 
       <div
-        id={
-          benefitAccounts.length > 1
-            ? 'benefit-account-panel'
-            : undefined
-        }
-        role={benefitAccounts.length > 1 ? 'tabpanel' : undefined}
-        aria-labelledby={
-          benefitAccounts.length > 1
-            ? `benefit-account-${selectedAccount.id}`
-            : undefined
-        }
         className="min-w-0 flex-1 space-y-6"
       >
-        <BenefitAccountOverview
-          key={selectedAccount.id}
-          userId={userId}
-          account={selectedAccount}
-          currentBalance={currentBalance}
-          isBalancePending={balancesQuery.isPending}
-          isBalanceError={isBalanceError}
-          isBalanceFetching={balancesQuery.isFetching}
-          onRetryBalance={() => void balancesQuery.refetch()}
-        />
         <BenefitTransactionStatement
           key={`statement-${selectedAccount.id}`}
           userId={userId}

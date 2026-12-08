@@ -5,7 +5,47 @@ export type Database = {
   
   "public": {
           Tables: {
-            "automation_candidates": {
+            "account_onboarding_drafts": {
+                  Row: {
+                    "account_form_values": NonNullable<Json>,"completed_at": string | null,"conversation_state": NonNullable<Json>,"created_at": string,"created_bank_account_id": string | null,"credit_onboarding_data": Json | null,"current_step": number,"extracted_text": string,"id": string,"source_file_name": string,"source_file_type": string,"statement_period_end": string,"statement_period_start": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_form_values": NonNullable<Json>,"completed_at"?: string | null,"conversation_state"?: NonNullable<Json>,"created_at"?: string,"created_bank_account_id"?: string | null,"credit_onboarding_data"?: Json | null,"current_step"?: number,"extracted_text": string,"id"?: string,"source_file_name": string,"source_file_type": string,"statement_period_end": string,"statement_period_start": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "account_form_values"?: NonNullable<Json>,"completed_at"?: string | null,"conversation_state"?: NonNullable<Json>,"created_at"?: string,"created_bank_account_id"?: string | null,"credit_onboarding_data"?: Json | null,"current_step"?: number,"extracted_text"?: string,"id"?: string,"source_file_name"?: string,"source_file_type"?: string,"statement_period_end"?: string,"statement_period_start"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "account_onboarding_drafts_created_bank_account_id_fkey"
+      columns: ["created_bank_account_id"]
+isOneToOne: false
+      referencedRelation: "bank_accounts"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"account_onboarding_items": {
+                  Row: {
+                    "created_at": string,"data": NonNullable<Json>,"draft_id": string,"group_key": string | null,"id": string,"review_status": string,"source_key": string,"stage": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"data": NonNullable<Json>,"draft_id": string,"group_key"?: string | null,"id"?: string,"review_status": string,"source_key": string,"stage": number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"data"?: NonNullable<Json>,"draft_id"?: string,"group_key"?: string | null,"id"?: string,"review_status"?: string,"source_key"?: string,"stage"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "account_onboarding_items_draft_same_user_fkey"
+      columns: ["user_id","draft_id"]
+isOneToOne: false
+      referencedRelation: "account_onboarding_drafts"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"automation_candidates": {
                   Row: {
                     "candidate_number": number,"candidate_type": string | null,"created_at": string,"extracted_data": NonNullable<Json>,"extraction_confidence": number | null,"id": string,"ingestion_event_id": string,"mapping_confidence": number | null,"missing_fields": (string)[],"read_at": string | null,"status": string,"transaction_id": string | null,"updated_at": string,"user_id": string
                   }
@@ -163,40 +203,6 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"account_onboarding_drafts": {
-                  Row: {
-                    "account_form_values": NonNullable<Json>,"completed_at": string | null,"conversation_state": NonNullable<Json>,"created_at": string,"created_bank_account_id": string | null,"credit_onboarding_data": Json | null,"current_step": number,"extracted_text": string,"id": string,"source_file_name": string,"source_file_type": string,"statement_period_end": string,"statement_period_start": string,"updated_at": string,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "account_form_values": NonNullable<Json>,"completed_at"?: string | null,"conversation_state"?: NonNullable<Json>,"created_at"?: string,"created_bank_account_id"?: string | null,"credit_onboarding_data"?: Json | null,"current_step"?: number,"extracted_text": string,"id"?: string,"source_file_name": string,"source_file_type": string,"statement_period_end": string,"statement_period_start": string,"updated_at"?: string,"user_id"?: string
-                  }
-                  Update: {
-                    "account_form_values"?: NonNullable<Json>,"completed_at"?: string | null,"conversation_state"?: NonNullable<Json>,"created_at"?: string,"created_bank_account_id"?: string | null,"credit_onboarding_data"?: Json | null,"current_step"?: number,"extracted_text"?: string,"id"?: string,"source_file_name"?: string,"source_file_type"?: string,"statement_period_end"?: string,"statement_period_start"?: string,"updated_at"?: string,"user_id"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"account_onboarding_items": {
-                  Row: {
-                    "created_at": string,"data": NonNullable<Json>,"draft_id": string,"group_key": string | null,"id": string,"review_status": string,"source_key": string,"stage": number,"updated_at": string,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"data": NonNullable<Json>,"draft_id": string,"group_key"?: string | null,"id"?: string,"review_status": string,"source_key": string,"stage": number,"updated_at"?: string,"user_id"?: string
-                  }
-                  Update: {
-                    "created_at"?: string,"data"?: NonNullable<Json>,"draft_id"?: string,"group_key"?: string | null,"id"?: string,"review_status"?: string,"source_key"?: string,"stage"?: number,"updated_at"?: string,"user_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "account_onboarding_items_draft_same_user_fkey"
-      columns: ["user_id","draft_id"]
-isOneToOne: false
-      referencedRelation: "account_onboarding_drafts"
-      referencedColumns: ["user_id","id"]
-    }
-                  ]
                 },"bank_accounts": {
                   Row: {
                     "account_type": string,"bank_name": string | null,"color": string | null,"created_at": string,"id": string,"image_key": string | null,"image_path": string | null,"image_source": string | null,"initial_balance": number,"initial_balance_date": string,"is_active": boolean,"name": string,"payment_methods": (Database["public"]['Enums']["transaction_payment_method"])[],"sort_order": number,"updated_at": string,"user_id": string
@@ -233,14 +239,14 @@ isOneToOne: false
                   ]
                 },"card_accounts": {
                   Row: {
-                    "bank_account_id": string | null,"closing_day": number | null,"created_at": string,"credit_limit": number | null,"due_day": number | null,"id": string,"institution_name": string,"is_active": boolean,"name": string,"updated_at": string,"user_id": string
+                    "bank_account_id": string | null,"closing_day": number | null,"created_at": string,"credit_limit": number | null,"current_limit": number | null,"due_date_rule": Json | null,"due_day": number | null,"id": string,"institution_name": string,"is_active": boolean,"name": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bank_account_id"?: string | null,"closing_day"?: number | null,"created_at"?: string,"credit_limit"?: number | null,"due_day"?: number | null,"id"?: string,"institution_name": string,"is_active"?: boolean,"name": string,"updated_at"?: string,"user_id"?: string
+                    "bank_account_id"?: string | null,"closing_day"?: number | null,"created_at"?: string,"credit_limit"?: number | null,"current_limit"?: number | null,"due_date_rule"?: Json | null,"due_day"?: number | null,"id"?: string,"institution_name": string,"is_active"?: boolean,"name": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "bank_account_id"?: string | null,"closing_day"?: number | null,"created_at"?: string,"credit_limit"?: number | null,"due_day"?: number | null,"id"?: string,"institution_name"?: string,"is_active"?: boolean,"name"?: string,"updated_at"?: string,"user_id"?: string
+                    "bank_account_id"?: string | null,"closing_day"?: number | null,"created_at"?: string,"credit_limit"?: number | null,"current_limit"?: number | null,"due_date_rule"?: Json | null,"due_day"?: number | null,"id"?: string,"institution_name"?: string,"is_active"?: boolean,"name"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -313,14 +319,14 @@ isOneToOne: false
                   ]
                 },"credit_card_invoices": {
                   Row: {
-                    "card_account_id": string,"closing_date": string,"closing_day": number,"created_at": string,"due_date": string,"due_day": number,"id": string,"period_start": string,"updated_at": string,"user_id": string
+                    "card_account_id": string,"closing_date": string,"closing_day": number,"created_at": string,"due_date": string,"due_date_override": string | null,"due_date_rule": NonNullable<Json>,"due_day": number,"id": string,"period_start": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "card_account_id": string,"closing_date": string,"closing_day": number,"created_at"?: string,"due_date": string,"due_day": number,"id"?: string,"period_start": string,"updated_at"?: string,"user_id"?: string
+                    "card_account_id": string,"closing_date": string,"closing_day": number,"created_at"?: string,"due_date": string,"due_date_override"?: string | null,"due_date_rule": NonNullable<Json>,"due_day": number,"id"?: string,"period_start": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "card_account_id"?: string,"closing_date"?: string,"closing_day"?: number,"created_at"?: string,"due_date"?: string,"due_day"?: number,"id"?: string,"period_start"?: string,"updated_at"?: string,"user_id"?: string
+                    "card_account_id"?: string,"closing_date"?: string,"closing_day"?: number,"created_at"?: string,"due_date"?: string,"due_date_override"?: string | null,"due_date_rule"?: NonNullable<Json>,"due_day"?: number,"id"?: string,"period_start"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -586,42 +592,44 @@ isOneToOne: false
 "cancel_financial_series":
 { Args: { "p_series_id": string }; Returns: undefined
                            },
-"reactivate_financial_entry":
-{ Args: { "p_transaction_id": string }; Returns: undefined
-                           },
-"reactivate_financial_series":
-{ Args: { "p_series_id": string }; Returns: undefined
-                           },
-"soft_delete_financial_entry":
-{ Args: { "p_transaction_id": string }; Returns: undefined
-                           },
-"soft_delete_financial_series":
-{ Args: { "p_series_id": string }; Returns: undefined
-                           },
 "claim_automation_processing":
 { Args: { "p_event_id": string,"p_user_id": string }; Returns: {
               "claim_id": string,"is_claimed": boolean
             }[]
                            },
+"create_bank_account_for_credit_import":
+{ Args: { "p_bank_account_input": Json,"p_user_id": string }; Returns: string
+                           },
+"create_credit_onboarding_data":
+{ Args: { "p_bank_account_id": string,"p_credit_data": Json,"p_user_id": string }; Returns: string
+                           },
 "create_financial_entry":
 { Args: { "p_input": Json }; Returns: string
                            } |
-{ Args: { "p_bank_card_id": string,"p_input": Json }; Returns: string
-                           },
-"create_financial_entry_with_budget_offset":
-{ Args: { "p_bank_card_id": string | null,"p_budget_month_offset": number,"p_input": Json }; Returns: string
+{ Args: { "p_bank_card_id": string | null,"p_input": Json }; Returns: string
                            },
 "create_financial_entry_base":
 { Args: { "p_input": Json }; Returns: string
                            },
+"create_financial_entry_with_budget_offset":
+{ Args: { "p_bank_card_id": string | null,"p_budget_month_offset": number,"p_input": Json }; Returns: string
+                           },
 "create_payroll_deduction_plan":
 { Args: { "p_input": Json }; Returns: string
+                           },
+"credit_card_installment_due_date":
+{ Args: { "p_closing_day": number,"p_installment_number": number,"p_purchase_date": string,"p_schedule_rule": Json,"p_user_id": string }; Returns: string
+                           },
+"credit_card_invoice_due_date":
+{ Args: { "p_closing_date": string,"p_schedule_rule": Json,"p_user_id": string }; Returns: string
                            },
 "credit_installment_due_date":
 { Args: { "p_closing_day": number,"p_due_day": number,"p_installment_number": number,"p_purchase_date": string }; Returns: string
                            },
 "fail_automation_processing":
 { Args: { "p_claim_id": string,"p_error_code": string,"p_event_id": string,"p_request_log_id": string,"p_user_id": string }; Returns: undefined
+                           } |
+{ Args: { "p_claim_id": string,"p_error_code": string,"p_error_detail"?: string,"p_event_id": string,"p_request_log_id": string,"p_user_id": string }; Returns: undefined
                            },
 "finalize_account_onboarding_draft":
 { Args: { "p_draft_id": string }; Returns: string
@@ -629,29 +637,12 @@ isOneToOne: false
 "finalize_account_onboarding_draft_with_credit":
 { Args: { "p_draft_id": string }; Returns: string
                            },
-"import_credit_onboarding_for_bank_account":
-{ Args: { "p_bank_account_id": string | null,"p_credit_data": Json }; Returns: string
-                           },
-"import_credit_onboarding_with_new_bank_account":
-{ Args: { "p_bank_account_input": Json,"p_credit_data": Json }; Returns: Json
-                           },
-"import_credit_onboarding_draft_for_bank_account":
-{ Args: { "p_bank_account_id": string | null,"p_draft_id": string }; Returns: string
-                           },
-"import_credit_onboarding_draft_with_new_bank_account":
-{ Args: { "p_draft_id": string }; Returns: Json
-                           },
-"import_bulk_financial_items":
-{ Args: { "p_bank_account_id": string,"p_credit_account_id": string | null,"p_items": Json }; Returns: number
+"finalize_automation_ignored_processing":
+{ Args: { "p_bank_account_id": string,"p_bank_card_id": string,"p_claim_id": string,"p_event_id": string,"p_expected_amount": number,"p_expected_date": string,"p_matched_transaction_id": string,"p_reason": string,"p_request_log_id": string,"p_user_id": string }; Returns: undefined
                            },
 "finalize_automation_processing":
 { Args: { "p_bank_card_id": string,"p_candidate_type": string,"p_claim_id": string,"p_event_id": string,"p_extracted_data": Json,"p_missing_fields": (string)[],"p_processing_status": string,"p_request_log_id": string,"p_transaction_input": Json,"p_user_id": string }; Returns: {
               "candidate_id": string,"transaction_id": string
-            }[]
-                           },
-"get_benefit_account_balances":
-{ Args: Record<PropertyKey, never>; Returns: {
-              "bank_account_id": string,"current_balance": number
             }[]
                            },
 "get_bank_account_balances":
@@ -659,16 +650,45 @@ isOneToOne: false
               "bank_account_id": string,"current_balance": number
             }[]
                            },
+"get_benefit_account_balances":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "bank_account_id": string,"current_balance": number
+            }[]
+                           },
 "get_credit_series_charge_date":
 { Args: { "p_sequence": number,"p_series_id": string }; Returns: string
+                           },
+"get_monthly_competence_breakdown":
+{ Args: { "p_month_start": string }; Returns: Json
                            },
 "get_monthly_financial_timeline":
 { Args: { "p_month_start": string }; Returns: {
               "account_balance": number,"competence_balance": number,"expense": number,"income": number,"projected_cash_balance": number,"timeline_date": string
             }[]
                            },
-"get_monthly_competence_breakdown":
-{ Args: { "p_month_start": string }; Returns: Json
+"import_bulk_financial_items":
+{ Args: { "p_bank_account_id": string | null,"p_credit_account_id": string | null,"p_items": Json }; Returns: number
+                           },
+"import_credit_onboarding_draft_for_bank_account":
+{ Args: { "p_bank_account_id": string | null,"p_draft_id": string }; Returns: string
+                           },
+"import_credit_onboarding_draft_with_new_bank_account":
+{ Args: { "p_draft_id": string }; Returns: Json
+                           },
+"import_credit_onboarding_for_bank_account":
+{ Args: { "p_bank_account_id": string | null,"p_credit_data": Json }; Returns: string
+                           },
+"import_credit_onboarding_with_new_bank_account":
+{ Args: { "p_bank_account_input": Json,"p_credit_data": Json }; Returns: Json
+                           },
+"import_financial_data_backup":
+{ Args: { "p_data": Json,"p_user_id": string }; Returns: Json
+                           },
+"import_financial_data_backup_invoice_reconciler":
+{ Args: { "p_data": Json,"p_user_id": string }; Returns: Json
+                           },
+"import_financial_data_backup_legacy":
+{ Args: { "p_data": Json,"p_user_id": string }; Returns: Json
                            },
 "is_business_day":
 { Args: { "p_date": string,"p_user_id": string }; Returns: boolean
@@ -679,14 +699,11 @@ isOneToOne: false
 "link_payroll_deduction":
 { Args: { "p_source_transaction_id": string,"p_target_transaction_id": string }; Returns: string
                            },
+"manage_automation_candidate":
+{ Args: { "p_action": string,"p_bank_card_id": string | null,"p_candidate_id": string,"p_extracted_data": Json | null,"p_missing_fields": (string)[] | null,"p_transaction_input": Json | null }; Returns: undefined
+                           },
 "mark_automation_candidate_read":
 { Args: { "p_candidate_id": string }; Returns: undefined
-                           },
-"manage_automation_candidate":
-{ Args:
-  | { "p_action": "save","p_bank_card_id": null,"p_candidate_id": string,"p_extracted_data": Json,"p_missing_fields": (string)[],"p_transaction_input": null }
-  | { "p_action": "insert","p_bank_card_id": string | null,"p_candidate_id": string,"p_extracted_data": Json,"p_missing_fields": (string)[],"p_transaction_input": Json }
-  | { "p_action": "archive","p_bank_card_id": null,"p_candidate_id": string,"p_extracted_data": null,"p_missing_fields": null,"p_transaction_input": null }; Returns: undefined
                            },
 "materialize_payroll_income":
 { Args: { "p_income_id": string }; Returns: undefined
@@ -697,6 +714,9 @@ isOneToOne: false
 "materialize_recurring_series_base":
 { Args: { "p_first_pending_installment"?: number,"p_series_id": string }; Returns: number
                            },
+"merge_financial_backup_table":
+{ Args: { "p_rows": Json,"p_table_name": string,"p_user_id": string }; Returns: number
+                           },
 "next_series_cycle_date":
 { Args: { "p_date": string,"p_frequency": Database["public"]['Enums']["transaction_recurrence_frequency"],"p_interval": number }; Returns: string
                            },
@@ -706,11 +726,20 @@ isOneToOne: false
 "prepare_monthly_commitments":
 { Args: { "p_through_date": string }; Returns: undefined
                            },
+"process_due_automatic_settlements":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "process_due_benefit_credits":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "purge_expired_automation_ingestion_request_bodies":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"reactivate_financial_entry":
+{ Args: { "p_transaction_id": string }; Returns: undefined
+                           },
+"reactivate_financial_series":
+{ Args: { "p_series_id": string }; Returns: undefined
                            },
 "record_automation_ingestion_request":
 { Args: { "p_idempotency_key": string,"p_payload_hash": string,"p_raw_request": string,"p_source": string,"p_token_id": string,"p_user_id": string }; Returns: {
@@ -722,14 +751,14 @@ isOneToOne: false
               "event_id": string,"request_log_id": string
             }[]
                            },
-"reset_user_financial_data":
-{ Args: Record<PropertyKey, never>; Returns: undefined
-                           },
 "refresh_payroll_income_occurrences":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "refresh_payroll_payment_date":
 { Args: { "source_id": string,"source_user": string }; Returns: undefined
+                           },
+"reset_user_financial_data":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "resolve_transaction_due_date":
 { Args: { "p_cycle_date": string,"p_schedule_rule": Json,"p_user_id": string }; Returns: string
@@ -740,6 +769,21 @@ isOneToOne: false
 "save_payroll_deduction":
 { Args: { "p_input": Json,"p_transaction_id"?: string }; Returns: string
                            },
+"set_credit_card_invoice_due_date":
+{ Args: { "p_due_date": string | null,"p_invoice_id": string }; Returns: string
+                           },
+"soft_delete_financial_entry":
+{ Args: { "p_transaction_id": string }; Returns: undefined
+                           },
+"soft_delete_financial_entry_impl":
+{ Args: { "p_transaction_id": string }; Returns: undefined
+                           },
+"soft_delete_financial_series":
+{ Args: { "p_series_id": string }; Returns: undefined
+                           },
+"soft_delete_financial_series_impl":
+{ Args: { "p_series_id": string }; Returns: undefined
+                           },
 "sync_transaction_settlement_status":
 { Args: { "transaction_user_uuid": string,"transaction_uuid": string }; Returns: undefined
                            },
@@ -749,7 +793,7 @@ isOneToOne: false
 "update_financial_entry":
 { Args: { "p_input": Json,"p_transaction_id": string }; Returns: string
                            } |
-{ Args: { "p_bank_card_id": string,"p_input": Json,"p_transaction_id": string }; Returns: string
+{ Args: { "p_bank_card_id": string | null,"p_input": Json,"p_transaction_id": string }; Returns: string
                            },
 "update_financial_series":
 { Args: { "p_input": Json,"p_series_id": string }; Returns: undefined

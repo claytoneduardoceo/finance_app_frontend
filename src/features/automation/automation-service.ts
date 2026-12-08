@@ -71,7 +71,7 @@ export type CreatedAutomationIngestionToken = {
 
 const automationCandidateSelection = `id,candidate_number,candidate_type,extracted_data,missing_fields,
   extraction_confidence,mapping_confidence,status,transaction_id,read_at,
-  created_at,event:automation_ingestion_events!automation_candidates_event_same_user_fkey(source,processing_result),
+  created_at,event:automation_ingestion_events!automation_candidates_event_same_user_fkey(id,source,processing_result),
   transaction:transactions!automation_candidates_transaction_same_user_fkey(
     name,direction,amount,due_date,payment_method,
     category:categories!transactions_category_same_user_fkey(name),
@@ -294,6 +294,24 @@ export async function getAutomationNotificationArchive(userId: string) {
     if (!data || data.length < pageSize) return candidates
     from += pageSize
   }
+}
+
+export async function getAutomationCandidateOriginalRequest(
+  userId: string,
+  eventId: string,
+) {
+  const { data, error } = await createSupabaseClient()
+    .from('automation_ingestion_logs')
+    .select('raw_request,raw_request_expires_at')
+    .eq('user_id', userId)
+    .eq('ingestion_event_id', eventId)
+    .eq('outcome', 'accepted')
+    .order('received_at', { ascending: true })
+    .limit(1)
+    .maybeSingle()
+
+  if (error) throw error
+  return data
 }
 
 export type AutomationCandidate = Awaited<

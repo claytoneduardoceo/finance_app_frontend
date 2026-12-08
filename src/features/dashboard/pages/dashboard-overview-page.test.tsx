@@ -113,6 +113,7 @@ describe('dashboard overview page', () => {
         period_start: monthStart,
         closing_date: today,
         due_date: invoiceDueDate,
+        due_date_override: null,
         card_account: { name: 'Cartão principal', institution_name: 'Banco' },
         items: [{
           id: 'purchase-1',

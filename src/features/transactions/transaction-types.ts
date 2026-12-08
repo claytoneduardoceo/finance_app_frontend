@@ -109,6 +109,9 @@ export type FinancialSeriesRow = Pick<
 export type TransactionListFilters = {
   kind: TransactionKind | 'all'
   bankAccountId?: string
+  cardAccountId?: string
+  categoryId?: string
+  dueDateFrom?: string
   dueDateTo?: string
   search: string
   direction: TransactionDirection | 'all'
@@ -119,7 +122,7 @@ export type TransactionListFilters = {
 }
 
 export const transactionKindLabels: Record<TransactionKind, string> = {
-  one_off: 'Avulsos',
+  one_off: 'Movimentações',
   bill: 'Contas',
   income: 'Rendas',
   subscription: 'Assinaturas',

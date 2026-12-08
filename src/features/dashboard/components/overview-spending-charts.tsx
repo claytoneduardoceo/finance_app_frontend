@@ -1,16 +1,13 @@
 import {
-  Bar,
-  BarChart,
   Cell,
   Pie,
   PieChart,
   ResponsiveContainer,
   Tooltip,
-  XAxis,
-  YAxis,
 } from 'recharts'
+import { CategoryDistributionChart } from '@/components/charts/category-distribution-chart'
 import { formatCurrency } from '@/features/accounts/account-utils'
-import type { ExpenseBreakdown, SpendingCategory } from '@/features/dashboard/dashboard-overview-model'
+import type { ExpenseBreakdown } from '@/features/dashboard/dashboard-overview-model'
 import { OverviewEmptyState, OverviewErrorState, OverviewLoadingState } from '@/features/dashboard/components/overview-query-state'
 import { OverviewPanel } from '@/features/dashboard/components/overview-panel'
 
@@ -22,19 +19,6 @@ const typeColors = [
   'var(--app-expense)',
   'var(--app-accent)',
 ]
-
-function getVisibleCategories(categories: SpendingCategory[]) {
-  const visible = categories.slice(0, 6)
-  const remainder = categories.slice(6)
-  if (remainder.length > 0) {
-    visible.push({
-      name: 'Outras',
-      color: null,
-      amount: remainder.reduce((total, category) => total + category.amount, 0),
-    })
-  }
-  return visible
-}
 
 export function OverviewSpendingCharts({
   breakdown,
@@ -51,7 +35,6 @@ export function OverviewSpendingCharts({
   isFetching: boolean
   onRetry: () => void
 }) {
-  const categoryData = getVisibleCategories(breakdown?.categories ?? [])
   const typeData = breakdown?.types ?? []
   const hasData = Boolean(breakdown?.total)
 
@@ -76,54 +59,7 @@ export function OverviewSpendingCharts({
         description={`Competência de ${monthLabel}.`}
       >
         {state ?? (
-          <div className="h-[17rem] min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={categoryData}
-                layout="vertical"
-                margin={{ top: 4, right: 10, bottom: 4, left: 4 }}
-                accessibilityLayer
-              >
-                <XAxis
-                  type="number"
-                  tickFormatter={(value: number) =>
-                    new Intl.NumberFormat('pt-BR', {
-                      notation: 'compact',
-                      maximumFractionDigits: 1,
-                    }).format(value)
-                  }
-                  tick={{ fill: 'var(--app-muted-foreground)', fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  width={94}
-                  tick={{ fill: 'var(--app-muted-foreground)', fontSize: 10 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  formatter={(value) => [formatCurrency(Number(value)), 'Total']}
-                  contentStyle={{
-                    border: '1px solid var(--app-border)',
-                    borderRadius: 'var(--radius-md)',
-                    backgroundColor: 'var(--app-card)',
-                    color: 'var(--app-foreground)',
-                  }}
-                />
-                <Bar dataKey="amount" name="Gasto" radius={[0, 3, 3, 0]} maxBarSize={18}>
-                  {categoryData.map((category) => (
-                    <Cell
-                      key={category.name}
-                      fill={category.color ?? 'var(--app-primary)'}
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <CategoryDistributionChart categories={breakdown?.categories ?? []} />
         )}
       </OverviewPanel>
 

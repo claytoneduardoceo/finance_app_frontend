@@ -19,7 +19,7 @@ type StatementQueryRow = {
   destination_bank_account_id: string | null
   card_account_id: string | null
   payment_method: string | null
-  category: { name: string } | null
+  category: { name: string; color: string; icon: string } | null
   payroll_deductions: Array<{
     amount: number
     is_active: boolean
@@ -137,6 +137,8 @@ function createEntry(
     movementType: row.direction,
     status: row.status,
     settled,
+    categoryColor: row.category?.color ?? null,
+    categoryIcon: row.category?.icon ?? null,
     categoryName:
       row.direction === 'transfer'
         ? direction === 'income'
@@ -152,7 +154,7 @@ function createQuery(supabase: ReturnType<typeof createSupabaseClient>) {
     .select(`
       id,name,direction,status,amount,due_date,destination_bank_account_id,card_account_id,
       payment_method,
-      category:categories!transactions_category_same_user_fkey(name),
+      category:categories!transactions_category_same_user_fkey(name,color,icon),
       payroll_deductions:transaction_relationships!transaction_relationships_source_same_user_fkey(
         amount,is_active,target:transactions!transaction_relationships_target_same_user_fkey(status)
       ),
@@ -185,7 +187,7 @@ export async function getBankStatementData(
           .select(`
             id,name,direction,status,amount,due_date,destination_bank_account_id,card_account_id,
             payment_method,
-            category:categories!transactions_category_same_user_fkey(name),
+            category:categories!transactions_category_same_user_fkey(name,color,icon),
             payroll_deductions:transaction_relationships!transaction_relationships_source_same_user_fkey(
               amount,is_active,target:transactions!transaction_relationships_target_same_user_fkey(status)
             ),

@@ -4,6 +4,10 @@ import { Dialog } from '@/components/ui/dialog'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatCurrency } from '@/features/accounts/account-utils'
 import type { CardAccount } from '@/features/accounts/accounts-service'
+import {
+  getScheduleRuleFormDefaults,
+  getScheduleRuleSummary,
+} from '@/features/transactions/transaction-recurrence'
 
 type CardAccountDetailsDialogProps = {
   account: CardAccount | null
@@ -37,7 +41,13 @@ export function CardAccountDetailsDialog({
                 </p>
               )}
               <p className="mt-1 text-xs text-muted-foreground">
-                Limite:{' '}
+                Limite atual:{' '}
+                {account.current_limit === null
+                  ? 'Não informado'
+                  : formatCurrency(account.current_limit)}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Limite total:{' '}
                 {account.credit_limit === null
                   ? 'Não informado'
                   : formatCurrency(account.credit_limit)}
@@ -47,8 +57,16 @@ export function CardAccountDetailsDialog({
                   ? `Fecha dia ${account.closing_day}`
                   : 'Fechamento não configurado'}
                 {' · '}
-                {account.due_day
-                  ? `vence dia ${account.due_day}`
+                {account.due_date_rule
+                  ? `vence ${getScheduleRuleSummary(
+                      getScheduleRuleFormDefaults(
+                        account.due_date_rule,
+                        account.due_day ?? 1,
+                      ),
+                      'o fechamento da fatura',
+                    )}`
+                  : account.due_day
+                    ? `vence dia ${account.due_day}`
                   : 'vencimento não configurado'}
               </p>
             </div>

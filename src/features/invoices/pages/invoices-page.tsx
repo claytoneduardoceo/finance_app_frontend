@@ -3,9 +3,12 @@ import { useQuery } from '@tanstack/react-query'
 import { CreditCard, FileUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MonthNavigator } from '@/components/ui/month-navigator'
+import { PageHeader } from '@/components/ui/page-header'
+import { AccountLogoWatermark } from '@/features/accounts/components/account-logo-watermark'
 import { BulkTransactionImportDialog } from '@/features/transactions/components/bulk-transaction-import-dialog'
 import { useAccounts } from '@/features/accounts/hooks/use-accounts'
 import { InvoiceAccountSelector } from '@/features/invoices/components/invoice-account-selector'
+import { InvoiceDueDateDialog } from '@/features/invoices/components/invoice-due-date-dialog'
 import { InvoiceItemsBreakdown } from '@/features/invoices/components/invoice-items-breakdown'
 import { InvoicePaymentDialog } from '@/features/invoices/components/invoice-payment-dialog'
 import { InvoiceSummaryPanel } from '@/features/invoices/components/invoice-summary-panel'
@@ -94,6 +97,7 @@ export function InvoicesPage({ userId }: Props) {
   const [monthStart, setMonthStart] = useState(getCurrentMonthStart)
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null)
   const [paymentMode, setPaymentMode] = useState<PaymentMode | null>(null)
+  const [isDueDateDialogOpen, setIsDueDateDialogOpen] = useState(false)
   const [isBulkImportOpen, setIsBulkImportOpen] = useState(false)
   const accountsQuery = useAccounts(userId)
   const historyStart = getNextMonth(monthStart, -2)
@@ -164,38 +168,42 @@ export function InvoicesPage({ userId }: Props) {
   return (
     <section
       aria-labelledby="invoices-heading"
-      className="flex min-h-[calc(100dvh-7rem)] w-full flex-col space-y-4 pb-8 lg:min-h-[calc(100dvh-6rem)]"
+      className="relative isolate flex min-h-[calc(100dvh-7rem)] w-full flex-col pb-8 lg:min-h-[calc(100dvh-6rem)]"
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-medium text-primary">Cartões</p>
-          <h1 id="invoices-heading" className="text-2xl font-semibold tracking-tight">
-            Faturas
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Acompanhe uma fatura por conta de crédito e mês.
-          </p>
-        </div>
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
-          <MonthNavigator
-            label={getMonthLabel(monthStart)}
-            canGoNext={canGoNext}
-            onPrevious={() => setMonthStart((month) => getNextMonth(month, -1))}
-            onNext={() => setMonthStart((month) => getNextMonth(month, 1))}
-            onToday={() => setMonthStart(getCurrentMonthStart())}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label="Importar lançamentos da fatura em massa"
-            disabled={!selectedAccount}
-            onClick={() => setIsBulkImportOpen(true)}
-          >
-            <FileUp size={18} aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
+      {selectedAccount && (
+        <AccountLogoWatermark
+          account={selectedAccount.bankAccount}
+          userId={userId}
+          fallback={<CreditCard size={180} strokeWidth={0.75} />}
+        />
+      )}
+      <PageHeader
+        eyebrow="Cartões"
+        title="Faturas"
+        titleId="invoices-heading"
+        description="Acompanhe uma fatura por conta de crédito e mês."
+        actions={
+          <>
+            <MonthNavigator
+              label={getMonthLabel(monthStart)}
+              canGoNext={canGoNext}
+              onPrevious={() => setMonthStart((month) => getNextMonth(month, -1))}
+              onNext={() => setMonthStart((month) => getNextMonth(month, 1))}
+              onToday={() => setMonthStart(getCurrentMonthStart())}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Importar lançamentos da fatura em massa"
+              disabled={!selectedAccount}
+              onClick={() => setIsBulkImportOpen(true)}
+            >
+              <FileUp size={18} aria-hidden="true" />
+            </Button>
+          </>
+        }
+      />
 
       {accountsQuery.isError ? (
         <InvoiceError
@@ -252,6 +260,7 @@ export function InvoicesPage({ userId }: Props) {
                     institutionName={selectedAccount.account.institution_name}
                     accountColor={selectedAccount.bankAccount?.color ?? null}
                     onPay={setPaymentMode}
+                    onChangeDueDate={() => setIsDueDateDialogOpen(true)}
                   />
                 )}
                 <Suspense
@@ -281,6 +290,14 @@ export function InvoicesPage({ userId }: Props) {
           mode={paymentMode}
           onClose={() => setPaymentMode(null)}
           onPaid={() => setPaymentMode(null)}
+        />
+      )}
+      {isDueDateDialogOpen && selectedInvoice && (
+        <InvoiceDueDateDialog
+          invoice={selectedInvoice}
+          userId={userId}
+          open
+          onOpenChange={setIsDueDateDialogOpen}
         />
       )}
       {selectedAccount && isBulkImportOpen && (

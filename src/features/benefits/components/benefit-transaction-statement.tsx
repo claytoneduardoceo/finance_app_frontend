@@ -5,7 +5,7 @@ import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import type { BankAccount } from '@/features/accounts/accounts-service'
-import { StatementDayGroup } from '@/features/bank-statement/components/statement-day-group'
+import { StatementDayCard } from '@/features/bank-statement/components/statement-day-card'
 import { StatementFilters } from '@/features/bank-statement/components/statement-filters'
 import {
   getStatementDateRange,
@@ -126,17 +126,9 @@ export function BenefitTransactionStatement({
       aria-labelledby="benefit-statement-heading"
       className="flex min-w-0 flex-col"
     >
-      <header className="mb-5">
-        <h2
-          id="benefit-statement-heading"
-          className="text-lg font-semibold tracking-tight"
-        >
-          Extrato
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Movimentações e saldo diário de {account.name}.
-        </p>
-      </header>
+      <h2 id="benefit-statement-heading" className="sr-only">
+        Extrato
+      </h2>
 
       <StatementFilters
         period={period}
@@ -150,9 +142,9 @@ export function BenefitTransactionStatement({
         }}
       />
 
-      <div className="min-h-64 flex-1 rounded-md border border-border bg-card px-3 sm:px-5">
+      <div className="min-h-64 flex-1">
         {hasError ? (
-          <div className="grid min-h-64 place-items-center py-8 text-center">
+          <div className="grid min-h-64 place-items-center rounded-md border border-border bg-card px-3 py-8 text-center sm:px-5">
             <div>
               <p role="alert" className="text-sm text-destructive">
                 Não foi possível carregar o extrato ou o saldo desta conta.
@@ -170,30 +162,35 @@ export function BenefitTransactionStatement({
             </div>
           </div>
         ) : isLoading ? (
-          <p
-            role="status"
-            className="py-8 text-center text-sm text-muted-foreground"
-          >
-            Carregando extrato...
-          </p>
+          <div className="grid min-h-64 place-items-center rounded-md border border-border bg-card px-3 py-8 text-center sm:px-5">
+            <p role="status" className="text-sm text-muted-foreground">
+              Carregando extrato...
+            </p>
+          </div>
         ) : groups.length === 0 ? (
-          <div className="py-12 text-center">
+          <div className="min-h-64 rounded-md border border-border bg-card px-3 py-12 text-center sm:px-5">
             <p className="font-medium">Nenhum lançamento encontrado</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Tente outro período ou ajuste a busca.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-border/70">
-            {groups.map((group) => (
-              <StatementDayGroup
-                key={group.date}
-                group={group}
-                onEditEntry={(entry) =>
-                  setEditingTransactionId(entry.transactionId)
-                }
-              />
-            ))}
+          <div className="relative">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-[2.625rem] z-10 w-0 border-l-2 border-dashed border-primary/40 sm:left-[2.875rem]"
+            />
+            <div className="relative space-y-3">
+              {groups.map((group) => (
+                <StatementDayCard
+                  key={group.date}
+                  group={group}
+                  account={account}
+                  userId={userId}
+                  onEditEntry={setEditingTransactionId}
+                />
+              ))}
+            </div>
           </div>
         )}
       </div>

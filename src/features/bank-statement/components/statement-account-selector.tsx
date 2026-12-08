@@ -1,8 +1,7 @@
-import { Button } from '@/components/ui/button'
 import { BankAccountOptionLogo } from '@/features/accounts/components/bank-account-option'
+import { AccountSelectionCard } from '@/features/accounts/components/account-selection-card'
 import type { BankAccount } from '@/features/accounts/accounts-service'
 import { formatCurrency } from '@/features/accounts/account-utils'
-import { cn } from '@/lib/utils'
 
 type Props = {
   accounts: BankAccount[]
@@ -23,41 +22,30 @@ export function StatementAccountSelector({
     <div
       role="group"
       aria-label="Contas disponíveis"
-      className="mt-4 flex min-w-0 gap-2 overflow-x-auto pb-2"
+      className="mb-5 flex min-w-0 gap-2 overflow-x-auto pb-2"
     >
       {accounts.map((account) => {
         const isSelected = account.id === selectedAccountId
 
         return (
-          <Button
+          <AccountSelectionCard
             key={account.id}
-            type="button"
-            variant="ghost"
-            classNames={{
-              label: 'flex-col gap-1.5 text-center',
-            }}
-            aria-pressed={isSelected}
-            aria-label={`Selecionar conta ${account.name}`}
-            className={cn(
-              'relative h-auto min-w-28 shrink-0 flex-col gap-1.5 rounded-none px-3 py-2 text-center after:absolute after:inset-x-5 after:bottom-0 after:h-0.5 after:bg-transparent hover:bg-transparent',
-              isSelected
-                ? 'text-primary after:bg-primary'
-                : 'text-muted-foreground',
+            name={account.name}
+            institution="Conta"
+            metricLabel="Saldo"
+            metricValue={formatCurrency(balances.get(account.id) ?? 0)}
+            logo={(
+              <BankAccountOptionLogo
+                account={account}
+                userId={userId}
+                className="size-7"
+              />
             )}
-            onClick={() => onSelect(account.id)}
-          >
-            <BankAccountOptionLogo
-              account={account}
-              userId={userId}
-              className="size-8"
-            />
-            <span className="max-w-32 truncate text-xs font-medium">
-              {account.name}
-            </span>
-            <span className="text-[11px] tabular-nums text-muted-foreground">
-              {formatCurrency(balances.get(account.id) ?? 0)}
-            </span>
-          </Button>
+            selected={isSelected}
+            selectedColor={account.color}
+            ariaLabel={`Selecionar conta ${account.name}, saldo ${formatCurrency(balances.get(account.id) ?? 0)}`}
+            onSelect={() => onSelect(account.id)}
+          />
         )
       })}
     </div>

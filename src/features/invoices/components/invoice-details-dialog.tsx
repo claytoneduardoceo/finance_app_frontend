@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { formatCurrency, formatDate } from '@/features/accounts/account-utils'
+import { InvoiceDueDateDialog } from '@/features/invoices/components/invoice-due-date-dialog'
 import { InvoicePaymentDialog } from '@/features/invoices/components/invoice-payment-dialog'
 import {
   getInvoiceStatus,
@@ -20,6 +21,7 @@ type Props = {
 
 export function InvoiceDetailsDialog({ invoice, userId, onClose }: Props) {
   const [paymentMode, setPaymentMode] = useState<'advance' | 'settle' | null>(null)
+  const [isDueDateDialogOpen, setIsDueDateDialogOpen] = useState(false)
   const { total, paid, remaining } = getInvoiceTotals(invoice)
   const isClosed = isInvoiceClosed(invoice)
   const itemGroups = getInvoiceItemGroups(invoice.items)
@@ -30,7 +32,15 @@ export function InvoiceDetailsDialog({ invoice, userId, onClose }: Props) {
         <div className="space-y-4">
           <dl className="grid gap-3 rounded-md border border-border bg-muted/30 p-3 text-sm sm:grid-cols-2">
             <div><dt className="text-muted-foreground">Período</dt><dd>{formatDate(invoice.period_start)} – {formatDate(invoice.closing_date)}</dd></div>
-            <div><dt className="text-muted-foreground">Vencimento</dt><dd>{formatDate(invoice.due_date)}</dd></div>
+            <div>
+              <dt className="text-muted-foreground">Vencimento</dt>
+              <dd>
+                {formatDate(invoice.due_date)}
+                {invoice.due_date_override && (
+                  <span className="ml-2 text-xs text-primary">Excepcional</span>
+                )}
+              </dd>
+            </div>
             <div><dt className="text-muted-foreground">Total</dt><dd>{formatCurrency(total)}</dd></div>
             <div><dt className="text-muted-foreground">Pago · {getInvoiceStatus(invoice)}</dt><dd>{formatCurrency(paid)} · Restante {formatCurrency(remaining)}</dd></div>
           </dl>
@@ -86,6 +96,13 @@ export function InvoiceDetailsDialog({ invoice, userId, onClose }: Props) {
           )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={onClose}>Fechar</Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsDueDateDialogOpen(true)}
+            >
+              Alterar vencimento
+            </Button>
             {remaining > 0 && (
               <Button
                 type="button"
@@ -105,6 +122,15 @@ export function InvoiceDetailsDialog({ invoice, userId, onClose }: Props) {
           mode={paymentMode}
           onClose={() => setPaymentMode(null)}
           onPaid={() => { setPaymentMode(null); onClose() }}
+        />
+      )}
+      {isDueDateDialogOpen && (
+        <InvoiceDueDateDialog
+          invoice={invoice}
+          userId={userId}
+          open
+          onOpenChange={setIsDueDateDialogOpen}
+          onSaved={onClose}
         />
       )}
     </>

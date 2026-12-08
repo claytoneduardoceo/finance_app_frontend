@@ -44,6 +44,8 @@ export type CardAccountInput = Pick<
   | 'bank_account_id'
   | 'institution_name'
   | 'credit_limit'
+  | 'current_limit'
+  | 'due_date_rule'
   | 'closing_day'
   | 'due_day'
   | 'is_active'

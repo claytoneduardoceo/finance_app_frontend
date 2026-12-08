@@ -34,6 +34,7 @@ describe('financial account form schemas', () => {
       bank_account_id: 'bank-account-1',
       institution_name: 'Nubank',
       credit_limit: '',
+      current_limit: '',
       closing_day: '31',
       due_day: '1',
       is_active: true,

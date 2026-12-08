@@ -28,6 +28,7 @@ function createInvoice(
     period_start: getDateOffset(closingOffset - 25),
     closing_date: closingDate,
     due_date: dueDate,
+    due_date_override: null,
     card_account: {
       name: 'Cartão',
       institution_name: 'Instituição',

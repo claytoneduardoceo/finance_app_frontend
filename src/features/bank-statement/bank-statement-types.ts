@@ -29,6 +29,8 @@ export type BankStatementEntry = {
   status: TransactionStatus
   settled: boolean
   categoryName: string | null
+  categoryIcon?: string | null
+  categoryColor?: string | null
 }
 
 export type BankStatementBalanceMovement = {

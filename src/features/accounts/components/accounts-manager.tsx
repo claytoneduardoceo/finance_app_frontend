@@ -46,6 +46,7 @@ import type {
   BankCard,
   BankCardInput,
 } from '@/features/accounts/accounts-service'
+import { getScheduleRule } from '@/features/transactions/transaction-recurrence'
 
 type AccountsManagerProps = {
   userId: string
@@ -435,13 +436,20 @@ export function AccountsManager({
       throw new Error('Selecione uma conta bancária válida.')
     }
 
+    const totalLimit =
+      values.credit_limit === '' ? null : Number(values.credit_limit)
     const input: CardAccountInput = {
       name: values.name.trim(),
       bank_account_id: linkedBankAccount?.id ?? null,
       institution_name: values.institution_name.trim(),
-      credit_limit: values.credit_limit === '' ? null : Number(values.credit_limit),
+      credit_limit: totalLimit,
+      current_limit:
+        values.current_limit === ''
+          ? totalLimit
+          : Number(values.current_limit),
       closing_day: values.closing_day === '' ? null : Number(values.closing_day),
       due_day: values.due_day === '' ? null : Number(values.due_day),
+      due_date_rule: getScheduleRule(values),
       is_active: values.is_active,
     }
 

@@ -71,6 +71,7 @@ type TransactionFormDialogProps = {
   submitGuard?: (values: Partial<TransactionFormValues>) => boolean
   submitGuardMessage?: string
   confirmDiscardChanges?: boolean
+  contextBanner?: ReactNode
   footerActions?: ReactNode
   footerActionItems?: Array<{
     label: string
@@ -204,6 +205,7 @@ export function TransactionFormDialog({
   submitGuard,
   submitGuardMessage,
   confirmDiscardChanges = false,
+  contextBanner,
   footerActions,
   footerActionItems,
   onOpenChange,
@@ -672,8 +674,12 @@ export function TransactionFormDialog({
       title={
         title ??
         (isEditingOccurrence
-          ? `Editar ocorrência · ${transactionKindLabels[kind]}`
-          : `${transaction ? 'Editar' : 'Nova'} movimentação · ${transactionKindLabels[kind]}`)
+          ? kind === 'one_off'
+            ? 'Editar ocorrência'
+            : `Editar ocorrência · ${transactionKindLabels[kind]}`
+          : kind === 'one_off'
+            ? `${transaction ? 'Editar' : 'Nova'} movimentação`
+            : `${transaction ? 'Editar' : 'Nova'} movimentação · ${transactionKindLabels[kind]}`)
       }
       onOpenChange={(nextOpen) => {
         if (
@@ -693,6 +699,7 @@ export function TransactionFormDialog({
         onBlurCapture={handleFormBlur}
         onSubmit={form.handleSubmit(submit)}
       >
+        {contextBanner}
         {isEditingOccurrence && (
           <p className="rounded-md border border-primary/15 bg-primary/[0.04] px-3 py-2 text-sm text-muted-foreground">
             As alterações serão aplicadas somente a este vencimento, sem mudar os demais itens da recorrência.

@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { FileUp, RefreshCw } from 'lucide-react'
 import { useDebouncedValue } from '@mantine/hooks'
 import { Button } from '@/components/ui/button'
-import { StatementDayGroup } from '@/features/bank-statement/components/statement-day-group'
+import { PageHeader } from '@/components/ui/page-header'
+import { AccountLogoWatermark } from '@/features/accounts/components/account-logo-watermark'
+import { StatementDayCard } from '@/features/bank-statement/components/statement-day-card'
 import { StatementTransactionEditor } from '@/features/bank-statement/components/statement-transaction-editor'
 import { StatementAccountSelector } from '@/features/bank-statement/components/statement-account-selector'
 import { StatementFilters } from '@/features/bank-statement/components/statement-filters'
@@ -112,22 +114,17 @@ export function BankStatementPage({ userId }: Props) {
   return (
     <section
       aria-labelledby="bank-statement-heading"
-      className="flex min-h-[calc(100dvh-7rem)] flex-col pb-8 lg:min-h-[calc(100dvh-6rem)]"
+      className="relative isolate flex min-h-[calc(100dvh-7rem)] flex-col pb-8 lg:min-h-[calc(100dvh-6rem)]"
     >
-      <header className="mb-5">
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-primary">Painéis</p>
-            <h1
-              id="bank-statement-heading"
-              className="text-2xl font-semibold tracking-tight"
-            >
-              Extrato
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Movimentações e saldo por conta bancária.
-            </p>
-          </div>
+      {selectedAccount && (
+        <AccountLogoWatermark account={selectedAccount} userId={userId} />
+      )}
+      <PageHeader
+        eyebrow="Painéis"
+        title="Extrato"
+        titleId="bank-statement-heading"
+        description="Movimentações e saldo por conta bancária."
+        actions={
           <Button
             type="button"
             variant="outline"
@@ -139,17 +136,17 @@ export function BankStatementPage({ userId }: Props) {
           >
             <FileUp size={18} aria-hidden="true" />
           </Button>
-        </div>
-        {orderedAccounts.length > 0 && (
-          <StatementAccountSelector
-            accounts={orderedAccounts}
-            balances={balanceByAccountId}
-            selectedAccountId={selectedAccount?.id ?? null}
-            userId={userId}
-            onSelect={setSelectedAccountId}
-          />
-        )}
-      </header>
+        }
+      />
+      {orderedAccounts.length > 0 && (
+        <StatementAccountSelector
+          accounts={orderedAccounts}
+          balances={balanceByAccountId}
+          selectedAccountId={selectedAccount?.id ?? null}
+          userId={userId}
+          onSelect={setSelectedAccountId}
+        />
+      )}
 
       {selectedAccount && (
         <StatementFilters
@@ -183,9 +180,9 @@ export function BankStatementPage({ userId }: Props) {
         />
       )}
 
-      <div className="flex-1 rounded-md border border-border bg-card px-3 sm:px-5">
+      <div className="flex-1">
         {hasError ? (
-          <div className="grid min-h-64 place-items-center py-8 text-center">
+          <div className="grid min-h-64 place-items-center rounded-md border border-border bg-card px-3 py-8 text-center sm:px-5">
             <div>
               <p role="alert" className="text-sm text-destructive">
                 Não foi possível carregar o extrato ou os saldos das contas.
@@ -207,32 +204,42 @@ export function BankStatementPage({ userId }: Props) {
             </div>
           </div>
         ) : isLoading ? (
-          <p role="status" className="py-8 text-center text-sm text-muted-foreground">
-            Carregando extrato...
-          </p>
+          <div className="grid min-h-64 place-items-center rounded-md border border-border bg-card px-3 py-8 text-center sm:px-5">
+            <p role="status" className="text-sm text-muted-foreground">
+              Carregando extrato...
+            </p>
+          </div>
         ) : orderedAccounts.length === 0 ? (
-          <div className="py-12 text-center">
+          <div className="min-h-64 rounded-md border border-border bg-card px-3 py-12 text-center sm:px-5">
             <p className="font-medium">Nenhuma conta bancária disponível</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Cadastre uma conta bancária para consultar o extrato.
             </p>
           </div>
         ) : groups.length === 0 ? (
-          <div className="py-12 text-center">
+          <div className="min-h-64 rounded-md border border-border bg-card px-3 py-12 text-center sm:px-5">
             <p className="font-medium">Nenhum lançamento encontrado</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Tente outro período ou ajuste a busca.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-border/70">
-            {groups.map((group) => (
-              <StatementDayGroup
-                key={group.date}
-                group={group}
-                onEditEntry={(entry) => setEditingTransactionId(entry.transactionId)}
-              />
-            ))}
+          <div className="relative">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-[2.625rem] z-10 w-0 border-l-2 border-dashed border-primary/40 sm:left-[2.875rem]"
+            />
+            <div className="relative space-y-3">
+              {groups.map((group) => (
+                <StatementDayCard
+                  key={group.date}
+                  group={group}
+                  userId={userId}
+                  showTransactionType
+                  onEditEntry={setEditingTransactionId}
+                />
+              ))}
+            </div>
           </div>
         )}
       </div>

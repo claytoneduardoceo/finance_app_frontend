@@ -1,17 +1,21 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { Dialog } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
 import { FormValidationSummary } from '@/components/ui/form-validation-summary'
 import { Input } from '@/components/ui/input'
 import { Select, type SelectOption } from '@/components/ui/select'
+import { Slider } from '@/components/ui/slider'
 import { SwitchField } from '@/components/ui/switch-field'
+import { formatCurrency } from '@/features/accounts/account-utils'
 import {
   cardAccountFormSchema,
   type CardAccountFormValues,
 } from '@/features/accounts/account-form-schemas'
+import { CreditLimitValueEditor } from '@/features/accounts/components/credit-limit-value-editor'
 import type {
   BankAccount,
   CardAccount,
@@ -20,6 +24,15 @@ import {
   BankAccountOption,
   BankAccountOptionLogo,
 } from '@/features/accounts/components/bank-account-option'
+import {
+  ScheduleRuleFields,
+  type ScheduleRuleFieldChange,
+} from '@/features/transactions/components/schedule-rule-fields'
+import {
+  getScheduleRuleFormDefaults,
+  getScheduleRuleValidationErrors,
+  type ScheduleRuleFormValues,
+} from '@/features/transactions/transaction-recurrence'
 
 const dayOptions: SelectOption[] = [
   { value: '', label: 'Não informado' },
@@ -69,23 +82,157 @@ export function CardAccountFormDialog({
         bankAccounts[0]?.name ??
         '',
       credit_limit: account?.credit_limit === null ? '' : String(account?.credit_limit ?? ''),
+      current_limit:
+        account?.current_limit === null
+          ? String(account?.credit_limit ?? '')
+          : String(account?.current_limit ?? account?.credit_limit ?? ''),
       closing_day: account?.closing_day === null ? '' : String(account?.closing_day ?? ''),
       due_day: account?.due_day === null ? '' : String(account?.due_day ?? ''),
+      ...getScheduleRuleFormDefaults(
+        account?.due_date_rule ?? (
+          account?.due_day
+            ? {
+                type: 'fixed_day',
+                day: account.due_day,
+                exclude_weekdays: [],
+                consider_holidays: false,
+                adjustment: 'none',
+              }
+            : null
+        ),
+        account?.due_day ?? 1,
+      ),
       is_active: account?.is_active ?? true,
     },
   })
 
   const closingDay = useWatch({ control: form.control, name: 'closing_day' })
-  const dueDay = useWatch({ control: form.control, name: 'due_day' })
   const isActive = useWatch({ control: form.control, name: 'is_active' })
+  const creditLimit = useWatch({ control: form.control, name: 'credit_limit' })
+  const currentLimit = useWatch({ control: form.control, name: 'current_limit' })
+  const scheduleValues: ScheduleRuleFormValues = {
+    schedule_type: useWatch({ control: form.control, name: 'schedule_type' }),
+    schedule_day: useWatch({ control: form.control, name: 'schedule_day' }),
+    schedule_ordinal: useWatch({ control: form.control, name: 'schedule_ordinal' }),
+    schedule_offset: useWatch({ control: form.control, name: 'schedule_offset' }),
+    schedule_business_direction: useWatch({
+      control: form.control,
+      name: 'schedule_business_direction',
+    }),
+    schedule_relative_days: useWatch({
+      control: form.control,
+      name: 'schedule_relative_days',
+    }),
+    schedule_relative_anchor: useWatch({
+      control: form.control,
+      name: 'schedule_relative_anchor',
+    }),
+    schedule_weekday_policy: useWatch({
+      control: form.control,
+      name: 'schedule_weekday_policy',
+    }),
+    schedule_consider_holidays: useWatch({
+      control: form.control,
+      name: 'schedule_consider_holidays',
+    }),
+    schedule_adjustment: useWatch({
+      control: form.control,
+      name: 'schedule_adjustment',
+    }),
+  }
   const bankAccountId = useWatch({
     control: form.control,
     name: 'bank_account_id',
   })
+  const setValue = form.setValue
+  const clearErrors = form.clearErrors
+  const setError = form.setError
   const errors = form.formState.errors
+  const parsedTotalLimit =
+    creditLimit === '' ? null : Number(creditLimit)
+  const totalLimitValue =
+    parsedTotalLimit !== null && Number.isFinite(parsedTotalLimit)
+      ? parsedTotalLimit
+      : null
+  const parsedCurrentLimit =
+    currentLimit === '' ? null : Number(currentLimit)
+  const currentLimitValue =
+    parsedCurrentLimit !== null && Number.isFinite(parsedCurrentLimit)
+      ? parsedCurrentLimit
+      : null
+  const canAdjustCurrentLimit =
+    totalLimitValue !== null &&
+    totalLimitValue > 1 &&
+    currentLimitValue !== null
+  const sliderValue =
+    currentLimitValue === null || totalLimitValue === null
+      ? 1
+      : Math.min(Math.max(currentLimitValue, 1), totalLimitValue)
   const selectedBankAccount = bankAccounts.find(
     (bankAccount) => bankAccount.id === bankAccountId,
   )
+  const scheduleErrors = getScheduleRuleValidationErrors(scheduleValues, {
+    requirePositivePreviousOccurrence: true,
+  })
+
+  function updateScheduleRule(change: ScheduleRuleFieldChange) {
+    const options = { shouldDirty: true, shouldValidate: true }
+    switch (change.field) {
+      case 'schedule_type':
+        form.setValue(change.field, change.value, options)
+        break
+      case 'schedule_day':
+        form.setValue(change.field, change.value, options)
+        break
+      case 'schedule_ordinal':
+        form.setValue(change.field, change.value, options)
+        break
+      case 'schedule_offset':
+        form.setValue(change.field, change.value, options)
+        break
+      case 'schedule_business_direction':
+        form.setValue(change.field, change.value, options)
+        break
+      case 'schedule_relative_days':
+        form.setValue(change.field, change.value, options)
+        break
+      case 'schedule_relative_anchor':
+        form.setValue(change.field, change.value, options)
+        break
+      case 'schedule_weekday_policy':
+        form.setValue(change.field, change.value, options)
+        break
+      case 'schedule_consider_holidays':
+        form.setValue(change.field, change.value, options)
+        break
+      case 'schedule_adjustment':
+        form.setValue(change.field, change.value, options)
+        break
+    }
+  }
+
+  useEffect(() => {
+    if (creditLimit === '') {
+      if (currentLimit !== '') {
+        setValue('current_limit', '', {
+          shouldDirty: true,
+          shouldValidate: true,
+        })
+      }
+      return
+    }
+
+    const total = Number(creditLimit)
+    if (!Number.isFinite(total) || total < 0) return
+
+    const current = currentLimit === '' ? null : Number(currentLimit)
+    if (current === null || !Number.isFinite(current) || current > total) {
+      setValue('current_limit', creditLimit, {
+        shouldDirty: true,
+        shouldValidate: true,
+      })
+    }
+  }, [creditLimit, currentLimit, setValue])
 
   async function submit(values: CardAccountFormValues) {
     setSaveError(null)
@@ -192,21 +339,91 @@ export function CardAccountFormDialog({
 
         <FormField
           id="card-account-limit"
-          label="Limite de crédito (opcional)"
+          label="Limite total (opcional)"
           error={errors.credit_limit?.message}
         >
-          <Input
-            id="card-account-limit"
-            type="number"
-            min="0"
-            step="0.01"
-            placeholder="0,00"
-            aria-invalid={Boolean(errors.credit_limit)}
-            aria-describedby={
-              errors.credit_limit ? 'card-account-limit-error' : undefined
-            }
-            {...form.register('credit_limit')}
+          <Controller
+            control={form.control}
+            name="credit_limit"
+            render={({ field }) => (
+              <CurrencyInput
+                id="card-account-limit"
+                value={field.value}
+                min={0}
+                allowNegative={false}
+                aria-invalid={Boolean(errors.credit_limit)}
+                aria-describedby={
+                  errors.credit_limit ? 'card-account-limit-error' : undefined
+                }
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
+              />
+            )}
           />
+        </FormField>
+
+        <FormField
+          id="card-account-current-limit"
+          label="Limite atual"
+          error={errors.current_limit?.message}
+        >
+          <div className="space-y-2">
+            <div className="flex min-h-8 items-center justify-between gap-3">
+              <span className="text-xs text-muted-foreground">
+                Configurado para uso
+              </span>
+              <CreditLimitValueEditor
+                value={currentLimitValue}
+                minimum={totalLimitValue !== null && totalLimitValue >= 1 ? 1 : 0}
+                maximum={totalLimitValue ?? 0}
+                disabled={!canAdjustCurrentLimit}
+                onChange={(value) => {
+                  clearErrors('current_limit')
+                  setValue('current_limit', value.toFixed(2), {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }}
+                onInvalid={(message) =>
+                  setError('current_limit', {
+                    type: 'manual',
+                    message,
+                  })
+                }
+              />
+            </div>
+            {canAdjustCurrentLimit ? (
+              <>
+                <Slider
+                  aria-label="Limite atual configurado"
+                  value={sliderValue}
+                  min={1}
+                  max={totalLimitValue}
+                  step={0.01}
+                  label={formatCurrency(sliderValue)}
+                  classNames={{
+                    track: 'h-3 rounded-sm',
+                    thumb: 'size-4 rounded-sm border-2 border-card bg-primary shadow-none',
+                  }}
+                  onChange={(value) =>
+                    setValue('current_limit', value.toFixed(2), {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                />
+                <div className="flex justify-between text-[10px] tabular-nums text-muted-foreground">
+                  <span>{formatCurrency(1)}</span>
+                  <span>{formatCurrency(totalLimitValue)}</span>
+                </div>
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Informe um limite total acima de R$ 1,00 para ajustar o limite atual.
+              </p>
+            )}
+          </div>
         </FormField>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -229,26 +446,23 @@ export function CardAccountFormDialog({
               }
             />
           </FormField>
-          <FormField
-            id="card-account-due-day"
-            label="Dia de vencimento"
-            error={errors.due_day?.message}
-          >
-            <Select
-              id="card-account-due-day"
-              value={dueDay}
-              options={dayOptions}
-              aria-label="Dia de vencimento"
-              aria-invalid={Boolean(errors.due_day)}
-              onValueChange={(value) =>
-                form.setValue('due_day', value, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                })
-              }
-            />
-          </FormField>
         </div>
+
+        <section className="space-y-3 rounded-md border border-border bg-muted/20 p-4">
+          <div>
+            <h3 className="text-sm font-medium">Regra de vencimento</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              A regra passa a valer para faturas criadas a partir de agora. Faturas existentes mantêm suas datas.
+            </p>
+          </div>
+          <ScheduleRuleFields
+            idPrefix="card-account-schedule"
+            values={scheduleValues}
+            errors={scheduleErrors}
+            relativeAnchorPreviousLabel="Fechamento da fatura"
+            onChange={updateScheduleRule}
+          />
+        </section>
 
         {account && (
           <SwitchField

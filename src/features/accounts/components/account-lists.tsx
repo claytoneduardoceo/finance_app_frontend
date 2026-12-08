@@ -292,8 +292,13 @@ export function CardAccountList({
                   <span className="block truncate text-xs text-muted-foreground">
                     {account.institution_name}
                     {' · '}
+                    Atual:{' '}
+                    {account.current_limit === null
+                      ? 'Não informado'
+                      : formatCurrency(account.current_limit)}
+                    {' · '}Total:{' '}
                     {account.credit_limit === null
-                      ? 'Limite não informado'
+                      ? 'Não informado'
                       : formatCurrency(account.credit_limit)}
                   </span>
                 </span>

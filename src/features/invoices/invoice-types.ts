@@ -2,7 +2,12 @@ import type { Database } from '@/lib/supabase/database.types'
 
 export type CreditCardInvoiceRow = Pick<
   Database['public']['Tables']['credit_card_invoices']['Row'],
-  'id' | 'card_account_id' | 'period_start' | 'closing_date' | 'due_date'
+  | 'id'
+  | 'card_account_id'
+  | 'period_start'
+  | 'closing_date'
+  | 'due_date'
+  | 'due_date_override'
 > & {
   card_account: {
     name: string

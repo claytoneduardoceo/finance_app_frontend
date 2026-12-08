@@ -4,12 +4,15 @@ import { FileUp, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Pagination } from '@/components/ui/pagination'
+import { PageHeader } from '@/components/ui/page-header'
 import { Select } from '@/components/ui/select'
+import { useAccounts } from '@/features/accounts/hooks/use-accounts'
 import { TransactionList } from '@/features/transactions/components/transaction-list'
 import { TransactionFormDialog } from '@/features/transactions/components/transaction-form-dialog'
 import { BulkTransactionImportDialog } from '@/features/transactions/components/bulk-transaction-import-dialog'
 import { SeriesPage } from '@/features/transactions/pages/series-page'
 import { useTransactions } from '@/features/transactions/hooks/use-transactions'
+import { useCategories } from '@/features/categories/hooks/use-categories'
 import {
   transactionKindLabels,
   type TransactionDirection,
@@ -50,6 +53,44 @@ const sortOptions = [
   { value: 'name_asc', label: 'Nome: A–Z' },
 ]
 
+type TransactionPeriod = 'all' | 'this_month' | 'last_30_days' | 'next_30_days'
+
+const periodOptions = [
+  { value: 'all', label: 'Todo o período' },
+  { value: 'this_month', label: 'Este mês' },
+  { value: 'last_30_days', label: 'Últimos 30 dias' },
+  { value: 'next_30_days', label: 'Próximos 30 dias' },
+]
+
+function getLocalDate(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+function getDateRange(period: TransactionPeriod) {
+  if (period === 'all') return {}
+
+  const today = new Date()
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  if (period === 'this_month') {
+    return {
+      dueDateFrom: getLocalDate(new Date(today.getFullYear(), today.getMonth(), 1)),
+      dueDateTo: getLocalDate(new Date(today.getFullYear(), today.getMonth() + 1, 0)),
+    }
+  }
+
+  const rangeStart = new Date(startOfToday)
+  const rangeEnd = new Date(startOfToday)
+  if (period === 'last_30_days') {
+    rangeStart.setDate(rangeStart.getDate() - 29)
+  } else {
+    rangeEnd.setDate(rangeEnd.getDate() + 29)
+  }
+  return {
+    dueDateFrom: getLocalDate(rangeStart),
+    dueDateTo: getLocalDate(rangeEnd),
+  }
+}
+
 export function TransactionsPage({ userId, kind }: TransactionsPageProps) {
   if (kind !== 'one_off') return <SeriesPage userId={userId} kind={kind} />
   return <OneOffTransactionsPage userId={userId} kind={kind} />
@@ -62,14 +103,27 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
     useState<TransactionDirection | 'all'>('all')
   const [status, setStatus] = useState<TransactionStatus | 'all'>('all')
   const [sort, setSort] = useState<TransactionSort>('due_date_desc')
+  const [period, setPeriod] = useState<TransactionPeriod>('all')
+  const [origin, setOrigin] = useState('')
+  const [categoryId, setCategoryId] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [isBulkImportOpen, setIsBulkImportOpen] = useState(false)
   const [editingTransaction, setEditingTransaction] =
     useState<TransactionRow | null>(null)
+  const accountsQuery = useAccounts(userId)
+  const categoriesQuery = useCategories(userId)
+  const [originType, originId] = origin.split(':')
+  const dateRange = getDateRange(period)
   const filters: TransactionListFilters = {
     kind,
+    ...dateRange,
+    ...(originType === 'bank' && originId ? { bankAccountId: originId } : {}),
+    ...(originType === 'credit' && originId
+      ? { cardAccountId: originId }
+      : {}),
+    ...(categoryId ? { categoryId } : {}),
     search: debouncedSearch,
     direction,
     status,
@@ -83,50 +137,63 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
   const currentPage = Math.min(page, totalPages)
+  const originOptions = [
+    { value: '', label: 'Todas as origens' },
+    ...(accountsQuery.data?.bankAccounts ?? []).map((account) => ({
+      value: `bank:${account.id}`,
+      label: `Conta · ${account.name}`,
+    })),
+    ...(accountsQuery.data?.cardAccounts ?? []).map((account) => ({
+      value: `credit:${account.id}`,
+      label: `Crédito · ${account.name}`,
+    })),
+  ]
+  const categoryOptions = [
+    { value: '', label: 'Todas as categorias' },
+    ...(categoriesQuery.data?.categories ?? [])
+      .filter((category) => category.is_active)
+      .map((category) => ({ value: category.id, label: category.name })),
+  ]
 
   return (
     <section
       aria-labelledby="transactions-heading"
       className="flex min-h-[calc(100dvh-7rem)] flex-col pb-8 lg:min-h-[calc(100dvh-6rem)]"
     >
-      <div className="mb-6 flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-primary">Transações</p>
-          <h1
-            id="transactions-heading"
-            className="text-2xl font-semibold tracking-tight"
-          >
-            {transactionKindLabels[kind]}
-          </h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            {kind === 'one_off'
-              ? 'Receitas e despesas sem recorrência, além das transferências avulsas.'
-              : 'Ocorrências vinculadas a este tipo de compromisso financeiro.'}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label="Importar lançamentos em massa"
-            onClick={() => setIsBulkImportOpen(true)}
-          >
-            <FileUp size={18} aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            size="icon"
-            aria-label={`Adicionar ${transactionKindLabels[kind].toLowerCase()}`}
-            onClick={() => {
-              setEditingTransaction(null)
-              setIsFormOpen(true)
-            }}
-          >
-            <Plus size={19} aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Transações"
+        title={transactionKindLabels[kind]}
+        titleId="transactions-heading"
+        description={
+          kind === 'one_off'
+            ? 'Entradas, saídas e transferências sem recorrência, reunidas em uma lista.'
+            : 'Ocorrências vinculadas a este tipo de compromisso financeiro.'
+        }
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Importar lançamentos em massa"
+              onClick={() => setIsBulkImportOpen(true)}
+            >
+              <FileUp size={18} aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              aria-label={`Adicionar ${transactionKindLabels[kind].toLowerCase()}`}
+              onClick={() => {
+                setEditingTransaction(null)
+                setIsFormOpen(true)
+              }}
+            >
+              <Plus size={19} aria-hidden="true" />
+            </Button>
+          </>
+        }
+      />
       <BulkTransactionImportDialog
         open={isBulkImportOpen}
         userId={userId}
@@ -145,19 +212,47 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
         />
       )}
 
-      <div className="mb-4 grid gap-3 rounded-md border border-border bg-card p-3 md:grid-cols-[minmax(14rem,1fr)_12rem_11rem_13rem] md:items-center">
-        <div className="relative">
-          <Input
-            type="search"
-            value={search}
-            aria-label="Buscar transações"
-            placeholder="Buscar por descrição"
-            onChange={(event) => {
-              setSearch(event.currentTarget.value)
-              setPage(1)
-            }}
-          />
-        </div>
+      <div className="mb-5 grid gap-3 rounded-md border border-border bg-card p-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Input
+          type="search"
+          value={search}
+          aria-label="Buscar movimentações"
+          placeholder="Buscar por descrição"
+          onChange={(event) => {
+            setSearch(event.currentTarget.value)
+            setPage(1)
+          }}
+        />
+        <Select
+          value={period}
+          options={periodOptions}
+          aria-label="Filtrar por período"
+          onValueChange={(value) => {
+            setPeriod(value as TransactionPeriod)
+            setPage(1)
+          }}
+        />
+        <Select
+          value={origin}
+          options={originOptions}
+          searchable={originOptions.length > 8}
+          aria-label="Filtrar por origem"
+          onValueChange={(value) => {
+            setOrigin(value)
+            setPage(1)
+          }}
+        />
+        <Select
+          value={categoryId}
+          options={categoryOptions}
+          searchable={categoryOptions.length > 8}
+          aria-label="Filtrar por categoria"
+          disabled={categoriesQuery.isError}
+          onValueChange={(value) => {
+            setCategoryId(value)
+            setPage(1)
+          }}
+        />
         <Select
           value={direction}
           options={directionOptions}
@@ -186,6 +281,11 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
           }}
         />
       </div>
+      {(accountsQuery.isError || categoriesQuery.isError) && (
+        <p role="alert" className="mb-3 text-xs text-destructive">
+          Não foi possível carregar todos os filtros de origem e categoria.
+        </p>
+      )}
 
       <div className="flex min-h-0 flex-1 flex-col">
         {query.isError ? (
@@ -205,8 +305,11 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
             </div>
           </div>
         ) : transactions.length > 0 || query.isPending ? (
-          <div className="flex-1 rounded-md border border-border bg-card p-2.5 sm:p-3">
+          <div className="flex-1">
             <TransactionList
+              userId={userId}
+              bankAccounts={accountsQuery.data?.bankAccounts ?? []}
+              cardAccounts={accountsQuery.data?.cardAccounts ?? []}
               transactions={transactions}
               isLoading={query.isPending || query.isFetching}
               onEdit={(transaction) => {

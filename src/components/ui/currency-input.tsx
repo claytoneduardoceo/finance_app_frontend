@@ -26,7 +26,16 @@ type CurrencyInputProps = Omit<
 }
 
 export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
-  ({ className, value, onValueChange, ...props }, ref) => (
+  (
+    {
+      className,
+      value,
+      onValueChange,
+      allowNegative = true,
+      ...props
+    },
+    ref,
+  ) => (
     <div className="relative w-full min-w-0">
       <CircleDollarSign
         size={16}
@@ -49,7 +58,7 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
         decimalSeparator=","
         thousandSeparator="."
         hideControls
-        allowNegative
+        allowNegative={allowNegative}
         styles={{ input: { textAlign: 'left' } }}
         classNames={{
           root: 'w-full min-w-0',

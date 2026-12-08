@@ -66,6 +66,7 @@ const cardAccountFixture: CardAccount = {
   bank_account_id: 'bank-account-1',
   institution_name: 'Nubank',
   credit_limit: 15000,
+  current_limit: 15000,
   closing_day: 18,
   due_day: 28,
   is_active: true,

@@ -1,9 +1,10 @@
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from 'lucide-react'
-import { CategoryIcon } from '@/features/categories/category-icon'
-import { isCategoryIconName } from '@/features/categories/category-icon-data'
-import { formatCurrency, formatDate } from '@/features/accounts/account-utils'
+import type {
+  BankAccount,
+  CardAccount,
+} from '@/features/accounts/accounts-service'
+import { StatementDayCard } from '@/features/bank-statement/components/statement-day-card'
+import type { StatementDayCardEntry } from '@/features/bank-statement/components/statement-day-card'
 import type { TransactionRow } from '@/features/transactions/transaction-types'
-import { cn } from '@/lib/utils'
 
 const statusLabels: Record<TransactionRow['status'], string> = {
   projected: 'Projetada',
@@ -20,171 +21,203 @@ const directionLabels = {
 }
 
 type TransactionListProps = {
+  userId: string
+  bankAccounts: BankAccount[]
+  cardAccounts: CardAccount[]
   transactions: TransactionRow[]
   isLoading?: boolean
   onEdit: (transaction: TransactionRow) => void
 }
 
-function TransactionIcon({ transaction }: { transaction: TransactionRow }) {
-  if (transaction.direction === 'transfer') {
-    return <ArrowLeftRight size={18} aria-hidden="true" />
-  }
-  if (transaction.direction === 'income') {
-    return <ArrowDownLeft size={18} aria-hidden="true" />
-  }
-  return <ArrowUpRight size={18} aria-hidden="true" />
+type TransactionDayGroup = {
+  date: string
+  day: string
+  month: string
+  transactions: TransactionRow[]
 }
 
-function TransactionListItem({
-  transaction,
-  onEdit,
-}: {
-  transaction: TransactionRow
-  onEdit: (transaction: TransactionRow) => void
-}) {
-  const account =
-    transaction.card_account?.institution_name ||
-    transaction.card_account?.name ||
-    transaction.bank_account?.bank_name ||
-    transaction.bank_account?.name
-  const transferAccounts = [
-    transaction.bank_account?.name ?? transaction.bank_account?.bank_name,
-    transaction.destination_bank_account?.name ??
-      transaction.destination_bank_account?.bank_name,
-  ]
-    .filter((name): name is string => Boolean(name))
-    .join(' → ')
-  const categoryIcon =
-    transaction.category && isCategoryIconName(transaction.category.icon)
-      ? transaction.category.icon
-      : undefined
-  const payrollTotalCents = transaction.direction === 'income'
-    ? transaction.payroll_deductions
-        .filter((deduction) => deduction.is_active && deduction.target && deduction.target.status !== 'cancelled')
-        .reduce((sum, deduction) => sum + Math.round(deduction.amount * 100), 0)
-    : 0
-  const displayedAmount =
-    (Math.round(transaction.amount * 100) - payrollTotalCents) / 100
+function getTransactionDayGroups(transactions: TransactionRow[]) {
+  const grouped = new Map<string, TransactionRow[]>()
+  for (const transaction of transactions) {
+    const date = transaction.charge_date ?? transaction.due_date
+    const dayTransactions = grouped.get(date) ?? []
+    dayTransactions.push(transaction)
+    grouped.set(date, dayTransactions)
+  }
+
+  return Array.from(grouped, ([date, dayTransactions]) => {
+    const localDate = new Date(`${date}T12:00:00`)
+    return {
+      date,
+      day: new Intl.DateTimeFormat('pt-BR', { day: '2-digit' }).format(localDate),
+      month: new Intl.DateTimeFormat('pt-BR', { month: 'short' })
+        .format(localDate)
+        .replace(/\.$/, ''),
+      transactions: dayTransactions,
+    }
+  })
+}
+
+function getDisplayedAmount(transaction: TransactionRow) {
+  const payrollTotalCents =
+    transaction.direction === 'income'
+      ? transaction.payroll_deductions
+          .filter(
+            (deduction) =>
+              deduction.is_active &&
+              deduction.target &&
+              deduction.target.status !== 'cancelled',
+          )
+          .reduce((sum, deduction) => sum + Math.round(deduction.amount * 100), 0)
+      : 0
+
+  return {
+    amount: (Math.round(transaction.amount * 100) - payrollTotalCents) / 100,
+    hasPayrollDeductions: payrollTotalCents > 0,
+  }
+}
+
+function getTransactionSource(transaction: TransactionRow) {
+  if (transaction.direction === 'transfer') {
+    return [
+      transaction.bank_account?.name ?? transaction.bank_account?.bank_name,
+      transaction.destination_bank_account?.name ??
+        transaction.destination_bank_account?.bank_name,
+    ]
+      .filter((name): name is string => Boolean(name))
+      .join(' → ')
+  }
 
   return (
-    <li>
-      <button
-        type="button"
-        className="grid min-h-[4.25rem] w-full gap-3 rounded-md border border-border bg-card px-3 py-3 text-left transition-colors hover:bg-muted/20 sm:grid-cols-[minmax(0,1.4fr)_minmax(8rem,0.8fr)_auto] sm:items-center sm:px-4"
-        aria-label={`Editar transação ${transaction.name}`}
-        onClick={() => onEdit(transaction)}
-      >
-      <div className="flex min-w-0 items-center gap-3">
-        <span
-          className="grid size-10 shrink-0 place-items-center rounded-md bg-muted/50"
-          style={{ color: transaction.category?.color ?? undefined }}
-        >
-          {categoryIcon ? (
-            <CategoryIcon
-              name={categoryIcon}
-              color={transaction.category?.color}
-            />
-          ) : (
-            <TransactionIcon transaction={transaction} />
-          )}
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate text-sm font-medium">
-            {transaction.name}
-          </span>
-          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-            {transaction.category?.name ?? directionLabels[transaction.direction]}
-            {transaction.direction === 'transfer'
-              ? transferAccounts
-                ? ` · ${transferAccounts}`
-                : ''
-              : account
-                ? ` · ${account}`
-                : ''}
-            {transaction.bank_card
-              ? ` · ${transaction.bank_card.name ? `${transaction.bank_card.name} · ` : ''}Final ${transaction.bank_card.last_four_digits}`
-              : ''}
-            {payrollTotalCents > 0 ? ' · Renda líquida' : ''}
-          </span>
-        </span>
-      </div>
+    transaction.card_account?.name ??
+    transaction.card_account?.institution_name ??
+    transaction.bank_account?.name ??
+    transaction.bank_account?.bank_name
+  )
+}
 
-      <div className="flex items-center justify-between gap-3 sm:block">
-        <span className="block text-xs text-muted-foreground">
-          {transaction.payment_method === 'payroll_deduction'
-            ? transaction.payroll_payment_date ? 'Recebimento' : 'Recebimento previsto'
-            : 'Vencimento'}
-        </span>
-        <span className="block text-sm">
-          {formatDate(
-            transaction.payment_method === 'payroll_deduction'
-              ? transaction.payroll_payment_date ?? transaction.due_date
-              : transaction.due_date,
-          )}
-        </span>
-        <span
-          className={cn(
-            'mt-1 inline-flex rounded-md px-2 py-0.5 text-xs font-medium',
-            transaction.status === 'settled'
-              ? 'bg-primary/10 text-primary'
-              : transaction.status === 'cancelled'
-                ? 'bg-destructive/10 text-destructive'
-                : 'bg-muted text-muted-foreground',
-          )}
-        >
-          {statusLabels[transaction.status]}
-        </span>
-      </div>
+function TransactionGroup({
+  group,
+  onEdit,
+  bankAccountsById,
+  cardAccountsById,
+  userId,
+}: {
+  group: TransactionDayGroup
+  onEdit: (transaction: TransactionRow) => void
+  bankAccountsById: Map<string, BankAccount>
+  cardAccountsById: Map<string, CardAccount>
+  userId: string
+}) {
+  const entries: StatementDayCardEntry[] = group.transactions.map(
+    (transaction) => {
+      const { amount, hasPayrollDeductions } = getDisplayedAmount(transaction)
+      const cardAccount = transaction.card_account_id
+        ? cardAccountsById.get(transaction.card_account_id)
+        : undefined
+      const sourceAccountId =
+        transaction.bank_account_id ??
+        cardAccount?.bank_account_id ??
+        transaction.destination_bank_account_id
+      const sourceAccount = sourceAccountId
+        ? bankAccountsById.get(sourceAccountId)
+        : undefined
+      const detail = [
+        transaction.category?.name ?? directionLabels[transaction.direction],
+        transaction.bank_card
+          ? `${transaction.bank_card.name ? `${transaction.bank_card.name} · ` : ''}Final ${transaction.bank_card.last_four_digits}`
+          : null,
+        hasPayrollDeductions ? 'Renda líquida' : null,
+      ]
+        .filter((value): value is string => Boolean(value))
+        .join(' · ')
 
-      <span
-        className={cn(
-          'justify-self-end text-sm font-semibold',
-          transaction.direction === 'income' && displayedAmount >= 0
-            ? 'text-green-600 dark:text-green-400'
-            : transaction.direction === 'expense' || displayedAmount < 0
-              ? 'text-rose-600 dark:text-rose-400'
-              : 'text-blue-600 dark:text-blue-400',
-        )}
-      >
-        {transaction.direction === 'income' && displayedAmount >= 0
-          ? '+'
-          : transaction.direction === 'expense'
-            ? '-'
-            : ''}
-        {formatCurrency(displayedAmount)}
-      </span>
-      </button>
-    </li>
+      return {
+        id: transaction.id,
+        transactionId: transaction.id,
+        description: transaction.name,
+        amount,
+        direction: transaction.direction,
+        categoryIcon: transaction.category?.icon ?? null,
+        categoryColor: transaction.category?.color ?? null,
+        sourceName: getTransactionSource(transaction),
+        sourceAccount: sourceAccount ?? null,
+        detail,
+        statusLabel: statusLabels[transaction.status],
+        statusTone:
+          transaction.status === 'settled'
+            ? 'positive'
+            : transaction.status === 'cancelled'
+              ? 'negative'
+              : 'neutral',
+      }
+    },
+  )
+
+  return (
+    <StatementDayCard
+      group={{ ...group, entries }}
+      userId={userId}
+      onEditEntry={(transactionId) => {
+        const transaction = group.transactions.find(
+          (item) => item.id === transactionId,
+        )
+        if (transaction) onEdit(transaction)
+      }}
+    />
   )
 }
 
 export function TransactionList({
+  userId,
+  bankAccounts,
+  cardAccounts,
   transactions,
   isLoading = false,
   onEdit,
 }: TransactionListProps) {
+  const bankAccountsById = new Map(
+    bankAccounts.map((account) => [account.id, account]),
+  )
+  const cardAccountsById = new Map(
+    cardAccounts.map((account) => [account.id, account]),
+  )
+
   if (isLoading && transactions.length === 0) {
     return (
-      <ul aria-label="Lista de transações" className="space-y-2">
+      <div
+        role="status"
+        aria-label="Carregando movimentações"
+        className="space-y-2"
+      >
         {Array.from({ length: 4 }, (_, index) => (
-          <li
+          <div
             key={index}
-            className="h-[4.25rem] animate-pulse rounded-md border border-border bg-card/60"
+            className="h-14 animate-pulse rounded-md bg-muted/40"
           />
         ))}
-      </ul>
+      </div>
     )
   }
 
   return (
-    <ul aria-label="Lista de transações" className="space-y-2">
-      {transactions.map((transaction) => (
-        <TransactionListItem
-          key={transaction.id}
-          transaction={transaction}
-          onEdit={onEdit}
-        />
-      ))}
-    </ul>
+    <div aria-label="Lista de movimentações" className="relative">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-[2.625rem] z-10 w-0 border-l-2 border-dashed border-primary/40 sm:left-[2.875rem]"
+      />
+      <div className="relative space-y-3">
+        {getTransactionDayGroups(transactions).map((group) => (
+          <TransactionGroup
+            key={group.date}
+            group={group}
+            onEdit={onEdit}
+            bankAccountsById={bankAccountsById}
+            cardAccountsById={cardAccountsById}
+            userId={userId}
+          />
+        ))}
+      </div>
+    </div>
   )
 }

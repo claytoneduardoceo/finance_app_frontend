@@ -15,6 +15,7 @@ type Props = {
   institutionName: string
   accountColor: string | null
   onPay: (mode: 'advance' | 'settle') => void
+  onChangeDueDate: () => void
 }
 
 function getStatusClass(status: string) {
@@ -32,6 +33,7 @@ export function InvoiceSummaryPanel({
   institutionName,
   accountColor,
   onPay,
+  onChangeDueDate,
 }: Props) {
   const { total, paid, remaining } = getInvoiceTotals(invoice)
   const status = getInvoiceDisplayStatus(invoice)
@@ -96,6 +98,11 @@ export function InvoiceSummaryPanel({
           <dt className="text-[10px] text-muted-foreground">Vencimento</dt>
           <dd className="mt-0.5 text-xs font-medium">
             {formatDate(invoice.due_date)}
+            {invoice.due_date_override && (
+              <span className="ml-1.5 font-normal text-primary">
+                · Excepcional
+              </span>
+            )}
           </dd>
         </div>
         <div className="col-span-2 flex items-center justify-between gap-3">
@@ -106,10 +113,19 @@ export function InvoiceSummaryPanel({
         </div>
       </dl>
 
+      <Button
+        type="button"
+        variant="outline"
+        className="mt-4 w-full"
+        onClick={onChangeDueDate}
+      >
+        Alterar vencimento desta fatura
+      </Button>
+
       {remaining > 0 && (
         <Button
           type="button"
-          className="mt-4 w-full"
+          className="mt-2 w-full"
           onClick={() => onPay(paymentMode)}
         >
           {paymentMode === 'settle' ? 'Pagar fatura' : 'Registrar pagamento'}

@@ -10,6 +10,7 @@ type DatePickerProps = {
   onValueChange: (value: string) => void
   onBlur?: () => void
   disabled?: boolean
+  minDate?: Date
   'aria-invalid'?: boolean
   'aria-describedby'?: string
 }
@@ -22,6 +23,7 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
       onValueChange,
       onBlur,
       disabled,
+      minDate,
       'aria-invalid': ariaInvalid,
       'aria-describedby': ariaDescribedBy,
     },
@@ -43,6 +45,7 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
         firstDayOfWeek={1}
         clearable={false}
         disabled={disabled}
+        minDate={minDate}
         aria-invalid={ariaInvalid}
         aria-describedby={ariaDescribedBy}
         popoverProps={{ withinPortal: true, zIndex: 1200 }}

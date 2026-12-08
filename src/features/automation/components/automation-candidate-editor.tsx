@@ -5,6 +5,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { TransactionFormDialog } from '@/features/transactions/components/transaction-form-dialog'
 import { useAccounts } from '@/features/accounts/hooks/use-accounts'
 import { useCategories } from '@/features/categories/hooks/use-categories'
+import { AutomationOriginalNotification } from '@/features/automation/components/automation-original-notification'
 import {
   canInsertAutomationCandidateEvent,
   getAutomationCandidateEvent,
@@ -14,6 +15,7 @@ import {
 } from '@/features/automation/automation-candidate-form-model'
 import {
   insertAutomationCandidate,
+  isAutomationSource,
   saveAutomationCandidateDraft,
   type AutomationCandidate,
 } from '@/features/automation/automation-service'
@@ -202,6 +204,10 @@ function NeedsContextCandidateEditor({
   }
 
   const candidateEvent = getAutomationCandidateEvent(candidate)
+  const eventSource = candidate.event?.source ?? ''
+  const originalNotificationSource = isAutomationSource(eventSource)
+    ? eventSource
+    : null
   const unsupportedEvent = !canInsertAutomationCandidateEvent(candidate)
   const submitDisabledMessage =
     candidateEvent === 'COMPRA_CANCELADA' || candidateEvent === 'ESTORNO'
@@ -216,6 +222,13 @@ function NeedsContextCandidateEditor({
       kind={initial.kind}
       initialValues={initial.values}
       title="Editar item aguardando contexto"
+      contextBanner={(
+        <AutomationOriginalNotification
+          userId={userId}
+          eventId={candidate.event?.id ?? null}
+          source={originalNotificationSource}
+        />
+      )}
       submitLabel="Inserir"
       submitDisabled={unsupportedEvent}
       submitDisabledMessage={submitDisabledMessage}

@@ -2,7 +2,7 @@ import { createSupabaseClient } from '@/lib/supabase/client'
 import type { CreditCardInvoiceRow } from '@/features/invoices/invoice-types'
 
 const invoiceSelectFields = `
-  id,card_account_id,period_start,closing_date,due_date,
+  id,card_account_id,period_start,closing_date,due_date,due_date_override,
   card_account:card_accounts!credit_card_invoices_card_same_user_fkey(name,institution_name),
   items:transactions!transactions_credit_card_invoice_same_user_fkey(
     id,name,amount,status,charge_date,due_date,recurrence_sequence,
@@ -156,6 +156,22 @@ export async function payCreditCardInvoice(input: {
     p_amount: input.amount,
     p_paid_at: input.paidAt,
   })
+
+  if (error) throw error
+  return data
+}
+
+export async function setCreditCardInvoiceDueDate(input: {
+  invoiceId: string
+  dueDate: string | null
+}) {
+  const { data, error } = await createSupabaseClient().rpc(
+    'set_credit_card_invoice_due_date',
+    {
+      p_invoice_id: input.invoiceId,
+      p_due_date: input.dueDate,
+    },
+  )
 
   if (error) throw error
   return data
