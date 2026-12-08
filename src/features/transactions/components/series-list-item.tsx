@@ -169,22 +169,25 @@ export function SeriesListItem({
 
   return (
     <li className="relative min-w-0 px-4 py-1.5 before:absolute before:inset-x-7 before:top-0 before:h-px before:bg-border/20 sm:px-5 sm:py-2">
-      <div className="flex min-w-0 items-center gap-1">
-        {canExpand && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={`${expanded ? 'Recolher' : 'Expandir'} ocorrências de ${displayName}`}
-            aria-expanded={expanded}
-            aria-controls={expanded ? `series-occurrences-${series.id}` : undefined}
-            onClick={onToggleExpanded}
-          >
-            {expanded
-              ? <ChevronDown size={18} aria-hidden="true" />
-              : <ChevronRight size={18} aria-hidden="true" />}
-          </Button>
-        )}
+      <div className="flex min-w-0 items-stretch">
+        <span className="flex w-5 shrink-0 items-stretch">
+          {canExpand && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={`${expanded ? 'Recolher' : 'Expandir'} ocorrências de ${displayName}`}
+              aria-expanded={expanded}
+              aria-controls={expanded ? `series-occurrences-${series.id}` : undefined}
+              className="h-auto min-h-0 w-5 min-w-0 rounded-lg p-0 hover:bg-transparent active:bg-transparent"
+              onClick={onToggleExpanded}
+            >
+              {expanded
+                ? <ChevronDown size={16} aria-hidden="true" />
+                : <ChevronRight size={16} aria-hidden="true" />}
+            </Button>
+          )}
+        </span>
         <Button
           type="button"
           variant="ghost"

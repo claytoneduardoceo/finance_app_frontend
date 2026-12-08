@@ -18,12 +18,14 @@ export function CancelledEntryRow({
 }: Props) {
   return (
     <li className="relative min-w-0 px-4 py-1.5 before:absolute before:inset-x-7 before:top-0 before:h-px before:bg-border/20 sm:px-5 sm:py-2">
-      <Button
+      <div className="flex min-w-0 items-stretch">
+        <span aria-hidden="true" className="w-5 shrink-0" />
+        <Button
         type="button"
         variant="ghost"
         aria-label={ariaLabel}
         classNames={{ label: 'w-full' }}
-        className="h-auto min-h-14 w-full min-w-0 justify-start whitespace-normal rounded-lg px-1 py-1 text-left transition-colors hover:bg-primary/[0.025]"
+        className="h-auto min-h-14 min-w-0 flex-1 justify-start whitespace-normal rounded-lg px-1 py-1 text-left transition-colors hover:bg-primary/[0.025]"
         onClick={onOpen}
       >
         <span className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
@@ -45,6 +47,7 @@ export function CancelledEntryRow({
           </span>
         </span>
       </Button>
+      </div>
     </li>
   )
 }
