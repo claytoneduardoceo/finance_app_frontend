@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowDownUp, CheckCircle2 } from 'lucide-react'
+import { ArrowDownUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Tooltip } from '@/components/ui/tooltip'
 import { formatCurrency, formatDate } from '@/features/accounts/account-utils'
 import { getTodayLocalDate } from '@/features/invoices/invoice-types'
 import { getSeriesOccurrences } from '@/features/transactions/transaction-service'
@@ -90,16 +91,24 @@ export function SeriesOccurrencesList({ userId, series, onOpenOccurrence }: Prop
                       </span>
                       {occurrence.status === 'settled' && (
                         <span className="inline-flex items-center gap-1 font-medium text-income">
-                          <CheckCircle2 size={13} aria-hidden="true" />
-                          Pago{occurrence.settled_at ? ` em ${formatDate(getLocalDateFromIso(occurrence.settled_at))}` : ''}{occurrence.is_record_only ? ' (registro)' : ''}
+                          <Tooltip
+                            type="Information"
+                            title="Pagamento"
+                            content={`${occurrence.settled_at ? `Pago em ${formatDate(getLocalDateFromIso(occurrence.settled_at))}` : 'Pago'}${occurrence.is_record_only ? ' (apenas registro)' : ''}`}
+                            position="top"
+                            ariaLabel="Detalhes do pagamento"
+                            inlineTrigger
+                          />
+                          Pago
                         </span>
                       )}
                     </span>
                     <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
                       {occurrence.status === 'settled' && occurrence.paid_amount !== null &&
-                        occurrence.paid_amount !== series.amount && (
-                        <span className="text-muted-foreground line-through" title="Valor programado">
-                          {formatCurrency(series.amount)}
+                        series.amount !== null &&
+                        occurrence.paid_amount < series.amount && (
+                        <span className="text-xs text-muted-foreground" title="Valor programado menos valor pago">
+                          Economizado: {formatCurrency(series.amount - occurrence.paid_amount)}
                         </span>
                       )}
                       <span

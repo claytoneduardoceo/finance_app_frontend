@@ -1142,7 +1142,8 @@ export async function updateTransactionEntry(
           !values.settled &&
           values.payment_method !== 'credit' &&
           direction !== 'transfer',
-        preserve_settlements: preserveSettlements && !values.settlement_changed,
+        preserve_settlements:
+          preserveSettlements && !values.settlement_changed && !values.settled,
         settled_at: values.settled
           ? `${values.settled_date || values.date}T12:00:00.000Z`
           : null,
