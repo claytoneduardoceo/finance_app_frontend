@@ -6,6 +6,13 @@ import {
 } from '@/features/commitments/financial-timeline-model'
 import { createSupabaseClient } from '@/lib/supabase/client'
 
+export async function prepareFinancialProjection(throughDate: string) {
+  const { error } = await createSupabaseClient().rpc('prepare_monthly_commitments', {
+    p_through_date: throughDate,
+  })
+  if (error) throw error
+}
+
 export async function getMonthlyFinancialTimeline(
   monthStart: string,
 ): Promise<FinancialTimelineRow[]> {

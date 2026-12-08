@@ -131,6 +131,10 @@ function MovementRow({
   )
 }
 
+// Em telas largas o painel assume a altura do gráfico ao lado e rola internamente.
+const sectionClassName =
+  'min-w-0 rounded-lg border border-border/70 bg-card shadow-card xl:absolute xl:inset-0'
+
 function getDayStatus(day: CashFlowDay, today: string) {
   if (day.date > today) {
     return {
@@ -172,13 +176,13 @@ export function CashFlowDayDetails({
     return (
       <section
         aria-label="Detalhes do dia"
-        className="min-w-0 rounded-lg border border-border/70 bg-card shadow-card"
+        className={cn(sectionClassName, 'flex flex-col')}
       >
         <header className="flex items-center gap-2 border-b border-border/70 px-4 py-3">
           <CalendarDays size={17} className="text-muted-foreground" aria-hidden="true" />
           <h2 className="text-sm font-semibold">Lançamentos do dia</h2>
         </header>
-        <p className="px-4 py-8 text-center text-xs text-muted-foreground">
+        <p className="grid flex-1 place-items-center px-4 py-8 text-center text-xs text-muted-foreground">
           Selecione um ponto da timeline para consultar os lançamentos.
         </p>
       </section>
@@ -220,9 +224,9 @@ export function CashFlowDayDetails({
     <>
       <section
         aria-labelledby="cash-flow-day-heading"
-        className="min-w-0 rounded-lg border border-border/70 bg-card shadow-card"
+        className={cn(sectionClassName, 'flex flex-col')}
       >
-        <header className="border-b border-border/70 px-4 py-4 sm:px-5">
+        <header className="shrink-0 border-b border-border/70 px-4 py-4 sm:px-5">
           <div className="flex items-start gap-2">
             <CalendarDays
               aria-hidden="true"
@@ -265,7 +269,7 @@ export function CashFlowDayDetails({
           </div>
         </header>
 
-        <div className="grid grid-cols-2 gap-2 border-b border-border/70 p-3">
+        <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-border/70 p-3">
           <div className="rounded-md border border-border/60 bg-background/50 px-3 py-2">
             <p className="text-[10px] text-muted-foreground">Entradas</p>
             <p className="mt-1 text-xs font-semibold tabular-nums text-income">
@@ -303,11 +307,11 @@ export function CashFlowDayDetails({
         </div>
 
         {movementEntries.length === 0 ? (
-          <p className="px-4 py-8 text-center text-xs text-muted-foreground">
+          <p className="grid flex-1 place-items-center px-4 py-8 text-center text-xs text-muted-foreground">
             Não há movimentações nesta data.
           </p>
         ) : (
-          <div className="px-2 py-1">
+          <div className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
             <ul>
               {movementEntries.map((entry) => (
                 <MovementRow

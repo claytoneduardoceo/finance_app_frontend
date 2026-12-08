@@ -9,6 +9,7 @@ import type {
   MonthlyCashFlowData,
 } from '@/features/cash-flow/cash-flow-types'
 import { useMonthlyCashFlow } from '@/features/cash-flow/hooks/use-monthly-cash-flow'
+import { useCompetenceMonthlySummary } from '@/features/cash-flow/hooks/use-competence-monthly-summary'
 import {
   getCurrentMonthStart,
   getLastSupportedMonthStart,
@@ -24,6 +25,14 @@ const CashFlowTimeline = lazy(() =>
     (module) => ({ default: module.CashFlowTimeline }),
   ),
 )
+
+const CashFlowCompetenceSummary = lazy(() =>
+  import('@/features/cash-flow/components/cash-flow-competence-summary').then(
+    (module) => ({ default: module.CashFlowCompetenceSummary }),
+  ),
+)
+
+const competenceMonthCount = 12
 
 function getMonthLabel(monthStart: string) {
   return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' })
@@ -64,21 +73,10 @@ function buildDailyCashFlowData(
   })
 }
 
-function getNextMovement(
-  data: MonthlyCashFlowData | undefined,
-  today: string,
-) {
-  return data?.movements
-    .filter((movement) =>
-      (movement.date > today ||
-        (movement.date === today && movement.classification !== 'realized')) &&
-      movement.direction !== 'opening_balance',
-    )
-    .sort((left, right) =>
-      left.date.localeCompare(right.date) ||
-      (left.time ?? '').localeCompare(right.time ?? '') ||
-      left.title.localeCompare(right.title, 'pt-BR'),
-    )[0] ?? null
+function getDefaultSelectedDate(monthStart: string, today: string) {
+  const lastDate = getMonthRange(monthStart).throughDate
+  if (today >= monthStart && today <= lastDate) return today
+  return today < monthStart ? monthStart : lastDate
 }
 
 export function CashFlowPage({ userId }: Props) {
@@ -88,16 +86,21 @@ export function CashFlowPage({ userId }: Props) {
   const currentMonthStart = getCurrentMonthStart()
   const lastDate = getMonthRange(monthStart).throughDate
   const query = useMonthlyCashFlow(userId, monthStart)
-  const currentMonthQuery = useMonthlyCashFlow(userId, currentMonthStart)
   const canGoNext = monthStart < getLastSupportedMonthStart()
   const days = query.data
     ? buildDailyCashFlowData(query.data, monthStart, today)
     : []
-  const selectedDay = days.find((day) => day.date === selectedDate)
-  const currentAvailableBalance = currentMonthQuery.data?.timeline
-    .find((row) => row.date === today)?.availableBalance ?? null
+  const activeDate = selectedDate ?? getDefaultSelectedDate(monthStart, today)
+  const selectedDay = days.find((day) => day.date === activeDate)
   const periodEndAvailableBalance = query.data?.timeline.at(-1)?.availableBalance ?? null
-  const nextMovement = getNextMovement(query.data, today)
+  const monthIncome = query.data?.timeline.reduce((sum, row) => sum + row.income, 0) ?? 0
+  const monthExpense = query.data?.timeline.reduce((sum, row) => sum + row.expense, 0) ?? 0
+  const competenceFirstMonth = getNextMonth(currentMonthStart, -2)
+  const competenceQuery = useCompetenceMonthlySummary(
+    userId,
+    competenceFirstMonth,
+    competenceMonthCount,
+  )
 
   function changeMonth(nextMonth: string) {
     setMonthStart(nextMonth)
@@ -128,14 +131,12 @@ export function CashFlowPage({ userId }: Props) {
       </header>
 
       <CashFlowSummaryCards
-        currentAvailableBalance={currentAvailableBalance}
-        currentBalancePending={currentMonthQuery.isPending}
-        currentBalanceError={currentMonthQuery.isError}
         periodEndAvailableBalance={periodEndAvailableBalance}
         periodEndIsProjected={lastDate > today}
-        periodPending={query.isPending}
-        periodError={query.isError}
-        nextMovement={nextMovement}
+        monthIncome={monthIncome}
+        monthExpense={monthExpense}
+        pending={query.isPending}
+        error={query.isError}
       />
 
       {query.isError ? (
@@ -161,7 +162,7 @@ export function CashFlowPage({ userId }: Props) {
           Calculando o fluxo de caixa...
         </p>
       ) : (
-        <div className="grid min-h-0 flex-1 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(19rem,0.9fr)]">
+        <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(19rem,0.9fr)]">
           <Suspense
             fallback={
               <p
@@ -175,18 +176,35 @@ export function CashFlowPage({ userId }: Props) {
             <CashFlowTimeline
               points={days}
               today={today}
-              selectedDate={selectedDate}
+              selectedDate={activeDate}
               onSelectDate={setSelectedDate}
             />
           </Suspense>
-          <CashFlowDayDetails
-            key={selectedDate ?? 'no-selection'}
-            day={selectedDay}
-            today={today}
-            lastDate={lastDate}
-            userId={userId}
-          />
+          <div className="relative min-w-0">
+            <CashFlowDayDetails
+              key={activeDate}
+              day={selectedDay}
+              today={today}
+              lastDate={lastDate}
+              userId={userId}
+            />
+          </div>
         </div>
+      )}
+
+      {competenceQuery.isError ? (
+        <p role="alert" className="mt-4 text-sm text-destructive">
+          Não foi possível carregar a competência por mês.
+        </p>
+      ) : competenceQuery.data && (
+        <Suspense fallback={null}>
+          <CashFlowCompetenceSummary
+            months={competenceQuery.data}
+            currentMonthStart={currentMonthStart}
+            selectedMonthStart={monthStart}
+            onSelectMonth={changeMonth}
+          />
+        </Suspense>
       )}
     </section>
   )

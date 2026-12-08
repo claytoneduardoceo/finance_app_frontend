@@ -661,6 +661,11 @@ isOneToOne: false
 "get_monthly_competence_breakdown":
 { Args: { "p_month_start": string }; Returns: Json
                            },
+"get_competence_monthly_summary":
+{ Args: { "p_first_month": string,"p_months": number }; Returns: {
+            "competence_balance": number,"expense": number,"income": number,"month_start": string
+            }[]
+               },
 "get_monthly_financial_timeline":
 { Args: { "p_month_start": string }; Returns: {
               "account_balance": number,"competence_balance": number,"expense": number,"income": number,"projected_cash_balance": number,"timeline_date": string

@@ -4,7 +4,10 @@ import {
   getMonthRange,
   getNextMonth,
 } from '@/features/commitments/monthly-commitments-service'
-import { getMonthlyFinancialTimeline } from '@/features/commitments/financial-timeline-service'
+import {
+  getMonthlyFinancialTimeline,
+  prepareFinancialProjection,
+} from '@/features/commitments/financial-timeline-service'
 import {
   getCreditCardInvoicePaymentsBetween,
   getCreditCardInvoicesDueBefore,
@@ -150,6 +153,7 @@ export async function getMonthlyCashFlow(
 ): Promise<MonthlyCashFlowData> {
   const { endExclusive, throughDate } = getMonthRange(monthStart)
   const today = getTodayLocalDate()
+  await prepareFinancialProjection(throughDate)
   const timeline = await getMonthlyFinancialTimeline(monthStart)
   const previousTimeline = await getMonthlyFinancialTimeline(
     getNextMonth(monthStart, -1),
