@@ -911,11 +911,11 @@ export function TransactionFormDialog({
                     disabled={isLoading}
                     aria-label="Cartão físico"
                     onValueChange={(value) => {
-                      field.onChange(value)
                       const card = accounts?.bankCards.find(
                         (item) => item.id === value,
                       )
                       if (!card) {
+                        field.onChange(value)
                         return
                       }
 
@@ -939,6 +939,7 @@ export function TransactionFormDialog({
                         selection.creditAccountId,
                         { shouldValidate: true },
                       )
+                      field.onChange(value)
                     }}
                   />
                 )}
@@ -1088,6 +1089,9 @@ export function TransactionFormDialog({
                         form.setValue('payroll_income_transaction_id', '', {
                           shouldValidate: true,
                         })
+                      }
+                      if (form.getValues('bank_card_id')) {
+                        void form.trigger('bank_card_id')
                       }
                     }}
                   />
