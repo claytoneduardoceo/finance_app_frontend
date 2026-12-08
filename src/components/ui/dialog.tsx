@@ -13,7 +13,7 @@ type DialogProps = PropsWithChildren<{
   titleClassName?: string
   closeClassName?: string
   fullScreen?: boolean
-  size?: 'compact' | 'standard' | 'wide' | 'large'
+  size?: 'compact' | 'standard' | 'fit' | 'wide' | 'large'
   hideCloseButton?: boolean
   closeOnClickOutside?: boolean
   closeOnEscape?: boolean
@@ -41,6 +41,7 @@ export function Dialog({
       'sm:h-[min(24rem,calc(100dvh-2rem))] sm:w-[min(28rem,calc(100vw-2rem))]',
     standard:
       'sm:h-[min(34rem,calc(100dvh-2rem))] sm:w-[min(42rem,calc(100vw-2rem))]',
+    fit: 'sm:h-auto sm:w-[min(42rem,calc(100vw-2rem))]',
     wide:
       'sm:h-[min(42rem,calc(100dvh-2rem))] sm:w-[min(58rem,calc(100vw-2rem))]',
     large:

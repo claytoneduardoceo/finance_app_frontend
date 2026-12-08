@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
+import { cn } from '@/lib/utils'
 
 type FormFieldProps = {
   id: string
   label: string
   error?: string
   labelAction?: ReactNode
+  className?: string
   children: ReactNode
 }
 
@@ -13,10 +15,11 @@ export function FormField({
   label,
   error,
   labelAction,
+  className,
   children,
 }: FormFieldProps) {
   return (
-    <div className="space-y-1.5">
+    <div className={cn('space-y-1.5', className)}>
       <div className="flex h-5 items-center justify-between gap-2">
         <label
           id={`${id}-label`}

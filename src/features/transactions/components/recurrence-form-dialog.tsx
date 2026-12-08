@@ -9,12 +9,10 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { SwitchField } from '@/components/ui/switch-field'
 import { Tooltip } from '@/components/ui/tooltip'
-import { RecurrenceCalendarPreview } from '@/features/transactions/components/recurrence-calendar-preview'
 import {
   ScheduleRuleFields,
   type ScheduleRuleFieldChange,
 } from '@/features/transactions/components/schedule-rule-fields'
-import { useHolidays } from '@/features/holidays/hooks/use-holidays'
 import {
   getRecurrenceSummary,
   getScheduleRuleValidationErrors,
@@ -26,8 +24,6 @@ type RecurrenceFormDialogProps = {
   isInstallment: boolean
   values: RecurrenceValues
   fixedFrequency?: RecurrenceValues['frequency']
-  userId: string
-  referenceDate: string
   onOpenChange: (open: boolean) => void
   onSave: (values: RecurrenceValues) => void
 }
@@ -59,8 +55,6 @@ export function RecurrenceFormDialog({
   isInstallment,
   values,
   fixedFrequency,
-  userId,
-  referenceDate,
   onOpenChange,
   onSave,
 }: RecurrenceFormDialogProps) {
@@ -71,7 +65,6 @@ export function RecurrenceFormDialog({
       frequency: fixedFrequency ?? values.frequency,
     },
   })
-  const holidaysQuery = useHolidays(userId)
   const [attemptedSave, setAttemptedSave] = useState(false)
   const withoutEnd = useWatch({ control: form.control, name: 'without_end' })
   const watchedValues = useWatch({ control: form.control })
@@ -206,28 +199,15 @@ export function RecurrenceFormDialog({
             errors={attemptedSave ? validationErrors : {}}
             onChange={updateScheduleRule}
           />
-          <div className="space-y-3">
-            <div className="flex items-center gap-1">
-              <span className="text-xs font-medium">
-                Prévia dos próximos ciclos
-              </span>
-              <Tooltip
-                type="Information"
-                content={getRecurrenceSummary(
-                  isInstallment,
-                  watchedValues as RecurrenceValues,
-                )}
-                className="[&>button]:size-6"
-              />
-            </div>
-            <RecurrenceCalendarPreview
-              values={watchedValues as RecurrenceValues}
-              holidayDates={
-                holidaysQuery.data?.map((holiday) =>
-                  holiday.is_active ? holiday.date : '',
-                ).filter(Boolean) ?? []
-              }
-              referenceDate={referenceDate}
+          <div className="flex items-center gap-1">
+            <span className="text-xs font-medium">Resumo da recorrência</span>
+            <Tooltip
+              type="Information"
+              content={getRecurrenceSummary(
+                isInstallment,
+                watchedValues as RecurrenceValues,
+              )}
+              className="[&>button]:size-6"
             />
           </div>
         </section>

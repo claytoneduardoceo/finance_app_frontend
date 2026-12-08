@@ -1632,8 +1632,6 @@ export function TransactionFormDialog({
           <RecurrenceFormDialog
             open={isRecurrenceDialogOpen}
             isInstallment={isInstallment}
-            userId={userId}
-            referenceDate={form.getValues('date')}
             values={recurrenceValues as RecurrenceValues}
             fixedFrequency={fixedFrequency}
             onOpenChange={setIsRecurrenceDialogOpen}

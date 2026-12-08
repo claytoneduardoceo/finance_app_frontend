@@ -98,14 +98,20 @@ export function CategoryFormDialog({
       open={open}
       title={category ? 'Editar categoria' : 'Nova categoria'}
       onOpenChange={onOpenChange}
-      size="standard"
+      size="fit"
+      contentClassName="flex min-h-0 flex-col overflow-hidden sm:flex-none"
     >
       <form
-        className="space-y-4"
+        className="flex min-h-0 flex-1 flex-col gap-4 sm:flex-none"
         noValidate
         onSubmit={form.handleSubmit(submit)}
       >
-        <FormField id="category-name" label="Nome" error={nameError}>
+        <FormField
+          id="category-name"
+          label="Nome"
+          error={nameError}
+          className="shrink-0"
+        >
           <Input
             id="category-name"
             autoFocus
@@ -117,43 +123,74 @@ export function CategoryFormDialog({
           />
         </FormField>
 
-        {!fixedCategoryType && (
-          <FormField
-            id="category-type"
-            label="Tipo"
-            error={typeError}
-          >
-            <Select
-              id="category-type"
-              value={categoryType}
-              options={categoryTypeOptions}
-              aria-label="Tipo"
-              aria-invalid={Boolean(typeError)}
-              aria-describedby={typeError ? 'category-type-error' : undefined}
-              onValueChange={(value) => {
-                if (value === 'expense' || value === 'income') {
-                  form.setValue('category_type', value, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  })
-                  if (!form.getFieldState('sort_order').isDirty && !category) {
-                    form.setValue('sort_order', nextSortOrderByType[value], {
+        <div
+          className={
+            fixedCategoryType
+              ? 'shrink-0'
+              : 'grid shrink-0 gap-4 sm:grid-cols-2'
+          }
+        >
+          {!fixedCategoryType && (
+            <FormField id="category-type" label="Tipo" error={typeError}>
+              <Select
+                id="category-type"
+                value={categoryType}
+                options={categoryTypeOptions}
+                aria-label="Tipo"
+                aria-invalid={Boolean(typeError)}
+                aria-describedby={
+                  typeError ? 'category-type-error' : undefined
+                }
+                onValueChange={(value) => {
+                  if (value === 'expense' || value === 'income') {
+                    form.setValue('category_type', value, {
+                      shouldDirty: true,
                       shouldValidate: true,
                     })
+                    if (!form.getFieldState('sort_order').isDirty && !category) {
+                      form.setValue('sort_order', nextSortOrderByType[value], {
+                        shouldValidate: true,
+                      })
+                    }
                   }
-                }
-              }}
+                }}
+              />
+            </FormField>
+          )}
+
+          <FormField id="category-color" label="Cor" error={colorError}>
+            <Controller
+              control={form.control}
+              name="color"
+              render={({ field }) => (
+                <ColorInput
+                  id="category-color"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  ref={field.ref}
+                  aria-invalid={Boolean(colorError)}
+                  aria-describedby={
+                    colorError ? 'category-color-error' : undefined
+                  }
+                />
+              )}
             />
           </FormField>
-        )}
+        </div>
 
-        <FormField id="category-icon" label="Ícone" error={iconError}>
+        <FormField
+          id="category-icon"
+          label="Ícone"
+          error={iconError}
+          className="flex min-h-0 flex-1 flex-col sm:flex-none"
+        >
           <CategoryIconPicker
             id="category-icon"
             value={icon}
             color={color}
             invalid={Boolean(iconError)}
             describedBy={iconError ? 'category-icon-error' : undefined}
+            className="sm:flex-none"
             onValueChange={(value) =>
               form.setValue('icon', value, {
                 shouldDirty: true,
@@ -163,56 +200,41 @@ export function CategoryFormDialog({
           />
         </FormField>
 
-        <FormField id="category-color" label="Cor" error={colorError}>
-          <Controller
-            control={form.control}
-            name="color"
-            render={({ field }) => (
-              <ColorInput
-                id="category-color"
-                value={field.value}
-                onValueChange={field.onChange}
-                ref={field.ref}
-                aria-invalid={Boolean(colorError)}
-                aria-describedby={
-                  colorError ? 'category-color-error' : undefined
-                }
-              />
-            )}
-          />
-        </FormField>
-
         {category && (
-          <SwitchField
-            id="category-active"
-            label={isActive ? 'Categoria ativa' : 'Categoria arquivada'}
-            description={
-              isActive
-                ? 'Disponível para usar nas movimentações.'
-                : 'Fica no fim da lista e não aparece nas opções ativas.'
-            }
-            checked={isActive}
-            disabled={isSaving}
-            onCheckedChange={(checked) =>
-              form.setValue('is_active', checked, {
-                shouldDirty: true,
-                shouldValidate: true,
-              })
-            }
+          <div className="shrink-0">
+            <SwitchField
+              id="category-active"
+              label={isActive ? 'Categoria ativa' : 'Categoria arquivada'}
+              description={
+                isActive
+                  ? 'Disponível para usar nas movimentações.'
+                  : 'Fica no fim da lista e não aparece nas opções ativas.'
+              }
+              checked={isActive}
+              disabled={isSaving}
+              onCheckedChange={(checked) =>
+                form.setValue('is_active', checked, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            />
+          </div>
+        )}
+
+        <div className="shrink-0 space-y-3">
+          <FormValidationSummary
+            errors={form.formState.errors}
+            submitted={form.formState.submitCount > 0}
           />
-        )}
+          {saveError && (
+            <p role="alert" className="text-sm text-destructive">
+              {saveError}
+            </p>
+          )}
+        </div>
 
-        <FormValidationSummary
-          errors={form.formState.errors}
-          submitted={form.formState.submitCount > 0}
-        />
-        {saveError && (
-          <p role="alert" className="text-sm text-destructive">
-            {saveError}
-          </p>
-        )}
-
-        <div className="flex flex-wrap justify-end gap-2 pt-2">
+        <div className="mt-auto flex shrink-0 flex-wrap justify-end gap-2 pt-2">
           <Button
             type="button"
             variant="secondary"

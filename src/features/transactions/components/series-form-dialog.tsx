@@ -73,6 +73,7 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
         queryClient.invalidateQueries({ queryKey: ['credit-card-invoices', userId] }),
         queryClient.invalidateQueries({ queryKey: ['monthly-commitments', userId] }),
         queryClient.invalidateQueries({ queryKey: ['monthly-financial-timeline', userId] }),
+        queryClient.invalidateQueries({ queryKey: ['series-due-date-calendar', userId] }),
       ])
       onClose()
     },
@@ -253,7 +254,7 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
         </div>
       </form>
       {isRecurrenceOpen && (
-        <RecurrenceFormDialog open isInstallment={false} values={recurrence} userId={userId} referenceDate={series.start_date}
+        <RecurrenceFormDialog open isInstallment={false} values={recurrence}
           onOpenChange={setIsRecurrenceOpen} onSave={(values) => { setRecurrence(values); setRecurrenceChanged(true) }} />
       )}
       {isCancelOpen && (

@@ -8,8 +8,8 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Select } from '@/components/ui/select'
 import { SeriesCategoryDistributionPanel } from '@/features/transactions/components/series-category-distribution-panel'
 import { SeriesCategoryGroup } from '@/features/transactions/components/series-category-group'
+import { SeriesDueDateCalendar } from '@/features/transactions/components/series-due-date-calendar'
 import { SeriesFormDialog } from '@/features/transactions/components/series-form-dialog'
-import { SeriesOccurrenceOpenDialog } from '@/features/transactions/components/series-occurrence-open-dialog'
 import { SeriesInsightsPanel } from '@/features/transactions/components/series-insights-panel'
 import { SeriesSummaryPanel } from '@/features/transactions/components/series-summary-panel'
 import { TransactionFormDialog } from '@/features/transactions/components/transaction-form-dialog'
@@ -22,7 +22,6 @@ import {
 import {
   getInstallmentPaidPercentage,
   groupSeriesByCategory,
-  type FinancialSeriesListItem,
 } from '@/features/transactions/series-list-model'
 import { transactionKindLabels, type FinancialSeriesRow, type TransactionKind } from '@/features/transactions/transaction-types'
 
@@ -35,8 +34,6 @@ export function SeriesPage({ userId, kind }: Props) {
   const [sort, setSort] = useState<SeriesListFilters['sort']>('start_desc')
   const [creation, setCreation] = useState<{ categoryId: string | null } | null>(null)
   const [editing, setEditing] = useState<FinancialSeriesRow | null>(null)
-  const [openingOccurrence, setOpeningOccurrence] =
-    useState<FinancialSeriesListItem | null>(null)
   const filters: SeriesListFilters = { kind, search: debouncedSearch, status, sort }
   const query = useQuery({
     queryKey: ['financial-series', userId, filters],
@@ -112,18 +109,6 @@ export function SeriesPage({ userId, kind }: Props) {
           onClose={() => setEditing(null)}
         />
       )}
-      {openingOccurrence && (
-        <SeriesOccurrenceOpenDialog
-          userId={userId}
-          seriesId={openingOccurrence.id}
-          onClose={() => setOpeningOccurrence(null)}
-          onEditRecurrence={() => {
-            setEditing(openingOccurrence)
-            setOpeningOccurrence(null)
-          }}
-        />
-      )}
-
       <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="min-w-0">
           <div className="mb-5 grid gap-3 rounded-md border border-border bg-card p-3 md:grid-cols-[minmax(14rem,1fr)_11rem_13rem]">
@@ -209,7 +194,7 @@ export function SeriesPage({ userId, kind }: Props) {
                   key={group.id}
                   group={group}
                   kind={kind}
-                  onEdit={setOpeningOccurrence}
+                  onEdit={setEditing}
                   onAdd={(categoryId) => setCreation({ categoryId })}
                 />
               ))}
@@ -233,7 +218,11 @@ export function SeriesPage({ userId, kind }: Props) {
               kind={kind}
               isPending={summaryQuery.isPending}
               isError={summaryQuery.isError}
-            />
+            >
+              {(kind === 'bill' || kind === 'income' || kind === 'subscription') && (
+                <SeriesDueDateCalendar userId={userId} kind={kind} />
+              )}
+            </SeriesInsightsPanel>
             <SeriesCategoryDistributionPanel
               data={summaryQuery.data}
               isPending={summaryQuery.isPending}

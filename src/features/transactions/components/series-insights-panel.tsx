@@ -23,6 +23,7 @@ type Props = {
   kind: Exclude<TransactionKind, 'one_off'>
   isPending: boolean
   isError: boolean
+  children?: ReactNode
 }
 
 function getTodayLocalDate() {
@@ -221,8 +222,9 @@ export function SeriesInsightsPanel({
   kind,
   isPending,
   isError,
+  children,
 }: Props) {
-  if (isError) return null
+  if (isError) return children ?? null
 
   if (isPending || !data) {
     return (
@@ -232,10 +234,13 @@ export function SeriesInsightsPanel({
           aria-label={`Carregando destaques de ${transactionKindLabels[kind]}`}
           className="min-h-28 animate-pulse rounded-2xl border border-border/60 bg-muted/40"
         />
-        <div
-          aria-hidden="true"
-          className="min-h-36 animate-pulse rounded-2xl border border-border/60 bg-muted/40"
-        />
+        {children}
+        {kind !== 'bill' && (
+          <div
+            aria-hidden="true"
+            className="min-h-36 animate-pulse rounded-2xl border border-border/60 bg-muted/40"
+          />
+        )}
       </>
     )
   }
@@ -253,7 +258,10 @@ export function SeriesInsightsPanel({
           {insights.metric.detail}
         </p>
       </InsightCard>
-      <VisualCard visual={insights.visual} />
+      {children}
+      {insights.visual.type !== 'calendar' && (
+        <VisualCard visual={insights.visual} />
+      )}
     </>
   )
 }

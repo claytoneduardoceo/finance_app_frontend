@@ -96,6 +96,14 @@ export type SeriesListFilters = {
   sort: 'start_desc' | 'start_asc' | 'created_desc' | 'amount_desc' | 'amount_asc' | 'name_asc'
 }
 
+export type SeriesDueDateItem = {
+  id: string
+  name: string
+  amount: number
+  due_date: string
+  status: Database['public']['Enums']['transaction_status']
+}
+
 export async function getFinancialSeries(
   userId: string,
   filters: SeriesListFilters,
@@ -137,6 +145,51 @@ export async function getFinancialSeries(
     if (error) throw error
 
     const batch = data ?? []
+    items.push(...batch)
+    if (batch.length < pageSize) return items
+  }
+}
+
+export async function getSeriesDueDateItems(
+  userId: string,
+  kind: Exclude<TransactionKind, 'one_off'>,
+  monthStart: string,
+): Promise<SeriesDueDateItem[]> {
+  const [year, month] = monthStart.split('-').map(Number)
+  const endExclusive = new Date(Date.UTC(year, month, 1))
+    .toISOString()
+    .slice(0, 10)
+  const throughDate = new Date(Date.UTC(year, month, 0))
+    .toISOString()
+    .slice(0, 10)
+  const client = createSupabaseClient()
+  const { error: prepareError } = await client.rpc('prepare_monthly_commitments', {
+    p_through_date: throughDate,
+  })
+  if (prepareError) throw prepareError
+
+  const items: SeriesDueDateItem[] = []
+  const pageSize = 500
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await client
+      .from('transactions')
+      .select(`
+        id,name,amount,due_date,status,
+        series:recurring_series!transactions_series_same_user_fkey!inner(series_type)
+      `)
+      .eq('user_id', userId)
+      .is('deleted_at', null)
+      .not('series_id', 'is', null)
+      .eq('series.series_type', kind)
+      .neq('status', 'cancelled')
+      .gte('due_date', monthStart)
+      .lt('due_date', endExclusive)
+      .order('due_date')
+      .order('name')
+      .range(from, from + pageSize - 1)
+
+    if (error) throw error
+    const batch = (data ?? []) as unknown as SeriesDueDateItem[]
     items.push(...batch)
     if (batch.length < pageSize) return items
   }
@@ -636,52 +689,6 @@ export async function getTransactionById(
 
   if (error) throw error
   return data as unknown as TransactionRow
-}
-
-function getCurrentLocalDate() {
-  const date = new Date()
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
-export async function getNextTransactionIdForSeries(
-  userId: string,
-  seriesId: string,
-) {
-  const client = createSupabaseClient()
-  const today = getCurrentLocalDate()
-  const upcoming = await client
-    .from('transactions')
-    .select('id')
-    .eq('user_id', userId)
-    .eq('series_id', seriesId)
-    .is('deleted_at', null)
-    .neq('status', 'cancelled')
-    .gte('due_date', today)
-    .order('due_date')
-    .order('id')
-    .limit(1)
-    .maybeSingle()
-
-  if (upcoming.error) throw upcoming.error
-  if (upcoming.data) return upcoming.data.id
-
-  const latest = await client
-    .from('transactions')
-    .select('id')
-    .eq('user_id', userId)
-    .eq('series_id', seriesId)
-    .is('deleted_at', null)
-    .neq('status', 'cancelled')
-    .lt('due_date', today)
-    .order('due_date', { ascending: false })
-    .order('id', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-
-  if (latest.error) throw latest.error
-  if (latest.data) return latest.data.id
-
-  throw new Error('Esta recorrência ainda não possui ocorrências para editar.')
 }
 
 export async function settleTransactionEntry(
