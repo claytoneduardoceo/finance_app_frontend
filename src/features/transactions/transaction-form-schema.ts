@@ -86,12 +86,11 @@ export function getTransactionFormSchema(
     const needsSeriesChoice =
       kind !== 'one_off' &&
       kind !== 'income' &&
-      (values.payment_method === 'credit' ||
-        values.payment_method === 'payroll_deduction')
+      Boolean(values.payment_method)
     const requiresSchedule = !isEditingOccurrence &&
       kind !== 'one_off' &&
       values.payment_method !== 'payroll_deduction' &&
-      (!needsSeriesChoice || values.series_mode !== '') &&
+      (kind === 'income' || (needsSeriesChoice && values.series_mode !== '')) &&
       !(isInstallment && values.payment_method === 'credit')
 
     if (moneyPattern.test(values.amount) && Number(values.amount) <= 0) {

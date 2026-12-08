@@ -456,12 +456,12 @@ export function TransactionFormDialog({
     (transaction?.series_id && transaction.series?.is_active === false),
   )
   const showSeriesChoice =
-    !isOneOff && kind !== 'income' &&
-    (paymentMethod === 'credit' || isPayrollDeduction)
+    !isOneOff && kind !== 'income' && Boolean(paymentMethod)
   const isCreditInstallment = isInstallment && paymentMethod === 'credit'
   const isRecurring =
     !isOneOff && Boolean(paymentMethod) && !isPayrollDeduction &&
-    !isCreditInstallment && (!showSeriesChoice || seriesMode === 'recurring')
+    !isCreditInstallment &&
+    (!showSeriesChoice || seriesMode === 'recurring' || isInstallment)
   const oneOffDateIsFuture = transactionDate > getLocalDate()
   const oneOffSupportsAutoSettle =
     isOneOff &&
@@ -1120,7 +1120,7 @@ export function TransactionFormDialog({
         {showSeriesChoice && !isEditingOccurrence && (
           <FormField
             id="transaction-series-mode"
-            label={isPayrollDeduction ? 'Tipo de desconto' : 'Tipo de lançamento no crédito'}
+            label={isPayrollDeduction ? 'Tipo de desconto' : 'Tipo de lançamento'}
             error={errors.series_mode?.message}
           >
             <Controller
@@ -1133,8 +1133,8 @@ export function TransactionFormDialog({
                   disabled={Boolean(transaction)}
                   options={[
                     { value: '', label: 'Selecione o tipo de lançamento' },
-                    { value: 'installment', label: isPayrollDeduction ? 'Parcelado' : 'Compra parcelada' },
-                    { value: 'recurring', label: isPayrollDeduction ? 'Recorrente' : 'Cobrança recorrente' },
+                    { value: 'installment', label: isPayrollDeduction ? 'Parcelado' : 'Parcelamento' },
+                    { value: 'recurring', label: isPayrollDeduction ? 'Recorrente' : 'Recorrência' },
                   ]}
                   onValueChange={(value) => {
                     resetTotalAmount()
