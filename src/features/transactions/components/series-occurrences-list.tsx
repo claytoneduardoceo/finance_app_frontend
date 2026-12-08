@@ -91,7 +91,7 @@ export function SeriesOccurrencesList({ userId, series, onOpenOccurrence }: Prop
                       {occurrence.status === 'settled' && (
                         <span className="inline-flex items-center gap-1 font-medium text-income">
                           <CheckCircle2 size={13} aria-hidden="true" />
-                          Pago{occurrence.settled_at ? ` em ${formatDate(getLocalDateFromIso(occurrence.settled_at))}` : ''}
+                          Pago{occurrence.settled_at ? ` em ${formatDate(getLocalDateFromIso(occurrence.settled_at))}` : ''}{occurrence.is_record_only ? ' (registro)' : ''}
                         </span>
                       )}
                     </span>

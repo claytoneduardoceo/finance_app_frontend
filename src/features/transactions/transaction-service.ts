@@ -60,7 +60,7 @@ const selectFields = `
   card_account_id,
   bank_card_id,
   destination_bank_account_id,
-  settlements:transaction_settlements!transaction_settlements_transaction_same_user_fkey(amount,settled_at),
+  settlements:transaction_settlements!transaction_settlements_transaction_same_user_fkey(amount,settled_at,is_record_only),
   payroll_income_relationship:transaction_relationships!transaction_relationships_target_same_user_fkey(source_transaction_id),
   payroll_deductions:transaction_relationships!transaction_relationships_source_same_user_fkey(amount,is_active,target:transactions!transaction_relationships_target_same_user_fkey(status)),
   category:categories!transactions_category_same_user_fkey(name,color,icon),
@@ -113,6 +113,7 @@ export type SeriesOccurrenceItem = {
   status: Database['public']['Enums']['transaction_status']
   settled_at: string | null
   paid_amount: number | null
+  is_record_only: boolean
 }
 
 export async function getSeriesOccurrences(
@@ -134,7 +135,7 @@ export async function getSeriesOccurrences(
   const { data, error, count } = await client
     .from('transactions')
     .select(
-      'id,amount,due_date,recurrence_sequence,status,settlements:transaction_settlements!transaction_settlements_transaction_same_user_fkey(settled_at,amount)',
+      'id,amount,due_date,recurrence_sequence,status,settlements:transaction_settlements!transaction_settlements_transaction_same_user_fkey(settled_at,amount,is_record_only)',
       { count: 'exact' },
     )
     .eq('user_id', userId)
@@ -152,6 +153,7 @@ export async function getSeriesOccurrences(
     items: data.map(({ settlements, ...occurrence }) => ({
       ...occurrence,
       settled_at: settlements.map((settlement) => settlement.settled_at).sort().at(-1) ?? null,
+      is_record_only: settlements.some((settlement) => settlement.is_record_only),
       paid_amount: settlements.length
         ? settlements.reduce((total, settlement) => total + Math.round(settlement.amount * 100), 0) / 100
         : null,
@@ -873,6 +875,13 @@ export async function reactivateSettledTransactionEntry(
   }
 }
 
+function getLocalDateString() {
+  const now = new Date()
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 10)
+}
+
 function getAccountId(value: string, prefix: 'bank' | 'card') {
   return value.startsWith(`${prefix}:`)
     ? value.slice(prefix.length + 1)
@@ -1079,8 +1088,14 @@ export async function updateTransactionEntry(
     values.budget_month_offset === 'custom'
       ? Number(values.budget_custom_offset)
       : Number(values.budget_month_offset || 0)
+  const recordOnly = Boolean(
+    values.settled &&
+      values.settlement_record_only &&
+      values.settled_date &&
+      values.settled_date < getLocalDateString(),
+  )
   const { data, error } = await createSupabaseClient().rpc(
-    'update_financial_entry',
+    recordOnly ? 'update_financial_entry_record_only' : 'update_financial_entry',
     {
       p_transaction_id: transactionId,
       p_input: {

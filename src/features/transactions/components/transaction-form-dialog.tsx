@@ -299,6 +299,9 @@ export function TransactionFormDialog({
       settled: transaction?.status === 'settled',
       settled_date: getLatestSettlementDate(transaction?.settlements ?? []),
       settlement_changed: false,
+      settlement_record_only: (transaction?.settlements ?? []).some(
+        (settlement) => settlement.is_record_only,
+      ),
       auto_settle_on_due_date: transaction?.auto_settle_on_due_date ?? false,
       notes: transaction?.notes ?? '',
       ...initialValues,
@@ -419,6 +422,7 @@ export function TransactionFormDialog({
     name: 'financial_account',
   })
   const settled = useWatch({ control: form.control, name: 'settled' })
+  const settledDate = useWatch({ control: form.control, name: 'settled_date' })
   const paymentMethod = useWatch({
     control: form.control,
     name: 'payment_method',
@@ -1620,6 +1624,9 @@ export function TransactionFormDialog({
                       onValueChange={(value) => {
                         field.onChange(value)
                         form.setValue('settlement_changed', true, { shouldDirty: true })
+                        if (value >= getLocalDate()) {
+                          form.setValue('settlement_record_only', false, { shouldDirty: true })
+                        }
                       }}
                       ref={field.ref}
                       aria-invalid={Boolean(errors.settled_date)}
@@ -1627,6 +1634,23 @@ export function TransactionFormDialog({
                   )}
                 />
               </FormField>
+            )}
+            {settled && settledDate && settledDate < getLocalDate() && (
+              <Controller
+                control={form.control}
+                name="settlement_record_only"
+                render={({ field }) => (
+                  <SwitchField
+                    label="Pagamento anterior ao controle (apenas registro)"
+                    description="Guarda o pagamento sem alterar saldo, extrato nem orçamento."
+                    checked={Boolean(field.value)}
+                    onCheckedChange={(checked) => {
+                      field.onChange(checked)
+                      form.setValue('settlement_changed', true, { shouldDirty: true })
+                    }}
+                  />
+                )}
+              />
             )}
           </>
         )}

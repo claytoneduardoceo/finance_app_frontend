@@ -73,6 +73,7 @@ const schema = z.object({
   settled: z.boolean(),
   settled_date: z.string().optional(),
   settlement_changed: z.boolean().optional(),
+  settlement_record_only: z.boolean().optional(),
   auto_settle_on_due_date: z.boolean(),
   notes: z.string().max(1000, 'Use até 1000 caracteres.'),
 })

@@ -51,6 +51,7 @@ export type TransactionRow = {
   settlements: Array<{
     amount: number
     settled_at: string
+    is_record_only: boolean
   }>
   payroll_income_relationship: {
     source_transaction_id: string

@@ -483,14 +483,14 @@ isOneToOne: false
                   ]
                 },"transaction_settlements": {
                   Row: {
-                    "amount": number,"bank_account_id": string | null,"card_account_id": string | null,"created_at": string,"credit_card_invoice_payment_id": string | null,"external_reference": string | null,"id": string,"impacts_balance": boolean,"is_automatic": boolean,"notes": string | null,"payment_method": Database["public"]['Enums']["transaction_payment_method"],"settled_at": string,"transaction_id": string,"updated_at": string,"user_id": string
+                    "amount": number,"bank_account_id": string | null,"card_account_id": string | null,"created_at": string,"credit_card_invoice_payment_id": string | null,"external_reference": string | null,"id": string,"impacts_balance": boolean,"is_automatic": boolean,"is_record_only": boolean,"notes": string | null,"payment_method": Database["public"]['Enums']["transaction_payment_method"],"settled_at": string,"transaction_id": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"bank_account_id"?: string | null,"card_account_id"?: string | null,"created_at"?: string,"credit_card_invoice_payment_id"?: string | null,"external_reference"?: string | null,"id"?: string,"impacts_balance"?: boolean,"is_automatic"?: boolean,"notes"?: string | null,"payment_method": Database["public"]['Enums']["transaction_payment_method"],"settled_at": string,"transaction_id": string,"updated_at"?: string,"user_id"?: string
+                    "amount": number,"bank_account_id"?: string | null,"card_account_id"?: string | null,"created_at"?: string,"credit_card_invoice_payment_id"?: string | null,"external_reference"?: string | null,"id"?: string,"impacts_balance"?: boolean,"is_automatic"?: boolean,"is_record_only"?: boolean,"notes"?: string | null,"payment_method": Database["public"]['Enums']["transaction_payment_method"],"settled_at": string,"transaction_id": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "amount"?: number,"bank_account_id"?: string | null,"card_account_id"?: string | null,"created_at"?: string,"credit_card_invoice_payment_id"?: string | null,"external_reference"?: string | null,"id"?: string,"impacts_balance"?: boolean,"is_automatic"?: boolean,"notes"?: string | null,"payment_method"?: Database["public"]['Enums']["transaction_payment_method"],"settled_at"?: string,"transaction_id"?: string,"updated_at"?: string,"user_id"?: string
+                    "amount"?: number,"bank_account_id"?: string | null,"card_account_id"?: string | null,"created_at"?: string,"credit_card_invoice_payment_id"?: string | null,"external_reference"?: string | null,"id"?: string,"impacts_balance"?: boolean,"is_automatic"?: boolean,"is_record_only"?: boolean,"notes"?: string | null,"payment_method"?: Database["public"]['Enums']["transaction_payment_method"],"settled_at"?: string,"transaction_id"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -797,6 +797,9 @@ isOneToOne: false
 { Args: { "p_input": Json,"p_transaction_id": string }; Returns: string
                            } |
 { Args: { "p_bank_card_id": string | null,"p_input": Json,"p_transaction_id": string }; Returns: string
+                           },
+"update_financial_entry_record_only":
+{ Args: { "p_bank_card_id"?: string | null,"p_input": Json,"p_transaction_id": string }; Returns: string
                            },
 "update_financial_series":
 { Args: { "p_input": Json,"p_series_id": string }; Returns: undefined

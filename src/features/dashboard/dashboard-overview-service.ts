@@ -69,6 +69,7 @@ export async function getDashboardExpenseEntries(
       .is('deleted_at', null)
       .eq('direction', 'expense')
       .eq('budget_period', monthStart)
+      .eq('is_historical_import', false)
       .neq('status', 'cancelled')
       .order('id')
       .range(from, from + pageSize - 1)
