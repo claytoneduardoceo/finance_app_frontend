@@ -78,7 +78,7 @@ export function getSeriesDefaults(series: SeriesDefaultsInput | null): Recurrenc
     interval_count: String(series?.interval_count ?? 1),
     end_date: series?.end_date ?? '',
     installment_count: series?.installment_count ? String(series.installment_count) : '',
-    first_pending_installment: series ? '1' : '',
+    first_pending_installment: '1',
     paid_installments: '0',
     without_end: !series?.end_date,
     ...getScheduleRuleFormDefaults(series?.schedule_rule),

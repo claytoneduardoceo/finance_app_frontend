@@ -248,7 +248,7 @@ export function getTransactionFormSchema(
       context.addIssue({
         code: 'custom',
         path: ['first_pending_installment'],
-        message: 'Informe a parcela inicial.',
+        message: 'Informe a primeira parcela em aberto.',
       })
     } else if (
       isInstallment &&
@@ -258,7 +258,7 @@ export function getTransactionFormSchema(
       context.addIssue({
         code: 'custom',
         path: ['first_pending_installment'],
-        message: 'A parcela inicial não pode exceder o total.',
+        message: 'A primeira parcela em aberto não pode exceder o total.',
       })
     }
     if (

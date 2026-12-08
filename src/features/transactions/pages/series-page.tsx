@@ -16,11 +16,13 @@ import { TransactionFormDialog } from '@/features/transactions/components/transa
 import {
   getFinancialSeries,
   getFinancialSeriesSummaryData,
+  getSeriesElapsedInstallmentCounts,
   getSeriesSettledAmounts,
   type SeriesListFilters,
 } from '@/features/transactions/transaction-service'
 import {
   getInstallmentPaidPercentage,
+  getInstallmentProgressPercentage,
   groupSeriesByCategory,
 } from '@/features/transactions/series-list-model'
 import { transactionKindLabels, type FinancialSeriesRow, type TransactionKind } from '@/features/transactions/transaction-types'
@@ -42,17 +44,30 @@ export function SeriesPage({ userId, kind }: Props) {
       const installmentIds = series
         .filter((item) => item.recurrence_kind === 'installment')
         .map((item) => item.id)
-      const settledAmounts = await getSeriesSettledAmounts(userId, installmentIds)
+      const [settledAmounts, elapsedCounts] = await Promise.all([
+        getSeriesSettledAmounts(userId, installmentIds),
+        kind === 'debt'
+          ? getSeriesElapsedInstallmentCounts(userId, installmentIds)
+          : Promise.resolve<Record<string, number>>({}),
+      ])
 
       return series.map((item) => {
         const paidAmount =
           item.recurrence_kind === 'installment'
             ? settledAmounts[item.id] ?? 0
             : null
+        const elapsedInstallmentCount =
+          kind === 'debt' && item.recurrence_kind === 'installment'
+            ? elapsedCounts[item.id] ?? 0
+            : null
         return {
           ...item,
           paidAmount,
-          paidPercentage: getInstallmentPaidPercentage(item, paidAmount ?? 0),
+          elapsedInstallmentCount,
+          paidPercentage:
+            elapsedInstallmentCount !== null
+              ? getInstallmentProgressPercentage(item, elapsedInstallmentCount)
+              : getInstallmentPaidPercentage(item, paidAmount ?? 0),
         }
       })
     },

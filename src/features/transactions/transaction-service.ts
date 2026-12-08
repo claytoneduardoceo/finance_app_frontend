@@ -275,6 +275,65 @@ export async function getSeriesSettledInstallmentCounts(
   return counts
 }
 
+export async function getSeriesElapsedInstallmentCounts(
+  userId: string,
+  seriesIds: string[],
+): Promise<Record<string, number>> {
+  const firstSequences: Record<string, number> = {}
+  const elapsedCounts: Record<string, number> = {}
+  const seriesBatchSize = 100
+  const transactionBatchSize = 500
+  const client = createSupabaseClient()
+  const now = new Date()
+  const monthEnd = formatLocalDate(
+    new Date(now.getFullYear(), now.getMonth() + 1, 0),
+  )
+
+  for (let seriesOffset = 0; seriesOffset < seriesIds.length; seriesOffset += seriesBatchSize) {
+    const seriesBatch = seriesIds.slice(seriesOffset, seriesOffset + seriesBatchSize)
+
+    for (let from = 0; ; from += transactionBatchSize) {
+      const { data, error } = await client
+        .from('transactions')
+        .select('series_id,recurrence_sequence,due_date')
+        .eq('user_id', userId)
+        .in('series_id', seriesBatch)
+        .order('id')
+        .range(from, from + transactionBatchSize - 1)
+
+      if (error) throw error
+
+      const batch = data ?? []
+      for (const transaction of batch) {
+        const { series_id: seriesId, recurrence_sequence: sequence } = transaction
+        if (!seriesId || sequence === null) continue
+
+        firstSequences[seriesId] = Math.min(
+          firstSequences[seriesId] ?? sequence,
+          sequence,
+        )
+        if (transaction.due_date <= monthEnd) {
+          elapsedCounts[seriesId] = Math.max(
+            elapsedCounts[seriesId] ?? 0,
+            sequence,
+          )
+        }
+      }
+
+      if (batch.length < transactionBatchSize) break
+    }
+  }
+
+  for (const [seriesId, firstSequence] of Object.entries(firstSequences)) {
+    elapsedCounts[seriesId] = Math.max(
+      elapsedCounts[seriesId] ?? 0,
+      firstSequence - 1,
+    )
+  }
+
+  return elapsedCounts
+}
+
 function formatLocalDate(date: Date) {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -935,8 +994,8 @@ export function buildCreateFinancialEntryParams(
         ? { type: 'fixed_day', day: Number(values.date.slice(-2)) }
         : getScheduleRule(values),
       amount_rule: 'fixed',
-      settled: values.settled,
-      settled_at: values.settled
+      settled: values.settled && !isInstallment,
+      settled_at: values.settled && !isInstallment
         ? `${values.date}T12:00:00.000Z`
         : null,
     },

@@ -147,8 +147,10 @@ export function SeriesListItem({ series, kind, onOpen }: Props) {
   )
   const dueBadge = getDueBadge(series.schedule_rule)
   const installmentTotal = getInstallmentTotalAmount(series)
-  const paidDetails =
-    series.paidAmount !== null && installmentTotal !== null
+  const progressBySchedule = series.elapsedInstallmentCount !== null
+  const progressDetails = progressBySchedule
+    ? `${series.elapsedInstallmentCount} de ${series.installment_count} parcelas previstas até o fim do mês atual. O progresso segue o calendário, não os pagamentos registrados.`
+    : series.paidAmount !== null && installmentTotal !== null
       ? `${formatCurrency(series.paidAmount)} de ${formatCurrency(installmentTotal)} já pagos.`
       : 'Percentual do valor total já pago.'
 
@@ -206,10 +208,10 @@ export function SeriesListItem({ series, kind, onOpen }: Props) {
             )}
             {isInstallment && series.paidPercentage !== null && (
               <SeriesDetailBadge
-                icon={CircleCheck}
-                label={`${series.paidPercentage}% pago`}
-                title="Total pago"
-                detail={paidDetails}
+                icon={progressBySchedule ? CalendarDays : CircleCheck}
+                label={`${series.paidPercentage}% ${progressBySchedule ? 'decorrido' : 'pago'}`}
+                title={progressBySchedule ? 'Progresso pelo calendário' : 'Total pago'}
+                detail={progressDetails}
               />
             )}
           </span>

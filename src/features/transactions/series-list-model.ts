@@ -6,6 +6,7 @@ import type {
 export type FinancialSeriesListItem = FinancialSeriesRow & {
   paidAmount: number | null
   paidPercentage: number | null
+  elapsedInstallmentCount: number | null
 }
 
 export type FinancialSeriesCategoryGroup = {
@@ -490,6 +491,21 @@ export function getInstallmentPaidPercentage(
   if (total === null || total <= 0) return null
 
   return Math.min(100, Math.round((settledAmount / total) * 100))
+}
+
+export function getInstallmentProgressPercentage(
+  series: FinancialSeriesRow,
+  elapsedInstallmentCount: number,
+): number | null {
+  const total = series.installment_count
+  if (series.recurrence_kind !== 'installment' || total === null || total <= 0) {
+    return null
+  }
+
+  return Math.min(
+    100,
+    Math.round((Math.max(0, elapsedInstallmentCount) / total) * 100),
+  )
 }
 
 export function groupSeriesByCategory(

@@ -111,7 +111,7 @@ const validationLabels: Record<string, string> = {
   interval_count: 'Intervalo da recorrência',
   end_date: 'Data final',
   installment_count: 'Quantidade de parcelas',
-  first_pending_installment: 'Parcela inicial',
+  first_pending_installment: 'Primeira parcela em aberto',
   recurrence_configured: 'Recorrência',
   schedule_day: 'Dia do mês',
   schedule_ordinal: 'Dia útil',
@@ -1405,7 +1405,7 @@ export function TransactionFormDialog({
               {!transaction && (
               <FormField
                 id="transaction-first-installment"
-                label="Parcela inicial"
+                label="Primeira parcela em aberto"
                 error={errors.first_pending_installment?.message}
               >
                 <Input
@@ -1420,7 +1420,7 @@ export function TransactionFormDialog({
               <p className="text-xs text-muted-foreground">
                 {isPayrollDeduction
                   ? 'A parcela inicial será vinculada à renda selecionada; as anteriores não serão criadas.'
-                  : 'As parcelas anteriores à parcela inicial serão registradas como realizadas.'}
+                  : 'Somente esta parcela e as seguintes serão criadas; as anteriores ficam fora do controle financeiro.'}
               </p>
             )}
             {transaction && (
@@ -1441,7 +1441,9 @@ export function TransactionFormDialog({
                   ? 'Data da compra'
                   : isEditingOccurrence
                     ? 'Data de vencimento'
-                    : isRecurring ? 'Primeira ocorrência' : 'Data'
+                    : isInstallment
+                      ? 'Vencimento da primeira parcela em aberto'
+                      : isRecurring ? 'Primeira ocorrência' : 'Data'
               }
               error={errors.date?.message}
             >
@@ -1526,6 +1528,7 @@ export function TransactionFormDialog({
         {!isEditingOccurrence &&
           !isPayrollDeduction &&
           !isOneOffCredit &&
+          (!isInstallment || Boolean(transaction)) &&
           (transaction || !isCreditInstallment) &&
           (!oneOffSupportsAutoSettle ||
             !oneOffDateIsFuture ||
