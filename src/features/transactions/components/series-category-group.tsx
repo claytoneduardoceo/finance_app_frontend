@@ -1,4 +1,4 @@
-import { Plus, Tag } from 'lucide-react'
+import { ArrowLeftRight, Plus, Tag } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { formatCurrency } from '@/features/accounts/account-utils'
 import { CategoryIcon } from '@/features/categories/category-icon'
@@ -18,7 +18,9 @@ type Props = {
 }
 
 export function SeriesCategoryGroup({ group, kind, onEdit, onAdd }: Props) {
-  const categoryName = group.category?.name ?? 'Sem categoria'
+  const categoryName = kind === 'transfer'
+    ? 'Transferências internas'
+    : group.category?.name ?? 'Sem categoria'
   const categoryIcon =
     group.category && isCategoryIconName(group.category.icon)
       ? group.category.icon
@@ -62,7 +64,9 @@ export function SeriesCategoryGroup({ group, kind, onEdit, onAdd }: Props) {
               boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${categoryColor} 50%, transparent)`,
             }}
           >
-            {categoryIcon ? (
+            {kind === 'transfer' ? (
+              <ArrowLeftRight size={21} aria-hidden="true" />
+            ) : categoryIcon ? (
               <CategoryIcon
                 name={categoryIcon}
                 color={categoryColor}

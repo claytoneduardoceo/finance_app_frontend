@@ -1,6 +1,7 @@
 import {
   BarChart3,
   CalendarDays,
+  ArrowLeftRight,
   CheckCircle2,
   CircleDollarSign,
   CreditCard,
@@ -51,6 +52,8 @@ function getActiveLabel(kind: Exclude<TransactionKind, 'one_off'>) {
       return 'Dívidas ativas'
     case 'installment':
       return 'Parcelamentos ativos'
+    case 'transfer':
+      return 'Transferências ativas'
   }
 }
 
@@ -71,6 +74,8 @@ function getSpecificIcon(kind: Exclude<TransactionKind, 'one_off'>) {
       return CircleDollarSign
     case 'installment':
       return Layers
+    case 'transfer':
+      return ArrowLeftRight
   }
 }
 

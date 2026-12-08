@@ -806,7 +806,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "category_type": "expense"|"income","recurring_series_type": "bill"|"income"|"subscription"|"debt"|"installment","transaction_amount_rule": "fixed"|"variable","transaction_direction": "income"|"expense"|"transfer","transaction_payment_method": "cash"|"pix"|"debit"|"credit"|"bank_transfer"|"direct_debit"|"payroll_deduction"|"benefit_card"|"boleto"|"other","transaction_recurrence_frequency": "daily"|"weekly"|"monthly"|"yearly","transaction_recurrence_kind": "recurring"|"installment","transaction_relationship_type": "payroll_deduction","transaction_status": "projected"|"pending"|"partially_settled"|"settled"|"cancelled"
+            "category_type": "expense"|"income","recurring_series_type": "bill"|"income"|"subscription"|"debt"|"installment"|"transfer","transaction_amount_rule": "fixed"|"variable","transaction_direction": "income"|"expense"|"transfer","transaction_payment_method": "cash"|"pix"|"debit"|"credit"|"bank_transfer"|"direct_debit"|"payroll_deduction"|"benefit_card"|"boleto"|"other","transaction_recurrence_frequency": "daily"|"weekly"|"monthly"|"yearly","transaction_recurrence_kind": "recurring"|"installment","transaction_relationship_type": "payroll_deduction","transaction_status": "projected"|"pending"|"partially_settled"|"settled"|"cancelled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -922,7 +922,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "category_type": ["expense", "income"],"recurring_series_type": ["bill", "income", "subscription", "debt", "installment"],"transaction_amount_rule": ["fixed", "variable"],"transaction_direction": ["income", "expense", "transfer"],"transaction_payment_method": ["cash", "pix", "debit", "credit", "bank_transfer", "direct_debit", "payroll_deduction", "benefit_card", "boleto", "other"],"transaction_recurrence_frequency": ["daily", "weekly", "monthly", "yearly"],"transaction_recurrence_kind": ["recurring", "installment"],"transaction_relationship_type": ["payroll_deduction"],"transaction_status": ["projected", "pending", "partially_settled", "settled", "cancelled"]
+            "category_type": ["expense", "income"],"recurring_series_type": ["bill", "income", "subscription", "debt", "installment", "transfer"],"transaction_amount_rule": ["fixed", "variable"],"transaction_direction": ["income", "expense", "transfer"],"transaction_payment_method": ["cash", "pix", "debit", "credit", "bank_transfer", "direct_debit", "payroll_deduction", "benefit_card", "boleto", "other"],"transaction_recurrence_frequency": ["daily", "weekly", "monthly", "yearly"],"transaction_recurrence_kind": ["recurring", "installment"],"transaction_relationship_type": ["payroll_deduction"],"transaction_status": ["projected", "pending", "partially_settled", "settled", "cancelled"]
           }
         }
 } as const

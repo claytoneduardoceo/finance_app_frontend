@@ -129,11 +129,10 @@ function getLocalDate() {
 function getDefaultDirection(
   kind: TransactionKind,
 ): TransactionFormValues['direction'] {
-  return kind === 'one_off'
-    ? ''
-    : kind === 'income'
-      ? 'income'
-      : 'expense'
+  if (kind === 'one_off') return ''
+  if (kind === 'income') return 'income'
+  if (kind === 'transfer') return 'transfer'
+  return 'expense'
 }
 
 function getErrorMessage(error: unknown) {
@@ -437,7 +436,7 @@ export function TransactionFormDialog({
   const isOneOff = kind === 'one_off'
   const isOneOffCredit = isOneOff && paymentMethod === 'credit'
   const isInstallment = !isOneOff && seriesMode === 'installment'
-  const isTransfer = isOneOff && direction === 'transfer'
+  const isTransfer = direction === 'transfer'
   const isPayrollDeduction = paymentMethod === 'payroll_deduction'
   const isPayrollSeries = isPayrollDeduction && !isOneOff
   const isEditingPayrollSeries =
@@ -480,9 +479,7 @@ export function TransactionFormDialog({
     canAutoSettleOneOff ||
     (!transaction &&
       isRecurring &&
-      !isInstallment &&
-      paymentMethod !== 'credit' &&
-      direction !== 'transfer')
+      paymentMethod !== 'credit')
   const showInstallments = isInstallment
   const installmentAmounts =
     showInstallments && amountMode === 'total'
@@ -1528,6 +1525,7 @@ export function TransactionFormDialog({
         {!isEditingOccurrence &&
           !isPayrollDeduction &&
           !isOneOffCredit &&
+          !(kind === 'transfer' && !transaction) &&
           (!isInstallment || Boolean(transaction)) &&
           (transaction || !isCreditInstallment) &&
           (!oneOffSupportsAutoSettle ||

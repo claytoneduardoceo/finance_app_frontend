@@ -219,6 +219,27 @@ export function getTransactionFormSchema(
       })
     }
     if (
+      values.direction === 'transfer' &&
+      !values.financial_account.startsWith('bank:')
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['financial_account'],
+        message: 'Transferências precisam de uma conta bancária de origem.',
+      })
+    }
+    if (
+      values.direction === 'transfer' &&
+      (values.payment_method === 'credit' ||
+        values.payment_method === 'payroll_deduction')
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['payment_method'],
+        message: 'Transferências não aceitam crédito ou desconto em folha.',
+      })
+    }
+    if (
       requiresSchedule &&
       !isInstallment &&
       values.end_date &&

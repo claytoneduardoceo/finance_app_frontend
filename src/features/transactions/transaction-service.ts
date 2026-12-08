@@ -74,10 +74,11 @@ const selectFields = `
 const financialSeriesFields = `
   id,name,description,direction,is_active,amount,amount_rule,start_date,end_date,
   frequency,interval_count,recurrence_kind,installment_count,installment_total,
-  schedule_rule,category_id,payment_method,budget_month_offset,
+  schedule_rule,category_id,destination_bank_account_id,payment_method,budget_month_offset,
   auto_settle_on_due_date,auto_settle_from,
   category:categories!recurring_series_category_same_user_fkey(name,color,icon),
   bank_account:bank_accounts!recurring_series_bank_account_same_user_fkey(name,bank_name),
+  destination_bank_account:bank_accounts!recurring_series_destination_bank_account_same_user_fkey(name,bank_name),
   card_account:card_accounts!recurring_series_card_account_same_user_fkey(name,institution_name),
   payroll_plan:payroll_deduction_plans!payroll_deduction_plans_user_id_series_id_fkey(
     first_installment,income:recurring_series!payroll_deduction_plans_user_id_income_series_id_fkey(name)
@@ -455,7 +456,7 @@ export async function updateFinancialSeries(
     name: string
     notes: string
     amount: string
-    category_id: string
+    category_id: string | null
     budget_month_offset: number
     auto_settle_on_due_date: boolean
     recurrence: RecurrenceValues
@@ -823,6 +824,9 @@ function getDirection(
   kind: TransactionKind,
   direction: TransactionFormValues['direction'],
 ) {
+  if (kind === 'transfer') {
+    return 'transfer'
+  }
   if (kind === 'income') {
     return 'income'
   }
@@ -985,11 +989,9 @@ export function buildCreateFinancialEntryParams(
             : 1,
       auto_settle_on_due_date:
         values.auto_settle_on_due_date &&
-        (isOneOff ? !values.settled : !isInstallment) &&
+        (isOneOff ? !values.settled && direction !== 'transfer' : true) &&
         values.payment_method !== 'credit' &&
-        values.payment_method !== 'payroll_deduction' &&
-        direction !== 'transfer' &&
-        (isOneOff || !isInstallment),
+        values.payment_method !== 'payroll_deduction',
       schedule_rule: isOneOff || isCreditInstallment
         ? { type: 'fixed_day', day: Number(values.date.slice(-2)) }
         : getScheduleRule(values),

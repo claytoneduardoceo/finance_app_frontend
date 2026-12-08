@@ -4,7 +4,6 @@ import {
   DashboardMobileNavigation,
   DashboardMobileNavigationTrigger,
   DashboardSidebar,
-  type DashboardView,
 } from '@/features/dashboard/components/dashboard-navigation'
 import { FinancialSummaryBar } from '@/features/dashboard/components/financial-summary-bar'
 import {
@@ -21,6 +20,7 @@ import { InvoicesPage } from '@/features/invoices/pages/invoices-page'
 import { BenefitsPage } from '@/features/benefits/pages/benefits-page'
 import { AutomationReviewPage } from '@/features/automation/pages/automation-review-page'
 import { useAutomationReviewCount } from '@/features/automation/hooks/use-automation-review-count'
+import { useDashboardRoute } from '@/features/dashboard/hooks/use-dashboard-route'
 import { MonthlyCommitmentsPage } from '@/features/commitments/pages/monthly-commitments-page'
 import { CashFlowPage } from '@/features/cash-flow/pages/cash-flow-page'
 import { TransactionsPage } from '@/features/transactions/pages/transactions-page'
@@ -47,9 +47,7 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
   const [financialAccountAction, setFinancialAccountAction] =
     useState<AccountsManagerAction>()
   const [isMobileNavigationOpen, setIsMobileNavigationOpen] = useState(false)
-  const [activeView, setActiveView] = useState<DashboardView>('overview')
-  const [transactionKind, setTransactionKind] =
-    useState<TransactionKind>('one_off')
+  const { activeView, transactionKind, navigate } = useDashboardRoute()
   const [transactionCreateKind, setTransactionCreateKind] =
     useState<TransactionKind | null>(null)
   const preferences = useUserPreferences(user.id)
@@ -64,8 +62,7 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
   }, [preferences.data, setColorMode, setTheme])
 
   function openTransactions(kind: TransactionKind = transactionKind) {
-    setTransactionKind(kind)
-    setActiveView('transactions')
+    navigate('transactions', kind)
   }
 
   function openFinancialSettings(
@@ -83,49 +80,49 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
       label: 'Visão geral',
       group: 'Painéis',
       keywords: 'início resumo dashboard painel',
-      onSelect: () => setActiveView('overview'),
+      onSelect: () => navigate('overview'),
     },
     {
       id: 'view-commitments',
       label: 'Compromissos',
       group: 'Painéis',
       keywords: 'contas a pagar vencimentos agenda',
-      onSelect: () => setActiveView('commitments'),
+      onSelect: () => navigate('commitments'),
     },
     {
       id: 'view-cash-flow',
       label: 'Fluxo de Caixa',
       group: 'Painéis',
       keywords: 'saldo diário projeção extrato financeiro',
-      onSelect: () => setActiveView('cash-flow'),
+      onSelect: () => navigate('cash-flow'),
     },
     {
       id: 'view-invoices',
       label: 'Faturas',
       group: 'Painéis',
       keywords: 'cartão crédito compras fechamento',
-      onSelect: () => setActiveView('invoices'),
+      onSelect: () => navigate('invoices'),
     },
     {
       id: 'view-statement',
       label: 'Extrato',
       group: 'Painéis',
       keywords: 'banco movimentações lançamentos',
-      onSelect: () => setActiveView('statement'),
+      onSelect: () => navigate('statement'),
     },
     {
       id: 'view-benefits',
       label: 'Benefícios',
       group: 'Painéis',
       keywords: 'saldo vale refeição alimentação lançamentos',
-      onSelect: () => setActiveView('benefits'),
+      onSelect: () => navigate('benefits'),
     },
     {
       id: 'view-automation-review',
       label: 'Notificações',
       group: 'Notificações',
       keywords: 'push revisar pendentes automação entradas recebidas',
-      onSelect: () => setActiveView('automation-review'),
+      onSelect: () => navigate('automation-review'),
     },
     {
       id: 'transactions-one-off',
@@ -277,7 +274,7 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
         activeView={activeView}
         transactionKind={transactionKind}
         isFinancialSettingsOpen={isFinancialSettingsOpen}
-        onViewChange={setActiveView}
+        onViewChange={(view) => navigate(view)}
         onTransactionChange={openTransactions}
         onOpenFinancialSettings={() => openFinancialSettings()}
       />
@@ -300,7 +297,7 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
             user={user}
             showFinancialMetrics={activeView !== 'overview'}
             onOpenSettings={() => setIsSettingsOpen(true)}
-            onOpenAutomationReview={() => setActiveView('automation-review')}
+            onOpenAutomationReview={() => navigate('automation-review')}
             automationReviewCount={automationReviewCount.data ?? null}
             automationReviewCountError={automationReviewCount.isError}
             signOut={signOut}
@@ -312,7 +309,7 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
           activeView={activeView}
           transactionKind={transactionKind}
           isFinancialSettingsOpen={isFinancialSettingsOpen}
-          onViewChange={setActiveView}
+          onViewChange={(view) => navigate(view)}
           onTransactionChange={openTransactions}
           onOpenFinancialSettings={() => openFinancialSettings()}
         />
@@ -329,9 +326,9 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
           >
             <DashboardOverviewPage
               user={user}
-              onOpenCommitments={() => setActiveView('commitments')}
+              onOpenCommitments={() => navigate('commitments')}
               onOpenTransactions={() => openTransactions('one_off')}
-              onOpenInvoices={() => setActiveView('invoices')}
+              onOpenInvoices={() => navigate('invoices')}
             />
           </Suspense>
         ) : activeView === 'commitments' ? (

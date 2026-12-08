@@ -24,12 +24,15 @@ import type { FinancialSeriesRow } from '@/features/transactions/transaction-typ
 const seriesSchema = z.object({
   name: z.string().trim().min(1, 'Informe uma descrição.').max(120),
   amount: z.string().regex(/^\d{1,13}(\.\d{1,2})?$/, 'Informe um valor válido.').refine((value) => Number(value) > 0, 'O valor deve ser positivo.'),
-  category_id: z.string().min(1, 'Selecione uma categoria.'),
+  category_id: z.string(),
   budget_month_offset: z.string().regex(/^-?(?:[0-9]|1[0-2])$/, 'Use um deslocamento entre -12 e 12 meses.'),
   auto_settle_on_due_date: z.boolean(),
   notes: z.string().max(1000, 'Use até 1000 caracteres.'),
 })
 type SeriesFormValues = z.infer<typeof seriesSchema>
+const categorizedSeriesSchema = seriesSchema.extend({
+  category_id: z.string().min(1, 'Selecione uma categoria.'),
+})
 
 type Props = {
   series: FinancialSeriesRow
@@ -48,7 +51,9 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
   const categories = useCategories(userId)
   const queryClient = useQueryClient()
   const form = useForm<SeriesFormValues>({
-    resolver: zodResolver(seriesSchema),
+    resolver: zodResolver(
+      series.direction === 'transfer' ? seriesSchema : categorizedSeriesSchema,
+    ),
     mode: 'onChange',
     defaultValues: {
       name: series.name,
@@ -62,6 +67,7 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
   const mutation = useMutation({
     mutationFn: (values: SeriesFormValues) => updateFinancialSeries(series.id, {
       ...values,
+      category_id: series.direction === 'transfer' ? null : values.category_id,
       budget_month_offset: Number(values.budget_month_offset),
       recurrence,
     }),
@@ -82,8 +88,10 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
   const isInstallment = series.recurrence_kind === 'installment'
   const isDirty = form.formState.isDirty || recurrenceChanged
   const categoryOptions = categories.data?.categories ?? []
-  const account = series.card_account?.institution_name || series.card_account?.name ||
-    series.bank_account?.bank_name || series.bank_account?.name
+  const account = series.direction === 'transfer'
+    ? `${series.bank_account?.name ?? 'Conta de origem'} → ${series.destination_bank_account?.name ?? 'Conta de destino'}`
+    : series.card_account?.institution_name || series.card_account?.name ||
+      series.bank_account?.bank_name || series.bank_account?.name
   const errorMessage = mutation.error && typeof mutation.error === 'object' && 'message' in mutation.error
     ? String(mutation.error.message)
     : 'Não foi possível salvar a série.'
@@ -124,10 +132,11 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
             {series.installment_total !== null ? ` · Total ${formatCurrency(series.installment_total)}` : ''}
           </p>
         )}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className={`grid gap-4 ${series.direction === 'transfer' ? 'sm:grid-cols-1' : 'sm:grid-cols-2'}`}>
           <FormField id="series-name" label="Descrição" error={form.formState.errors.name?.message}>
             <Input id="series-name" disabled={!series.is_active} maxLength={120} {...form.register('name')} />
           </FormField>
+          {series.direction !== 'transfer' && (
           <FormField id="series-category" label="Categoria" error={form.formState.errors.category_id?.message}>
             <Controller control={form.control} name="category_id" render={({ field }) => (
               <CategorySelect
@@ -141,6 +150,7 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
               />
             )} />
           </FormField>
+          )}
         </div>
         <FormField id="series-amount" label={isInstallment ? 'Valor da parcela' : 'Valor'} error={form.formState.errors.amount?.message}>
           <Controller control={form.control} name="amount" render={({ field }) => (
@@ -200,17 +210,17 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
             )}
           </div>
         )}
-        {!isInstallment &&
-          !isPayroll &&
-          series.payment_method !== 'credit' &&
-          series.direction !== 'transfer' && (
+        {!isPayroll &&
+          series.payment_method !== 'credit' && (
           <Controller
             control={form.control}
             name="auto_settle_on_due_date"
             render={({ field }) => (
               <SwitchField
                 label="Liquidar automaticamente no vencimento"
-                description="Ocorrências com vencimento a partir da ativação serão registradas como realizadas sem confirmação bancária. As já vencidas permanecem pendentes."
+                description={series.direction === 'transfer'
+                  ? 'Cada ocorrência será registrada como realizada no aplicativo no vencimento, debitando a origem e creditando o destino sem enviar uma operação bancária.'
+                  : 'Ocorrências com vencimento a partir da ativação serão registradas como realizadas no aplicativo, sem confirmação bancária.'}
                 checked={field.value}
                 disabled={!series.is_active}
                 onCheckedChange={field.onChange}
@@ -222,10 +232,10 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
           <Input id="series-notes" disabled={!series.is_active} maxLength={1000} {...form.register('notes')} />
         </FormField>
         <p className="text-xs text-muted-foreground">
-          Descrição, categoria, valor e competência atualizam ocorrências pendentes de hoje em diante; o histórico é preservado.
+          Descrição, {series.direction === 'transfer' ? 'valor' : 'categoria e valor'} e competência atualizam ocorrências pendentes de hoje em diante; o histórico é preservado.
         </p>
         <FormValidationSummary errors={form.formState.errors} submitted={form.formState.submitCount > 0} />
-        {categories.isError && (
+        {categories.isError && series.direction !== 'transfer' && (
           <div className="space-y-2">
             <p role="alert" className="text-sm text-destructive">Não foi possível carregar as categorias.</p>
             <Button type="button" variant="outline" onClick={() => void categories.refetch()}>Tentar novamente</Button>
@@ -248,7 +258,7 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
             </>
           )}
           <Button type="button" variant="secondary" disabled={mutation.isPending} onClick={requestClose}>Fechar</Button>
-          <Button type="submit" disabled={!series.is_active || mutation.isPending || categories.isPending || categories.isError}>
+          <Button type="submit" disabled={!series.is_active || mutation.isPending || (series.direction !== 'transfer' && (categories.isPending || categories.isError))}>
             {mutation.isPending ? 'Salvando...' : 'Salvar alterações'}
           </Button>
         </div>

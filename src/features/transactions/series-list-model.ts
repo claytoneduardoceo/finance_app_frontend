@@ -97,6 +97,7 @@ const largestItemLabels: Record<
   subscription: 'Maior assinatura',
   debt: 'Maior dívida',
   installment: 'Maior parcela',
+  transfer: 'Maior transferência',
 }
 
 function getSubscriptionMonthlyCost(series: FinancialSeriesRow) {
@@ -325,6 +326,24 @@ export function getFinancialSeriesInsights(
         },
       }
     }
+    case 'transfer':
+      return {
+        metric: {
+          label: 'Transferências pendentes',
+          amount: pendingOccurrences.reduce(
+            (total, occurrence) =>
+              total + getRemainingOccurrenceAmount(occurrence),
+            0,
+          ),
+          detail: `${pendingOccurrences.length} transferência${pendingOccurrences.length === 1 ? '' : 's'} prevista${pendingOccurrences.length === 1 ? '' : 's'} neste mês`,
+        },
+        visual: {
+          type: 'timeline',
+          title: 'Próximas transferências',
+          emptyMessage: 'Nenhuma transferência pendente no restante do mês.',
+          entries: getTimelineEntries(data, pendingOccurrences),
+        },
+      }
     default:
       throw new Error('Tipo de lançamento não suportado.')
   }
@@ -347,7 +366,9 @@ export function getFinancialSeriesSummary(
   const largestItem = largest
     ? {
         name: largest.name,
-        category: largest.category?.name ?? 'Sem categoria',
+        category: largest.direction === 'transfer'
+          ? 'Entre contas'
+          : largest.category?.name ?? 'Sem categoria',
         amount: largest.amount ?? 0,
       }
     : null
@@ -429,6 +450,14 @@ export function getFinancialSeriesSummary(
           0,
         ),
         detail: 'Parcelas pendentes nos parcelamentos ativos',
+      }
+      break
+    case 'transfer':
+      specificMetric = {
+        label: 'Transferências no mês',
+        type: 'count',
+        value: data.monthlyOccurrences.length,
+        detail: 'Movimentações internas previstas neste mês',
       }
       break
     default:
@@ -514,7 +543,9 @@ export function groupSeriesByCategory(
   const groups = new Map<string, FinancialSeriesCategoryGroup>()
 
   for (const item of items) {
-    const id = item.category_id ?? 'uncategorized'
+    const id = item.direction === 'transfer'
+      ? 'transfers'
+      : item.category_id ?? 'uncategorized'
     const group = groups.get(id)
     if (group) {
       group.items.push(item)

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import {
   CalendarDays,
+  ArrowLeftRight,
   CheckCircle2,
   CircleDollarSign,
   CreditCard,
@@ -43,6 +44,8 @@ function getMetricIcon(kind: Exclude<TransactionKind, 'one_off'>) {
       return CircleDollarSign
     case 'installment':
       return Layers
+    case 'transfer':
+      return ArrowLeftRight
   }
 }
 

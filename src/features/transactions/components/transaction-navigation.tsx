@@ -23,6 +23,7 @@ const items: Array<{
   { value: 'subscription', icon: Repeat2 },
   { value: 'debt', icon: CreditCard },
   { value: 'installment', icon: ArrowLeftRight },
+  { value: 'transfer', icon: ArrowLeftRight },
 ]
 
 type TransactionNavigationProps = {

@@ -89,7 +89,9 @@ export function SeriesPage({ userId, kind }: Props) {
         eyebrow="Transações"
         title={transactionKindLabels[kind]}
         titleId="series-heading"
-        description="Lançamentos e suas configurações de recorrência ou parcelamento."
+        description={kind === 'transfer'
+          ? 'Transferências internas programadas entre contas deste aplicativo. Nenhuma operação bancária é enviada.'
+          : 'Lançamentos e suas configurações de recorrência ou parcelamento.'}
         actions={
           <Button
             type="button"
@@ -107,6 +109,11 @@ export function SeriesPage({ userId, kind }: Props) {
           open
           userId={userId}
           kind={kind}
+          contextBanner={kind === 'transfer' ? (
+            <p className="rounded-md border border-primary/15 bg-primary/[0.04] px-3 py-2 text-sm text-muted-foreground">
+              Esta é uma transferência interna do aplicativo. Ela não envia dinheiro ao banco.
+            </p>
+          ) : undefined}
           initialValues={
             creation.categoryId
               ? { category_id: creation.categoryId }
@@ -238,11 +245,13 @@ export function SeriesPage({ userId, kind }: Props) {
                 <SeriesDueDateCalendar userId={userId} kind={kind} />
               )}
             </SeriesInsightsPanel>
-            <SeriesCategoryDistributionPanel
-              data={summaryQuery.data}
-              isPending={summaryQuery.isPending}
-              isError={summaryQuery.isError}
-            />
+            {kind !== 'transfer' && (
+              <SeriesCategoryDistributionPanel
+                data={summaryQuery.data}
+                isPending={summaryQuery.isPending}
+                isError={summaryQuery.isError}
+              />
+            )}
           </div>
         </aside>
       </div>

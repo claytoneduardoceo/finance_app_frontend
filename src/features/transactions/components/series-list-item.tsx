@@ -140,7 +140,9 @@ export function SeriesListItem({ series, kind, onOpen }: Props) {
   const isInstallment = series.recurrence_kind === 'installment'
   const displayName = formatTransactionDisplayName(series.name)
   const accountName =
-    series.bank_account?.name ?? series.card_account?.name ?? null
+    series.direction === 'transfer'
+      ? `${series.bank_account?.name ?? 'Conta de origem'} → ${series.destination_bank_account?.name ?? 'Conta de destino'}`
+      : series.bank_account?.name ?? series.card_account?.name ?? null
   const recurrenceDetails = getRecurrenceSummary(
     false,
     getSeriesDefaults(series),
@@ -221,7 +223,7 @@ export function SeriesListItem({ series, kind, onOpen }: Props) {
           >
             {series.amount === null
               ? 'Variável'
-              : `${kind === 'income' ? '+' : '−'}${formatCurrency(series.amount)}`}
+              : `${kind === 'income' ? '+' : kind === 'transfer' ? '' : '−'}${formatCurrency(series.amount)}`}
           </span>
         </span>
       </Button>

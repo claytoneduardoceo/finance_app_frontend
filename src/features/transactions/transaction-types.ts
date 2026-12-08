@@ -7,6 +7,7 @@ export type TransactionKind =
   | 'subscription'
   | 'debt'
   | 'installment'
+  | 'transfer'
 
 export type TransactionSort =
   | 'due_date_desc'
@@ -96,10 +97,12 @@ export type FinancialSeriesRow = Pick<
   | 'amount' | 'amount_rule' | 'start_date' | 'end_date' | 'frequency'
   | 'interval_count' | 'recurrence_kind' | 'installment_count'
   | 'installment_total' | 'schedule_rule' | 'category_id' | 'payment_method'
+  | 'destination_bank_account_id'
   | 'budget_month_offset' | 'auto_settle_on_due_date' | 'auto_settle_from'
 > & {
   category: { name: string; color: string; icon: string } | null
   bank_account: { name: string; bank_name: string | null } | null
+  destination_bank_account: { name: string; bank_name: string | null } | null
   card_account: { name: string; institution_name: string } | null
   payroll_plan: Array<{
     first_installment: number
@@ -129,4 +132,5 @@ export const transactionKindLabels: Record<TransactionKind, string> = {
   subscription: 'Assinaturas',
   debt: 'Dívidas',
   installment: 'Parcelamentos',
+  transfer: 'Transferências',
 }
