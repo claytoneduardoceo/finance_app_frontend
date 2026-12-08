@@ -83,6 +83,17 @@ export function useDashboardRoute() {
   const [route, setRoute] = useState(readDashboardRoute)
   const routeRef = useRef(route)
 
+  const syncRouteFromLocation = useCallback(() => {
+    const nextRoute = readDashboardRoute()
+    routeRef.current = nextRoute
+    setRoute((currentRoute) =>
+      currentRoute.activeView === nextRoute.activeView &&
+      currentRoute.transactionKind === nextRoute.transactionKind
+        ? currentRoute
+        : nextRoute,
+    )
+  }, [])
+
   const navigate = useCallback(
     (activeView: DashboardView, transactionKind?: TransactionKind) => {
       const currentRoute = routeRef.current
@@ -111,15 +122,14 @@ export function useDashboardRoute() {
   useEffect(() => {
     if (typeof window === 'undefined') return
 
-    const handlePopState = () => {
-      const nextRoute = readDashboardRoute()
-      routeRef.current = nextRoute
-      setRoute(nextRoute)
+    syncRouteFromLocation()
+    window.addEventListener('popstate', syncRouteFromLocation)
+    window.addEventListener('pageshow', syncRouteFromLocation)
+    return () => {
+      window.removeEventListener('popstate', syncRouteFromLocation)
+      window.removeEventListener('pageshow', syncRouteFromLocation)
     }
-
-    window.addEventListener('popstate', handlePopState)
-    return () => window.removeEventListener('popstate', handlePopState)
-  }, [])
+  }, [syncRouteFromLocation])
 
   return { ...route, navigate }
 }

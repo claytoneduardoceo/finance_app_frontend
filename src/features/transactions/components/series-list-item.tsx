@@ -1,5 +1,7 @@
 import {
   CalendarDays,
+  ChevronDown,
+  ChevronRight,
   CircleCheck,
   Layers,
   Repeat2,
@@ -9,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Tooltip } from '@/components/ui/tooltip'
 import { formatCurrency } from '@/features/accounts/account-utils'
+import { SeriesOccurrencesList } from '@/features/transactions/components/series-occurrences-list'
 import {
   getInstallmentTotalAmount,
   type FinancialSeriesListItem,
@@ -23,6 +26,10 @@ import type { TransactionKind } from '@/features/transactions/transaction-types'
 type Props = {
   series: FinancialSeriesListItem
   kind: Exclude<TransactionKind, 'one_off'>
+  userId: string
+  expanded: boolean
+  onToggleExpanded: () => void
+  onOpenOccurrence: (id: string) => void
   onOpen: () => void
 }
 
@@ -136,8 +143,12 @@ function SeriesDetailBadge({ icon: Icon, label, title, detail }: BadgeProps) {
   )
 }
 
-export function SeriesListItem({ series, kind, onOpen }: Props) {
+export function SeriesListItem({
+  series, kind, userId, expanded, onToggleExpanded, onOpenOccurrence, onOpen,
+}: Props) {
   const isInstallment = series.recurrence_kind === 'installment'
+  const hasEnd = isInstallment || (series.recurrence_kind === 'recurring' && Boolean(series.end_date))
+  const canExpand = hasEnd && series.payment_method !== 'payroll_deduction'
   const displayName = formatTransactionDisplayName(series.name)
   const accountName =
     series.direction === 'transfer'
@@ -158,13 +169,29 @@ export function SeriesListItem({ series, kind, onOpen }: Props) {
 
   return (
     <li className="relative min-w-0 px-4 py-1.5 before:absolute before:inset-x-7 before:top-0 before:h-px before:bg-border/20 sm:px-5 sm:py-2">
-      <Button
-        type="button"
-        variant="ghost"
-        aria-label={`Editar lançamento ${displayName}`}
-        className="h-auto min-h-14 w-full justify-start whitespace-normal rounded-lg px-1 py-1 text-left transition-colors hover:bg-primary/[0.025]"
-        onClick={onOpen}
-      >
+      <div className="flex min-w-0 items-center gap-1">
+        {canExpand && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={`${expanded ? 'Recolher' : 'Expandir'} ocorrências de ${displayName}`}
+            aria-expanded={expanded}
+            aria-controls={expanded ? `series-occurrences-${series.id}` : undefined}
+            onClick={onToggleExpanded}
+          >
+            {expanded
+              ? <ChevronDown size={18} aria-hidden="true" />
+              : <ChevronRight size={18} aria-hidden="true" />}
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label={`Editar lançamento ${displayName}`}
+          className="h-auto min-h-14 min-w-0 flex-1 justify-start whitespace-normal rounded-lg px-1 py-1 text-left transition-colors hover:bg-primary/[0.025]"
+          onClick={onOpen}
+        >
         <span className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 md:grid-cols-[minmax(0,1fr)_auto_7rem]">
           <span className="col-start-1 row-start-1 flex min-w-0 flex-col items-start">
             <span className="w-full truncate text-sm font-semibold leading-5 tracking-tight text-foreground">
@@ -226,7 +253,15 @@ export function SeriesListItem({ series, kind, onOpen }: Props) {
               : `${kind === 'income' ? '+' : kind === 'transfer' ? '' : '−'}${formatCurrency(series.amount)}`}
           </span>
         </span>
-      </Button>
+        </Button>
+      </div>
+      {canExpand && expanded && (
+        <SeriesOccurrencesList
+          userId={userId}
+          series={series}
+          onOpenOccurrence={onOpenOccurrence}
+        />
+      )}
     </li>
   )
 }

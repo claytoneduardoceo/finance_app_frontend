@@ -105,6 +105,61 @@ export type SeriesDueDateItem = {
   status: Database['public']['Enums']['transaction_status']
 }
 
+export type SeriesOccurrenceItem = {
+  id: string
+  amount: number
+  due_date: string
+  recurrence_sequence: number | null
+  status: Database['public']['Enums']['transaction_status']
+  settled_at: string | null
+  paid_amount: number | null
+}
+
+export async function getSeriesOccurrences(
+  userId: string,
+  seriesId: string,
+  today: string,
+  ascending: boolean,
+  limit: number,
+  materializeThrough?: string | null,
+): Promise<{ items: SeriesOccurrenceItem[]; total: number }> {
+  const client = createSupabaseClient()
+  if (materializeThrough) {
+    const { error: materializeError } = await client.rpc('materialize_series_through', {
+      p_series_id: seriesId,
+      p_through_date: materializeThrough,
+    })
+    if (materializeError) throw materializeError
+  }
+  const { data, error, count } = await client
+    .from('transactions')
+    .select(
+      'id,amount,due_date,recurrence_sequence,status,settlements:transaction_settlements!transaction_settlements_transaction_same_user_fkey(settled_at,amount)',
+      { count: 'exact' },
+    )
+    .eq('user_id', userId)
+    .eq('series_id', seriesId)
+    .is('deleted_at', null)
+    .in('status', ['pending', 'projected', 'partially_settled', 'settled'])
+    .gte('due_date', today)
+    .order('due_date', { ascending })
+    .order('id', { ascending })
+    .range(0, limit - 1)
+
+  if (error) throw error
+  if (count === null) throw new Error('Não foi possível contar as ocorrências.')
+  return {
+    items: data.map(({ settlements, ...occurrence }) => ({
+      ...occurrence,
+      settled_at: settlements.map((settlement) => settlement.settled_at).sort().at(-1) ?? null,
+      paid_amount: settlements.length
+        ? settlements.reduce((total, settlement) => total + Math.round(settlement.amount * 100), 0) / 100
+        : null,
+    })),
+    total: count,
+  }
+}
+
 export async function getFinancialSeries(
   userId: string,
   filters: SeriesListFilters,
@@ -421,9 +476,12 @@ export async function getFinancialSeriesSummaryData(
   const installmentIds = activeSeries
     .filter((series) => series.recurrence_kind === 'installment')
     .map((series) => series.id)
-  const [settledAmounts, settledInstallmentCounts] = await Promise.all([
+  const [settledAmounts, settledInstallmentCounts, elapsedInstallmentCounts] = await Promise.all([
     getSeriesSettledAmounts(userId, installmentIds),
     getSeriesSettledInstallmentCounts(userId, installmentIds),
+    kind === 'debt' || kind === 'installment'
+      ? getSeriesElapsedInstallmentCounts(userId, installmentIds)
+      : Promise.resolve<Record<string, number>>({}),
   ])
 
   return {
@@ -431,6 +489,7 @@ export async function getFinancialSeriesSummaryData(
     monthlyOccurrences,
     settledAmounts,
     settledInstallmentCounts,
+    elapsedInstallmentCounts,
   }
 }
 
@@ -1067,9 +1126,9 @@ export async function updateTransactionEntry(
           !values.settled &&
           values.payment_method !== 'credit' &&
           direction !== 'transfer',
-        preserve_settlements: preserveSettlements,
+        preserve_settlements: preserveSettlements && !values.settlement_changed,
         settled_at: values.settled
-          ? `${values.date}T12:00:00.000Z`
+          ? `${values.settled_date || values.date}T12:00:00.000Z`
           : null,
       },
       p_bank_card_id: values.bank_card_id || null,

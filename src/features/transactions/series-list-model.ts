@@ -28,6 +28,7 @@ export type FinancialSeriesSummaryData = {
   monthlyOccurrences: FinancialSeriesSummaryOccurrence[]
   settledAmounts: Record<string, number>
   settledInstallmentCounts: Record<string, number>
+  elapsedInstallmentCounts: Record<string, number>
 }
 
 export type SeriesSummaryMetric =
@@ -78,7 +79,7 @@ export type SeriesInsightVisual =
     }
 
 export type FinancialSeriesInsights = {
-  metric: SeriesInsightMetric
+  metric: SeriesInsightMetric | null
   visual: SeriesInsightVisual
 }
 
@@ -252,32 +253,36 @@ export function getFinancialSeriesInsights(
       }
     }
     case 'debt': {
-      const debts = data.activeSeries.flatMap((series) => {
-        const total = getInstallmentTotalAmount(series)
-        return total !== null && total > 0 ? [{ series, total }] : []
-      })
-      const total = debts.reduce((sum, debt) => sum + debt.total, 0)
-      const completed = debts.reduce(
+      const debts = data.activeSeries.filter(
+        (series) =>
+          series.recurrence_kind === 'installment' &&
+          (series.installment_count ?? 0) > 0,
+      )
+      const totalCount = debts.reduce(
+        (sum, debt) => sum + (debt.installment_count ?? 0),
+        0,
+      )
+      const completedCount = debts.reduce(
         (sum, debt) =>
-          sum + Math.min(debt.total, data.settledAmounts[debt.series.id] ?? 0),
+          sum +
+          Math.min(
+            debt.installment_count ?? 0,
+            data.elapsedInstallmentCounts[debt.id] ?? 0,
+          ),
         0,
       )
       return {
-        metric: {
-          label: 'Total já quitado',
-          amount: completed,
-          detail: `${debts.length} dívida${debts.length === 1 ? '' : 's'} parcelada${debts.length === 1 ? '' : 's'} acompanhada${debts.length === 1 ? '' : 's'}`,
-        },
+        metric: null,
         visual: {
           type: 'progress',
-          title: 'Progresso da quitação',
-          unit: 'amount',
-          completed,
-          total,
-          percentage: getProgressPercentage(completed, total),
+          title: 'Progresso pelo calendário',
+          unit: 'count',
+          completed: completedCount,
+          total: totalCount,
+          percentage: getProgressPercentage(completedCount, totalCount),
           detail:
-            total > 0
-              ? 'Percentual quitado do total das dívidas ativas'
+            totalCount > 0
+              ? `${completedCount} de ${totalCount} parcelas previstas até o fim do mês. O avanço segue o calendário e não confirma pagamentos.`
               : 'Sem dívidas parceladas ativas para acompanhar',
         },
       }
@@ -302,7 +307,7 @@ export function getFinancialSeriesInsights(
           sum +
           Math.min(
             series.installment_count ?? 0,
-            data.settledInstallmentCounts[series.id] ?? 0,
+            data.elapsedInstallmentCounts[series.id] ?? 0,
           ),
         0,
       )
@@ -321,7 +326,7 @@ export function getFinancialSeriesInsights(
           percentage: getProgressPercentage(completedCount, totalCount),
           detail:
             totalCount > 0
-              ? `${completedCount} de ${totalCount} parcelas concluídas`
+              ? `${completedCount} de ${totalCount} parcelas previstas até o fim do mês. O avanço segue o calendário e não confirma pagamentos.`
               : 'Sem parcelas ativas para acompanhar',
         },
       }

@@ -693,6 +693,9 @@ isOneToOne: false
 "is_business_day":
 { Args: { "p_date": string,"p_user_id": string }; Returns: boolean
                            },
+"materialize_series_through":
+{ Args: { "p_series_id": string,"p_through_date": string }; Returns: undefined
+                           },
 "is_valid_transaction_schedule_rule":
 { Args: { "rule": Json }; Returns: boolean
                            },

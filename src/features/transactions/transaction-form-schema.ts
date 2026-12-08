@@ -71,6 +71,8 @@ const schema = z.object({
   schedule_consider_holidays: z.boolean(),
   schedule_adjustment: z.enum(['none', 'previous', 'next']),
   settled: z.boolean(),
+  settled_date: z.string().optional(),
+  settlement_changed: z.boolean().optional(),
   auto_settle_on_due_date: z.boolean(),
   notes: z.string().max(1000, 'Use até 1000 caracteres.'),
 })
@@ -112,6 +114,18 @@ export function getTransactionFormSchema(
         code: 'custom',
         path: ['date'],
         message: 'Informe uma data válida.',
+      })
+    }
+    if (
+      isEditingOccurrence &&
+      values.settled &&
+      values.settlement_changed &&
+      !isValidDate(values.settled_date ?? '')
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['settled_date'],
+        message: 'Informe a data do pagamento.',
       })
     }
     if (

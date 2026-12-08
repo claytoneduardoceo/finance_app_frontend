@@ -238,7 +238,7 @@ export function SeriesInsightsPanel({
           className="min-h-28 animate-pulse rounded-2xl border border-border/60 bg-muted/40"
         />
         {children}
-        {kind !== 'bill' && (
+        {kind !== 'bill' && kind !== 'debt' && (
           <div
             aria-hidden="true"
             className="min-h-36 animate-pulse rounded-2xl border border-border/60 bg-muted/40"
@@ -253,14 +253,16 @@ export function SeriesInsightsPanel({
 
   return (
     <>
-      <InsightCard title={insights.metric.label} icon={MetricIcon}>
-        <p className="mt-4 truncate text-xl font-semibold tabular-nums">
-          {formatCurrency(insights.metric.amount)}
-        </p>
-        <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
-          {insights.metric.detail}
-        </p>
-      </InsightCard>
+      {insights.metric && (
+        <InsightCard title={insights.metric.label} icon={MetricIcon}>
+          <p className="mt-4 truncate text-xl font-semibold tabular-nums">
+            {formatCurrency(insights.metric.amount)}
+          </p>
+          <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+            {insights.metric.detail}
+          </p>
+        </InsightCard>
+      )}
       {children}
       {insights.visual.type !== 'calendar' && (
         <VisualCard visual={insights.visual} />

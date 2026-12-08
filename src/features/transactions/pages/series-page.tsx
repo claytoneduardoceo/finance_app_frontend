@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useDebouncedValue } from '@mantine/hooks'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,6 +13,7 @@ import { SeriesFormDialog } from '@/features/transactions/components/series-form
 import { SeriesInsightsPanel } from '@/features/transactions/components/series-insights-panel'
 import { SeriesSummaryPanel } from '@/features/transactions/components/series-summary-panel'
 import { TransactionFormDialog } from '@/features/transactions/components/transaction-form-dialog'
+import { TransactionOccurrenceEditorDialog } from '@/features/transactions/components/transaction-occurrence-editor-dialog'
 import {
   getFinancialSeries,
   getFinancialSeriesSummaryData,
@@ -30,12 +31,15 @@ import { transactionKindLabels, type FinancialSeriesRow, type TransactionKind } 
 type Props = { userId: string; kind: Exclude<TransactionKind, 'one_off'> }
 
 export function SeriesPage({ userId, kind }: Props) {
+  const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, 300)
   const [status, setStatus] = useState<SeriesListFilters['status']>('all')
   const [sort, setSort] = useState<SeriesListFilters['sort']>('start_desc')
   const [creation, setCreation] = useState<{ categoryId: string | null } | null>(null)
   const [editing, setEditing] = useState<FinancialSeriesRow | null>(null)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [editingOccurrenceId, setEditingOccurrenceId] = useState<string | null>(null)
   const filters: SeriesListFilters = { kind, search: debouncedSearch, status, sort }
   const query = useQuery({
     queryKey: ['financial-series', userId, filters],
@@ -46,7 +50,7 @@ export function SeriesPage({ userId, kind }: Props) {
         .map((item) => item.id)
       const [settledAmounts, elapsedCounts] = await Promise.all([
         getSeriesSettledAmounts(userId, installmentIds),
-        kind === 'debt'
+        kind === 'debt' || kind === 'installment'
           ? getSeriesElapsedInstallmentCounts(userId, installmentIds)
           : Promise.resolve<Record<string, number>>({}),
       ])
@@ -57,7 +61,8 @@ export function SeriesPage({ userId, kind }: Props) {
             ? settledAmounts[item.id] ?? 0
             : null
         const elapsedInstallmentCount =
-          kind === 'debt' && item.recurrence_kind === 'installment'
+          (kind === 'debt' || kind === 'installment') &&
+          item.recurrence_kind === 'installment'
             ? elapsedCounts[item.id] ?? 0
             : null
         return {
@@ -129,6 +134,16 @@ export function SeriesPage({ userId, kind }: Props) {
           series={editing}
           userId={userId}
           onClose={() => setEditing(null)}
+        />
+      )}
+      {editingOccurrenceId && (
+        <TransactionOccurrenceEditorDialog
+          userId={userId}
+          transactionId={editingOccurrenceId}
+          onSaved={() => queryClient.invalidateQueries({
+            queryKey: ['transaction-detail', userId, editingOccurrenceId],
+          })}
+          onClose={() => setEditingOccurrenceId(null)}
         />
       )}
       <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
@@ -216,6 +231,12 @@ export function SeriesPage({ userId, kind }: Props) {
                   key={group.id}
                   group={group}
                   kind={kind}
+                  userId={userId}
+                  expandedId={expandedId}
+                  onToggleExpanded={(id) =>
+                    setExpandedId((current) => current === id ? null : id)
+                  }
+                  onOpenOccurrence={setEditingOccurrenceId}
                   onEdit={setEditing}
                   onAdd={(categoryId) => setCreation({ categoryId })}
                 />

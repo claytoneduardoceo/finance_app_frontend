@@ -13,11 +13,17 @@ import type { TransactionKind } from '@/features/transactions/transaction-types'
 type Props = {
   group: FinancialSeriesCategoryGroup
   kind: Exclude<TransactionKind, 'one_off'>
+  userId: string
+  expandedId: string | null
+  onToggleExpanded: (id: string) => void
+  onOpenOccurrence: (id: string) => void
   onEdit: (series: FinancialSeriesListItem) => void
   onAdd: (categoryId: string | null) => void
 }
 
-export function SeriesCategoryGroup({ group, kind, onEdit, onAdd }: Props) {
+export function SeriesCategoryGroup({
+  group, kind, userId, expandedId, onToggleExpanded, onOpenOccurrence, onEdit, onAdd,
+}: Props) {
   const categoryName = kind === 'transfer'
     ? 'Transferências internas'
     : group.category?.name ?? 'Sem categoria'
@@ -113,6 +119,10 @@ export function SeriesCategoryGroup({ group, kind, onEdit, onAdd }: Props) {
               key={series.id}
               series={series}
               kind={kind}
+              userId={userId}
+              expanded={expandedId === series.id}
+              onToggleExpanded={() => onToggleExpanded(series.id)}
+              onOpenOccurrence={onOpenOccurrence}
               onOpen={() => onEdit(series)}
             />
           ))}

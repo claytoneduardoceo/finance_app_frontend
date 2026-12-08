@@ -100,6 +100,7 @@ const validationLabels: Record<string, string> = {
   amount: 'Valor',
   series_mode: 'Tipo de lançamento',
   date: 'Data',
+  settled_date: 'Data do pagamento',
   budget_custom_offset: 'Competência',
   category_id: 'Categoria',
   financial_account: 'Conta',
@@ -122,6 +123,15 @@ const validationLabels: Record<string, string> = {
 function getLocalDate() {
   const now = new Date()
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 10)
+}
+
+function getLatestSettlementDate(settlements: { settled_at: string }[]) {
+  const latest = settlements.map((settlement) => settlement.settled_at).sort().at(-1)
+  if (!latest) return ''
+  const date = new Date(latest)
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
     .toISOString()
     .slice(0, 10)
 }
@@ -212,7 +222,8 @@ export function TransactionFormDialog({
   const isEditingOccurrence = editOccurrenceOnly && Boolean(transaction?.series_id)
   const transactionBudgetMonthOffset =
     isEditingOccurrence && transaction
-      ? getBudgetMonthOffset(transaction.due_date, transaction.budget_period)
+      ? transaction.series?.budget_month_offset ??
+        getBudgetMonthOffset(transaction.due_date, transaction.budget_period)
       : null
   const [saveError, setSaveError] = useState<string | null>(null)
   const [customSavePending, setCustomSavePending] = useState(false)
@@ -286,6 +297,8 @@ export function TransactionFormDialog({
           : defaultScheduleType ?? seriesDefaults.schedule_type,
       recurrence_configured: Boolean(transaction?.series) && !isEditingOccurrence,
       settled: transaction?.status === 'settled',
+      settled_date: getLatestSettlementDate(transaction?.settlements ?? []),
+      settlement_changed: false,
       auto_settle_on_due_date: transaction?.auto_settle_on_due_date ?? false,
       notes: transaction?.notes ?? '',
       ...initialValues,
@@ -1222,7 +1235,7 @@ export function TransactionFormDialog({
           >
             <FormField
               id="transaction-amount"
-              label={showInstallments ? amountMode === 'total' ? 'Valor total' : 'Valor da parcela' : 'Valor'}
+              label={isEditingOccurrence && settled ? 'Valor pago' : showInstallments ? amountMode === 'total' ? 'Valor total' : 'Valor da parcela' : 'Valor'}
               error={errors.amount?.message}
             >
               <Controller
@@ -1566,6 +1579,56 @@ export function TransactionFormDialog({
               />
             )}
           />
+        )}
+
+        {isEditingOccurrence && !isPayrollDeduction && paymentMethod !== 'credit' && (
+          <>
+            <Controller
+              control={form.control}
+              name="settled"
+              render={({ field }) => (
+                <SwitchField
+                  label="Parcela paga"
+                  description="Registra o pagamento desta ocorrência, inclusive de forma antecipada."
+                  checked={field.value}
+                  onCheckedChange={(checked) => {
+                    field.onChange(checked)
+                    form.setValue('settlement_changed', true, { shouldDirty: true })
+                    if (checked && !form.getValues('settled_date')) {
+                      form.setValue('settled_date', getLocalDate(), {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
+                  }}
+                />
+              )}
+            />
+            {settled && (
+              <FormField
+                id="transaction-settled-date"
+                label="Data do pagamento"
+                error={errors.settled_date?.message}
+              >
+                <Controller
+                  control={form.control}
+                  name="settled_date"
+                  render={({ field }) => (
+                    <DatePicker
+                      id="transaction-settled-date"
+                      value={field.value ?? ''}
+                      onValueChange={(value) => {
+                        field.onChange(value)
+                        form.setValue('settlement_changed', true, { shouldDirty: true })
+                      }}
+                      ref={field.ref}
+                      aria-invalid={Boolean(errors.settled_date)}
+                    />
+                  )}
+                />
+              </FormField>
+            )}
+          </>
         )}
 
         {canAutoSettleOnDueDate && (
