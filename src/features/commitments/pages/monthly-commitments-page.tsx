@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarDays, CheckCircle2, CircleCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useAccounts } from '@/features/accounts/hooks/use-accounts'
 import { CommitmentCard } from '@/features/commitments/components/commitment-card'
 import { CommitmentItemOpenDialog } from '@/features/commitments/components/commitment-item-open-dialog'
 import { CommitmentsSidePanel } from '@/features/commitments/components/commitments-side-panel'
@@ -62,6 +63,7 @@ export function MonthlyCommitmentsPage({ userId }: Props) {
     useState<InvoiceSettlementRequest | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const entryAction = useCommitmentEntryAction(userId)
+  const accountsQuery = useAccounts(userId)
   const query = useQuery({
     queryKey: ['monthly-commitments', userId, monthStart],
     queryFn: () => getMonthlyCommitments(userId, monthStart),
@@ -70,6 +72,12 @@ export function MonthlyCommitmentsPage({ userId }: Props) {
   const lastSupportedMonthStart = getLastSupportedMonthStart()
   const canGoNext = monthStart < lastSupportedMonthStart
   const items = query.data?.items ?? []
+  const bankAccountsById = new Map(
+    (accountsQuery.data?.bankAccounts ?? []).map((account) => [account.id, account]),
+  )
+  const cardAccountsById = new Map(
+    (accountsQuery.data?.cardAccounts ?? []).map((account) => [account.id, account]),
+  )
   const scheduledItems = query.data?.scheduledItems ?? items
   const completedItems = items.filter(isCommitmentCompleted)
   const openItems = items.filter((item) => !isCommitmentCompleted(item))
@@ -274,6 +282,21 @@ export function MonthlyCommitmentsPage({ userId }: Props) {
               {actionError}
             </p>
           )}
+          {accountsQuery.isError && items.some(
+            (item) => item.sourceType === 'invoice' || item.sourceType === 'invoice_payment',
+          ) && (
+            <div role="alert" className="mb-3 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+              Não foi possível carregar os logos das contas.
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => void accountsQuery.refetch()}
+              >
+                Tentar novamente
+              </Button>
+            </div>
+          )}
           {query.isError ? (
             <div className="rounded-2xl border border-expense/20 bg-gradient-to-br from-expense/[0.04] via-card to-card p-6 text-center shadow-sm">
               <p role="alert" className="text-sm text-destructive">
@@ -371,20 +394,28 @@ export function MonthlyCommitmentsPage({ userId }: Props) {
             )
           ) : (
             <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {visibleItems.map((item) => (
-                <CommitmentCard
-                  key={item.id}
-                  item={item}
-                  today={today}
-                  dueSoon={isCommitmentDueSoon(item, today)}
-                  selected={selectedItemId === item.id}
-                  actionPending={entryAction.isPending}
-                  onSelect={() => selectItem(item.id)}
-                  onOpen={() => openItem(item)}
-                  onSettle={(settledDate) => void settleItem(item, settledDate)}
-                  onReactivate={() => void reactivateItem(item)}
-                />
-              ))}
+              {visibleItems.map((item) => {
+                const cardId = item.invoice?.card_account_id ?? item.invoiceCardAccountId
+                const bankId = cardId ? cardAccountsById.get(cardId)?.bank_account_id : null
+                const invoiceBankAccount = bankId ? bankAccountsById.get(bankId) ?? null : null
+
+                return (
+                  <CommitmentCard
+                    key={item.id}
+                    item={item}
+                    userId={userId}
+                    invoiceBankAccount={invoiceBankAccount}
+                    today={today}
+                    dueSoon={isCommitmentDueSoon(item, today)}
+                    selected={selectedItemId === item.id}
+                    actionPending={entryAction.isPending}
+                    onSelect={() => selectItem(item.id)}
+                    onOpen={() => openItem(item)}
+                    onSettle={(settledDate) => void settleItem(item, settledDate)}
+                    onReactivate={() => void reactivateItem(item)}
+                  />
+                )
+              })}
             </div>
           )}
         </section>

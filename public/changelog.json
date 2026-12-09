@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "sequence": 2,
+      "version": "2.2",
+      "date": "2026-12-09",
+      "sections": [
+        {
+          "title": "Melhorias",
+          "items": [
+            "Cards de fatura em Compromissos exibem o logo da conta como marca-d'água.",
+            "Demais compromissos exibem o ícone da categoria como marca-d'água."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 1,
       "version": "2.1",
       "date": "2026-12-09",

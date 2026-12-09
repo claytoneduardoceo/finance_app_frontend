@@ -49,8 +49,17 @@ export function useCategories(userId: string) {
           return restoreBaseCategory(mutation.baseCategory)
       }
     },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey })
+    onSettled: async (_data, _error, mutation) => {
+      const queries = [queryClient.invalidateQueries({ queryKey })]
+      if (
+        mutation.kind === 'update' &&
+        ('icon' in mutation.changes || 'name' in mutation.changes)
+      ) {
+        queries.push(
+          queryClient.invalidateQueries({ queryKey: ['monthly-commitments', userId] }),
+        )
+      }
+      await Promise.all(queries)
     },
   })
 

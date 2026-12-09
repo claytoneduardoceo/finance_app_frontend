@@ -38,6 +38,8 @@ function renderCommitmentCard(
       <MantineProvider>
         <CommitmentCard
           item={createItem(dueDate)}
+          userId="user-1"
+          invoiceBankAccount={null}
           today={today}
           dueSoon={false}
           selected={selected}

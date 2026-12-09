@@ -32,7 +32,7 @@ type MonthlyTransaction = {
   }
   bank_account: { name: string } | null
   card_account: { name: string } | null
-  category: { name: string } | null
+  category: { name: string; icon: string } | null
   settlements: Array<{
     amount: number
     settled_at: string
@@ -58,7 +58,7 @@ type SettlementActivity = {
     payment_method: string | null
     bank_account: { name: string } | null
     card_account: { name: string } | null
-    category: { name: string } | null
+    category: { name: string; icon: string } | null
     series: {
       is_active: boolean
       auto_settle_on_due_date: boolean
@@ -73,6 +73,7 @@ type InvoicePaymentActivity = {
   amount: number
   paid_at: string
   invoice: {
+    card_account_id: string
     due_date: string
     card_account: { name: string; institution_name: string }
   }
@@ -197,6 +198,7 @@ function toDueTransactionItem(
     title: transaction.name,
     detail: parentDetail,
     categoryName: transaction.category?.name,
+    categoryIcon: transaction.category?.icon,
     accountName: getAccountName(transaction),
     paymentMethod: transaction.payment_method,
     recurrenceDetail: getRecurrenceDetail(transaction),
@@ -260,7 +262,7 @@ export async function getMonthlyCommitments(
     ),
     bank_account:bank_accounts!transactions_bank_account_same_user_fkey(name),
     card_account:card_accounts!transactions_card_account_same_user_fkey(name),
-    category:categories!transactions_category_same_user_fkey(name),
+    category:categories!transactions_category_same_user_fkey(name,icon),
     settlements:transaction_settlements!transaction_settlements_transaction_same_user_fkey(
       amount,settled_at,is_automatic
     ),
@@ -288,7 +290,7 @@ export async function getMonthlyCommitments(
             id,name,direction,due_date,series_id,payment_method,
             bank_account:bank_accounts!transactions_bank_account_same_user_fkey(name),
             card_account:card_accounts!transactions_card_account_same_user_fkey(name),
-            category:categories!transactions_category_same_user_fkey(name),
+            category:categories!transactions_category_same_user_fkey(name,icon),
             series:recurring_series!transactions_series_same_user_fkey(
               is_active,auto_settle_on_due_date,auto_settle_from
             )
@@ -314,7 +316,7 @@ export async function getMonthlyCommitments(
         .select(`
           id,invoice_id,amount,paid_at,
           invoice:credit_card_invoices!credit_card_invoice_payments_invoice_same_user_fkey!inner(
-            due_date,
+            card_account_id,due_date,
             card_account:card_accounts!credit_card_invoices_card_same_user_fkey(name,institution_name)
           )
         `)
@@ -447,6 +449,7 @@ export async function getMonthlyCommitments(
         transaction.bank_account?.name ?? transaction.card_account?.name,
       ].filter(Boolean).join(' · '),
       categoryName: transaction.category?.name,
+      categoryIcon: transaction.category?.icon,
       accountName: transaction.bank_account?.name ?? transaction.card_account?.name,
       paymentMethod: transaction.payment_method,
       amount,
@@ -490,6 +493,7 @@ export async function getMonthlyCommitments(
       id: `invoice-payment:${invoiceId}`,
       sourceId: invoiceId,
       sourceType: 'invoice_payment',
+      invoiceCardAccountId: latestPayment.invoice.card_account_id,
       date: getSaoPauloDate(latestPayment.paid_at),
       paidDate: getSaoPauloDate(latestPayment.paid_at),
       direction: 'expense',

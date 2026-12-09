@@ -9,7 +9,11 @@ import {
   Zap,
 } from 'lucide-react'
 import { formatCurrency } from '@/features/accounts/account-utils'
+import type { BankAccount } from '@/features/accounts/accounts-service'
+import { AccountLogoWatermark } from '@/features/accounts/components/account-logo-watermark'
 import { Tooltip } from '@/components/ui/tooltip'
+import { Watermark } from '@/components/ui/watermark'
+import { CategoryIcon } from '@/features/categories/category-icon'
 import { CommitmentActionReveal } from '@/features/commitments/components/commitment-action-reveal'
 import {
   getRemainingCommitmentAmount,
@@ -19,6 +23,11 @@ import type { MonthlyCommitmentItem } from '@/features/commitments/monthly-commi
 
 type Props = {
   item: MonthlyCommitmentItem
+  userId: string
+  invoiceBankAccount: Pick<
+    BankAccount,
+    'color' | 'image_source' | 'image_key' | 'image_path'
+  > | null
   today: string
   dueSoon: boolean
   selected: boolean
@@ -42,6 +51,9 @@ const paymentMethodLabels: Record<string, string> = {
   pix: 'Pix',
 }
 
+const watermarkClassName =
+  'aspect-square h-full w-auto translate-x-0 overflow-visible sm:h-full sm:w-auto lg:h-full lg:w-auto [&>div]:opacity-5'
+
 function formatShortDate(date: string) {
   return new Intl.DateTimeFormat('pt-BR', {
     day: '2-digit',
@@ -62,6 +74,8 @@ function getCommitmentIcon(
 
 export function CommitmentCard({
   item,
+  userId,
+  invoiceBankAccount,
   today,
   dueSoon,
   selected,
@@ -158,7 +172,7 @@ export function CommitmentCard({
           ? 'concluído'
           : `restante ${formatCurrency(remaining)}`
       }`}
-      className={`group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl ${cardBorderClassName} ${futureCardClassName} bg-card bg-gradient-to-br ${cardToneClassName} p-4 shadow-sm shadow-primary/[0.035] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/[0.07] motion-reduce:transform-none motion-reduce:transition-none sm:p-5 ${
+      className={`group relative isolate flex h-full min-w-0 flex-col overflow-hidden rounded-2xl ${cardBorderClassName} ${futureCardClassName} bg-card bg-gradient-to-br ${cardToneClassName} p-4 shadow-sm shadow-primary/[0.035] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/[0.07] motion-reduce:transform-none motion-reduce:transition-none sm:p-5 ${
         selected
           ? 'shadow-2xl shadow-primary/25'
           : ''
@@ -166,6 +180,21 @@ export function CommitmentCard({
       selected={selected}
       onSelect={onSelect}
     >
+      {item.sourceType === 'invoice' || item.sourceType === 'invoice_payment' ? (
+        <AccountLogoWatermark
+          account={invoiceBankAccount}
+          userId={userId}
+          className={`${watermarkClassName} [&_img]:size-full`}
+          fallback={<CreditCard className="size-full" strokeWidth={0.75} />}
+        />
+      ) : (
+        <Watermark className={watermarkClassName}>
+          <CategoryIcon
+            name={item.categoryIcon ?? 'Ellipsis'}
+            className="size-full [stroke-width:0.75]"
+          />
+        </Watermark>
+      )}
       <span
         className={`absolute inset-y-4 left-0 w-1 rounded-r-full ${
           overdue

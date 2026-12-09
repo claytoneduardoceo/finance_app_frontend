@@ -20,6 +20,7 @@ export type MonthlyCommitmentItem = {
   title: string
   detail: string
   categoryName?: string | null
+  categoryIcon?: string | null
   accountName?: string | null
   paymentMethod?: string | null
   recurrenceDetail?: string | null
@@ -31,6 +32,7 @@ export type MonthlyCommitmentItem = {
   status?: string
   children?: MonthlyCommitmentChild[]
   invoice?: CreditCardInvoiceRow
+  invoiceCardAccountId?: string
   settlementIds?: string[]
 }
 
