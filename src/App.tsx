@@ -8,7 +8,7 @@ function App() {
 
   return (
     <>
-      <AppBrand />
+      <AppBrand userId={user?.id ?? null} />
       {isLoading ? (
         <main className="grid min-h-screen place-items-center bg-background text-foreground">
           <p role="status" className="text-sm text-muted-foreground">

@@ -283,7 +283,7 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
           activeView !== 'overview' ? 'w-auto' : 'mx-auto max-w-7xl'
         }`}
       >
-        <header className="flex min-h-12 items-center justify-between gap-3 pb-5 pt-16 sm:pt-20 lg:py-7">
+        <header className="flex min-h-12 items-center justify-between gap-3 pb-5 pt-20 sm:pt-24 lg:py-7">
           <div className="flex min-w-0 max-w-xl flex-1 items-center gap-2">
             <DashboardMobileNavigationTrigger
               open={isMobileNavigationOpen}

@@ -121,7 +121,7 @@ export function DashboardSidebar({
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 overflow-y-auto border-r border-border bg-card px-5 py-7 lg:flex lg:flex-col">
       <nav
         aria-label="Navegação principal"
-        className="mt-12 flex min-h-0 flex-1 flex-col gap-4"
+        className="mt-16 flex min-h-0 flex-1 flex-col gap-4"
       >
         <div
           role="separator"

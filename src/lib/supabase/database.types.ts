@@ -719,6 +719,9 @@ isOneToOne: false
 "mark_automation_candidate_read":
 { Args: { "p_candidate_id": string }; Returns: undefined
                            },
+"mark_changelog_release_read":
+{ Args: { "p_sequence": number }; Returns: number
+                           },
 "materialize_payroll_income":
 { Args: { "p_income_id": string }; Returns: undefined
                            },

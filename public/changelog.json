@@ -1,0 +1,29 @@
+{
+  "releases": [
+    {
+      "sequence": 1,
+      "version": "2.1",
+      "date": "2026-12-09",
+      "sections": [
+        {
+          "title": "Novidades",
+          "items": [
+            "Histórico de atualizações disponível junto à versão do aplicativo."
+          ]
+        },
+        {
+          "title": "Melhorias",
+          "items": [
+            "Mensagens bancárias claramente promocionais são registradas nos logs sem gerar pendências."
+          ]
+        },
+        {
+          "title": "Correções",
+          "items": [
+            "Faturas mantêm seu mês de referência quando o vencimento é ajustado para outro mês."
+          ]
+        }
+      ]
+    }
+  ]
+}

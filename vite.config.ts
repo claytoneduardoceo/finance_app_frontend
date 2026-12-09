@@ -1,15 +1,29 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
+import { changelogSchema } from './src/features/changelog/changelog-schema.ts'
+
+const changelog = changelogSchema.parse(
+  JSON.parse(readFileSync(new URL('./public/changelog.json', import.meta.url), 'utf8')),
+)
 
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
+      workbox: {
+        globIgnores: ['**/changelog.json'],
+        runtimeCaching: [{
+          urlPattern: ({ url, sameOrigin }) => sameOrigin &&
+            url.pathname.endsWith('/changelog.json'),
+          handler: 'NetworkOnly',
+        }],
+      },
       manifest: {
         name: 'Finances Evolution',
         short_name: 'Finances',
@@ -29,6 +43,9 @@ export default defineConfig({
       },
     }),
   ],
+  define: {
+    __APP_CHANGELOG__: JSON.stringify(changelog),
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
