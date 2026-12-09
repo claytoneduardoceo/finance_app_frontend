@@ -5,6 +5,7 @@ export type CreditCardInvoiceRow = Pick<
   | 'id'
   | 'card_account_id'
   | 'period_start'
+  | 'reference_month'
   | 'closing_date'
   | 'due_date'
   | 'due_date_override'

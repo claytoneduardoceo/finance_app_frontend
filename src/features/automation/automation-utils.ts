@@ -59,6 +59,8 @@ export function getAutomationProcessingErrorLabel(code: string): string {
       return 'Duplicado ignorado automaticamente'
     case 'reversal_matched':
       return 'Compra original cancelada após conciliação'
+    case 'non_financial_ignored':
+      return 'Mensagem sem movimentação financeira ignorada'
     default:
       return code
   }

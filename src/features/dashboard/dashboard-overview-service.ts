@@ -1,5 +1,8 @@
 import { getCurrentMonthStart, getMonthRange, getNextMonth, getMonthlyCommitments } from '@/features/commitments/monthly-commitments-service'
-import { getCreditCardInvoicesDueBetween } from '@/features/invoices/invoice-service'
+import {
+  getCreditCardInvoicesByReferenceMonth,
+  getCreditCardInvoicesDueBetween,
+} from '@/features/invoices/invoice-service'
 import type {
   CreditCardInvoiceRow,
 } from '@/features/invoices/invoice-types'
@@ -46,7 +49,13 @@ export async function getDashboardCreditInvoices(
     { p_through_date: throughDate },
   )
   if (error) throw error
-  return getCreditCardInvoicesDueBetween(userId, start, endExclusive)
+  const [referenceInvoices, dueInvoices] = await Promise.all([
+    getCreditCardInvoicesByReferenceMonth(userId, start, endExclusive),
+    getCreditCardInvoicesDueBetween(userId, start, endExclusive),
+  ])
+  return [...new Map(
+    [...referenceInvoices, ...dueInvoices].map((invoice) => [invoice.id, invoice]),
+  ).values()]
 }
 
 export async function getDashboardExpenseEntries(

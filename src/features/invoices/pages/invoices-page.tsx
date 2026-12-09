@@ -15,7 +15,7 @@ import { InvoiceDueDateDialog } from '@/features/invoices/components/invoice-due
 import { InvoiceItemsBreakdown } from '@/features/invoices/components/invoice-items-breakdown'
 import { InvoicePaymentDialog } from '@/features/invoices/components/invoice-payment-dialog'
 import { InvoiceSummaryPanel } from '@/features/invoices/components/invoice-summary-panel'
-import { getCreditCardInvoicesDueBetween } from '@/features/invoices/invoice-service'
+import { getCreditCardInvoicesByReferenceMonth } from '@/features/invoices/invoice-service'
 import {
   getInvoiceTotals,
   type CreditCardInvoiceRow,
@@ -62,8 +62,8 @@ function getHistoryPoints(
       .filter(
         (invoice) =>
           invoice.card_account_id === selectedAccountId &&
-          invoice.due_date >= historyMonthStart &&
-          invoice.due_date < historyMonthEnd,
+          invoice.reference_month >= historyMonthStart &&
+          invoice.reference_month < historyMonthEnd,
       )
       .reduce((sum, invoice) => sum + getInvoiceTotals(invoice).total, 0)
 
@@ -108,14 +108,14 @@ export function InvoicesPage({ userId }: Props) {
   const historyEnd = getNextMonth(monthStart, 3)
   const invoicesQuery = useQuery({
     queryKey: ['credit-card-invoices', userId, 'month-view', monthStart],
-    queryFn: () => getCreditCardInvoicesDueBetween(userId, historyStart, historyEnd),
+    queryFn: () => getCreditCardInvoicesByReferenceMonth(userId, historyStart, historyEnd),
   })
 
   const accountsData = accountsQuery.data
   const invoices = invoicesQuery.data ?? []
   const monthEnd = getNextMonth(monthStart, 1)
   const monthInvoices = invoices.filter(
-    (invoice) => invoice.due_date >= monthStart && invoice.due_date < monthEnd,
+    (invoice) => invoice.reference_month >= monthStart && invoice.reference_month < monthEnd,
   )
   const accountsWithInvoices = new Set(
     invoices.map((invoice) => invoice.card_account_id),
@@ -253,7 +253,7 @@ export function InvoicesPage({ userId }: Props) {
                   <div className="rounded-lg bg-card p-6 shadow-card">
                     <p className="font-medium">Nenhuma fatura neste mês</p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      Não há fatura com vencimento em {getMonthLabel(monthStart)} para esta conta.
+                      Não há fatura de {getMonthLabel(monthStart)} para esta conta.
                     </p>
                   </div>
                 )}

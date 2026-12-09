@@ -23,9 +23,8 @@ export function OverviewInvoiceSummaryCard({
   onRetry: () => void
   onOpenInvoices: () => void
 }) {
-  const monthKey = monthStart.slice(0, 7)
   const currentInvoices = (invoices ?? []).filter(
-    (invoice) => invoice.due_date.slice(0, 7) === monthKey,
+    (invoice) => invoice.reference_month === monthStart,
   )
   const totals = currentInvoices.reduce(
     (result, invoice) => {
@@ -42,7 +41,7 @@ export function OverviewInvoiceSummaryCard({
   return (
     <OverviewPanel
       title="Faturas de crédito"
-      description="Compras em todos os cartões, agrupadas pelo vencimento."
+      description="Compras em todos os cartões, agrupadas pelo mês da fatura."
       className="flex max-h-[34rem] min-h-[26rem] flex-col"
       bodyClassName="flex min-h-0 flex-1 flex-col"
       action={
@@ -66,7 +65,7 @@ export function OverviewInvoiceSummaryCard({
       ) : isPending ? (
         <OverviewLoadingState label="Carregando faturas do mês" />
       ) : currentInvoices.length === 0 ? (
-        <OverviewEmptyState message="Nenhuma fatura com vencimento neste mês." />
+        <OverviewEmptyState message="Nenhuma fatura para este mês." />
       ) : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-2">

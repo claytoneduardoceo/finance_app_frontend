@@ -45,6 +45,8 @@ function invoice(
     period_start: dueDate.slice(0, 7) + '-01',
     closing_date: dueDate,
     due_date: dueDate,
+    due_date_override: null,
+    reference_month: `${dueDate.slice(0, 7)}-01`,
     card_account: { name: 'Cartão', institution_name: 'Banco' },
     items,
     payments: [],

@@ -140,7 +140,8 @@ export function AutomationLogs({ userId }: AutomationLogsProps) {
                   <span
                     className={`rounded-sm px-2 py-1 text-xs ${
                       item.error_code === 'duplicate_ignored' ||
-                      item.error_code === 'reversal_matched'
+                      item.error_code === 'reversal_matched' ||
+                      item.error_code === 'non_financial_ignored'
                         ? 'bg-muted text-muted-foreground'
                         : 'bg-destructive/10 text-destructive'
                     }`}
@@ -152,6 +153,7 @@ export function AutomationLogs({ userId }: AutomationLogsProps) {
               {item.error_code && ![
                 'duplicate_ignored',
                 'reversal_matched',
+                'non_financial_ignored',
               ].includes(item.error_code) && (
                 <div
                   role="alert"

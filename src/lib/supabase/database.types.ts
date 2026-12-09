@@ -319,14 +319,14 @@ isOneToOne: false
                   ]
                 },"credit_card_invoices": {
                   Row: {
-                    "card_account_id": string,"closing_date": string,"closing_day": number,"created_at": string,"due_date": string,"due_date_override": string | null,"due_date_rule": NonNullable<Json>,"due_day": number,"id": string,"period_start": string,"updated_at": string,"user_id": string
+                    "card_account_id": string,"closing_date": string,"closing_day": number,"created_at": string,"due_date": string,"due_date_override": string | null,"due_date_rule": NonNullable<Json>,"due_day": number,"id": string,"period_start": string,"reference_month": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "card_account_id": string,"closing_date": string,"closing_day": number,"created_at"?: string,"due_date": string,"due_date_override"?: string | null,"due_date_rule": NonNullable<Json>,"due_day": number,"id"?: string,"period_start": string,"updated_at"?: string,"user_id"?: string
+                    "card_account_id": string,"closing_date": string,"closing_day": number,"created_at"?: string,"due_date": string,"due_date_override"?: string | null,"due_date_rule": NonNullable<Json>,"due_day": number,"id"?: string,"period_start": string,"reference_month": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "card_account_id"?: string,"closing_date"?: string,"closing_day"?: number,"created_at"?: string,"due_date"?: string,"due_date_override"?: string | null,"due_date_rule"?: NonNullable<Json>,"due_day"?: number,"id"?: string,"period_start"?: string,"updated_at"?: string,"user_id"?: string
+                    "card_account_id"?: string,"closing_date"?: string,"closing_day"?: number,"created_at"?: string,"due_date"?: string,"due_date_override"?: string | null,"due_date_rule"?: NonNullable<Json>,"due_day"?: number,"id"?: string,"period_start"?: string,"reference_month"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -623,6 +623,9 @@ isOneToOne: false
 "credit_card_invoice_due_date":
 { Args: { "p_closing_date": string,"p_schedule_rule": Json,"p_user_id": string }; Returns: string
                            },
+"credit_card_invoice_reference_month":
+{ Args: { "p_closing_date": string,"p_schedule_rule": Json,"p_user_id": string }; Returns: string
+                           },
 "credit_installment_due_date":
 { Args: { "p_closing_day": number,"p_due_day": number,"p_installment_number": number,"p_purchase_date": string }; Returns: string
                            },
@@ -639,6 +642,9 @@ isOneToOne: false
                            },
 "finalize_automation_ignored_processing":
 { Args: { "p_bank_account_id": string,"p_bank_card_id": string,"p_claim_id": string,"p_event_id": string,"p_expected_amount": number,"p_expected_date": string,"p_matched_transaction_id": string,"p_reason": string,"p_request_log_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"finalize_automation_non_financial_processing":
+{ Args: { "p_claim_id": string,"p_event_id": string,"p_request_log_id": string,"p_user_id": string }; Returns: undefined
                            },
 "finalize_automation_processing":
 { Args: { "p_bank_card_id": string,"p_candidate_type": string,"p_claim_id": string,"p_event_id": string,"p_extracted_data": Json,"p_missing_fields": (string)[],"p_processing_status": string,"p_request_log_id": string,"p_transaction_input": Json,"p_user_id": string }; Returns: {

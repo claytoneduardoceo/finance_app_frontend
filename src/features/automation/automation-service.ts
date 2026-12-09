@@ -492,7 +492,7 @@ export type AutomationSimulationResult = {
   candidateId?: string
   transactionId?: string | null
   status: 'inserted' | 'needs_context' | 'ignored' | 'failed'
-  reason?: 'duplicate_ignored' | 'reversal_matched'
+  reason?: 'duplicate_ignored' | 'reversal_matched' | 'non_financial_ignored'
   errorCode?: string
 }
 
@@ -531,7 +531,8 @@ export async function simulateAutomationEntry(
       ? { transactionId: data.transactionId }
       : {}),
     ...(data.reason === 'duplicate_ignored' ||
-      data.reason === 'reversal_matched'
+      data.reason === 'reversal_matched' ||
+      data.reason === 'non_financial_ignored'
       ? { reason: data.reason }
       : {}),
     ...(typeof data.errorCode === 'string' ? { errorCode: data.errorCode } : {}),

@@ -2,7 +2,7 @@ import { createSupabaseClient } from '@/lib/supabase/client'
 import type { CreditCardInvoiceRow } from '@/features/invoices/invoice-types'
 
 const invoiceSelectFields = `
-  id,card_account_id,period_start,closing_date,due_date,due_date_override,
+  id,card_account_id,period_start,closing_date,due_date,due_date_override,reference_month,
   card_account:card_accounts!credit_card_invoices_card_same_user_fkey(name,institution_name),
   items:transactions!transactions_credit_card_invoice_same_user_fkey(
     id,name,amount,status,charge_date,due_date,recurrence_sequence,
@@ -100,6 +100,25 @@ export async function getCreditCardInvoicesDueBefore(
       .eq('user_id', userId)
       .lt('due_date', endExclusive)
       .order('due_date', { ascending: true })
+      .order('id')
+      .range(from, to),
+  )
+}
+
+export async function getCreditCardInvoicesByReferenceMonth(
+  userId: string,
+  start: string,
+  endExclusive: string,
+): Promise<CreditCardInvoiceRow[]> {
+  return getAllPages<CreditCardInvoiceRow>((from, to) =>
+    createSupabaseClient()
+      .from('credit_card_invoices')
+      .select(invoiceSelectFields)
+      .eq('user_id', userId)
+      .gte('reference_month', start)
+      .lt('reference_month', endExclusive)
+      .order('reference_month', { ascending: true })
+      .order('closing_date', { ascending: true })
       .order('id')
       .range(from, to),
   )

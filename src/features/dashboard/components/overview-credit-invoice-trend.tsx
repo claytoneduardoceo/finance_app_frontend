@@ -59,7 +59,7 @@ export function OverviewCreditInvoiceTrend({
   return (
     <OverviewPanel
       title="Evolução das faturas"
-      description="Vencimento por mês · total e composição exclusiva de compras no crédito."
+      description="Mês de referência · total e composição exclusiva de compras no crédito."
     >
       {isError ? (
         <OverviewErrorState

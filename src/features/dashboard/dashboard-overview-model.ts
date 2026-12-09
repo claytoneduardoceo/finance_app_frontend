@@ -136,7 +136,7 @@ export function buildInvoiceTrendPoints(
   )
 
   for (const invoice of invoices) {
-    const point = points.get(`${invoice.due_date.slice(0, 7)}-01`)
+    const point = points.get(invoice.reference_month)
     if (!point) continue
 
     let invoiceCents = 0

@@ -131,7 +131,11 @@ export function AutomationSimulator({ userId }: AutomationSimulatorProps) {
                 : mutation.data.status === 'ignored'
                   ? mutation.data.reason === 'reversal_matched'
                     ? 'A compra original correspondente foi cancelada.'
-                    : 'Entrada duplicada ignorada automaticamente.'
+                    : mutation.data.reason === 'non_financial_ignored'
+                      ? 'Mensagem sem movimentação financeira ignorada.'
+                      : mutation.data.reason === 'duplicate_ignored'
+                        ? 'Entrada duplicada ignorada automaticamente.'
+                        : 'Entrada ignorada. Consulte os logs para detalhes.'
                   : 'Entrada registrada para revisão de contexto.'}
             </p>
           )}
