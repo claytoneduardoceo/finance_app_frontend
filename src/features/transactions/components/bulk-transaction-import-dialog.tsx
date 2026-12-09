@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileUp, GitMerge, LoaderCircle, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -22,6 +22,16 @@ import type { BulkTransactionImportItem } from '@/features/transactions/bulk-tra
 import { BulkTransactionImportItemEditor } from '@/features/transactions/components/bulk-transaction-import-item-editor'
 import { ImportReviewGroup } from '@/features/import-review/components/import-review-group'
 import { AutomationExceptionMappingDialog } from '@/features/automation/components/automation-exception-mapping-dialog'
+import {
+  getAutomationExceptionRules,
+  type AutomationExceptionRuleWithTargets,
+} from '@/features/automation/automation-service'
+import {
+  findPossibleInvoiceDuplicates,
+  type PossibleInvoiceDuplicate,
+} from '@/features/transactions/bulk-transaction-import-duplicates'
+import { BulkTransactionImportDuplicates } from '@/features/transactions/components/bulk-transaction-import-duplicates'
+import { formatCurrency, formatDate } from '@/features/accounts/account-utils'
 
 type Props = {
   userId: string
@@ -29,6 +39,8 @@ type Props = {
   onOpenChange: (open: boolean) => void
   initialBankAccountId?: string
   initialCreditAccountId?: string
+  initialInvoiceId?: string
+  initialReferenceMonth?: string
 }
 
 function getErrorMessage(error: unknown) {
@@ -43,6 +55,8 @@ export function BulkTransactionImportDialog({
   onOpenChange,
   initialBankAccountId = '',
   initialCreditAccountId = '',
+  initialInvoiceId,
+  initialReferenceMonth,
 }: Props) {
   const queryClient = useQueryClient()
   const accountsQuery = useAccounts(userId)
@@ -50,6 +64,11 @@ export function BulkTransactionImportDialog({
   const [bankAccountId, setBankAccountId] = useState(initialBankAccountId)
   const [creditAccountId, setCreditAccountId] =
     useState(initialCreditAccountId)
+  const mappingsQuery = useQuery({
+    queryKey: ['automation-exception-rules', userId],
+    queryFn: () => getAutomationExceptionRules(userId),
+    enabled: open && Boolean(creditAccountId),
+  })
   const [source, setSource] = useState('')
   const [fileName, setFileName] = useState('')
   const [items, setItems] = useState<BulkTransactionImportItem[]>([])
@@ -62,6 +81,11 @@ export function BulkTransactionImportDialog({
   const [mappingDescription, setMappingDescription] = useState<string | null>(null)
   const [reviewedGroups, setReviewedGroups] = useState<string[]>([])
   const [expandedGroups, setExpandedGroups] = useState<string[]>([])
+  const [reviewStage, setReviewStage] = useState<'duplicates' | 'one_off' | 'installments'>('one_off')
+  const [duplicates, setDuplicates] = useState<PossibleInvoiceDuplicate[]>([])
+  const [discardKeys, setDiscardKeys] = useState<string[]>([])
+  const [discardedItems, setDiscardedItems] = useState<BulkTransactionImportItem[]>([])
+  const [analysisComplete, setAnalysisComplete] = useState(false)
   const accounts = accountsQuery.data?.bankAccounts.filter(
     (account) => account.is_active && account.account_type !== 'benefits',
   ) ?? []
@@ -80,9 +104,18 @@ export function BulkTransactionImportDialog({
     [categoriesQuery.data?.categories],
   )
   const selectedCount = items.filter((item) => item.include).length
+  const stagedReview = isCreditMode
+  const visibleItems = stagedReview
+    ? items.filter((item) =>
+        reviewStage === 'installments'
+          ? item.installment_count !== null
+          : item.installment_count === null,
+      )
+    : items
+  const visibleSelectedCount = visibleItems.filter((item) => item.include).length
   const reviewGroups = useMemo(() => {
     const groups = new Map<string, BulkTransactionImportItem[]>()
-    for (const item of items) {
+    for (const item of visibleItems) {
       const key = item.category_id ?? '__uncategorized__'
       groups.set(key, [...(groups.get(key) ?? []), item])
     }
@@ -100,7 +133,7 @@ export function BulkTransactionImportDialog({
       .sort((left, right) =>
         left.label.localeCompare(right.label, 'pt-BR'),
       )
-  }, [categories, items])
+  }, [categories, visibleItems])
   const allReady = items
     .filter((item) => item.include)
     .every((item) =>
@@ -126,6 +159,8 @@ export function BulkTransactionImportDialog({
       setSource(parsed.text)
       setFileName(file.name)
       setItems([])
+      setAnalysisComplete(false)
+      setDiscardedItems([])
     } catch (readError) {
       setError(getErrorMessage(readError))
     } finally {
@@ -141,18 +176,47 @@ export function BulkTransactionImportDialog({
     setIsAnalyzing(true)
     setError(null)
     setSuccess(null)
+    setAnalysisComplete(false)
+    setDuplicates([])
+    setDiscardKeys([])
+    setDiscardedItems([])
+    setReviewedGroups([])
+    setExpandedGroups([])
     try {
+      let mappingRules: AutomationExceptionRuleWithTargets[] = []
+      if (isCreditMode) {
+        const result = await mappingsQuery.refetch()
+        if (result.error) throw result.error
+        if (!result.data) throw new Error('Não foi possível carregar os mapeamentos.')
+        mappingRules = result.data
+      }
       const analyzed = await analyzeBulkTransactions({
         source,
         categories,
         creditMode: isCreditMode,
+        mappingRules,
         onProgress: (completed, total) =>
           setAnalysisProgress({ completed, total }),
       })
       if (analyzed.length === 0) {
         throw new Error('Não foi possível identificar lançamentos nesse conteúdo.')
       }
+      const possibleDuplicates = isCreditMode && initialReferenceMonth
+        ? await findPossibleInvoiceDuplicates({
+            userId,
+            cardAccountId: creditAccountId,
+            referenceMonth: initialReferenceMonth,
+            invoiceId: creditAccountId === initialCreditAccountId
+              ? initialInvoiceId
+              : undefined,
+            items: analyzed,
+          })
+        : []
       setItems(analyzed)
+      setDuplicates(possibleDuplicates)
+      setDiscardKeys(possibleDuplicates.map(({ item }) => item.source_key))
+      setReviewStage(possibleDuplicates.length > 0 ? 'duplicates' : 'one_off')
+      setAnalysisComplete(true)
     } catch (analysisError) {
       setError(getErrorMessage(analysisError))
     } finally {
@@ -172,7 +236,13 @@ export function BulkTransactionImportDialog({
       await queryClient.invalidateQueries({ queryKey: ['transactions', userId] })
       await queryClient.invalidateQueries({ queryKey: ['dashboard-overview', userId] })
       await queryClient.invalidateQueries({ queryKey: ['monthly-cash-flow', userId] })
+      if (creditAccountId) {
+        await queryClient.invalidateQueries({ queryKey: ['credit-card-invoices', userId] })
+        await queryClient.invalidateQueries({ queryKey: ['monthly-commitments', userId] })
+      }
       setItems([])
+      setAnalysisComplete(false)
+      setDiscardedItems([])
       setSource('')
       setFileName('')
       setSuccess(`${imported} lançamentos importados com sucesso.`)
@@ -207,25 +277,56 @@ export function BulkTransactionImportDialog({
         >
           Fechar
         </Button>
-        <Button
-          type="button"
-          disabled={
-            isImporting ||
-            selectedCount === 0 ||
-            !allReady ||
-            !bankAccountId
-          }
-          onClick={() => void importItems()}
-        >
-          {isImporting ? (
-            <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
-          ) : (
-            <FileUp size={16} aria-hidden="true" />
-          )}
-          Importar {selectedCount} itens
-        </Button>
+        {stagedReview && reviewStage === 'one_off' ? (
+          <Button type="button" onClick={() => setReviewStage('installments')}>
+            Próximo: parcelados
+          </Button>
+        ) : (
+          <>
+            {stagedReview && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isImporting}
+                onClick={() => setReviewStage('one_off')}
+              >
+                Voltar aos avulsos
+              </Button>
+            )}
+            <Button
+              type="button"
+              disabled={isImporting || selectedCount === 0 || !allReady || !bankAccountId}
+              onClick={() => void importItems()}
+            >
+              {isImporting ? (
+                <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
+              ) : (
+                <FileUp size={16} aria-hidden="true" />
+              )}
+              Importar {selectedCount} itens
+            </Button>
+          </>
+        )}
       </>
     )
+  }
+
+  function confirmDuplicates() {
+    const keys = new Set(discardKeys)
+    setDiscardedItems(items.filter((item) => keys.has(item.source_key)))
+    setItems((current) => current.filter((item) => !keys.has(item.source_key)))
+    setReviewStage('one_off')
+  }
+
+  function clearReview() {
+    setItems([])
+    setAnalysisComplete(false)
+    setDuplicates([])
+    setDiscardKeys([])
+    setDiscardedItems([])
+    setReviewedGroups([])
+    setExpandedGroups([])
+    setReviewStage('one_off')
   }
 
   return (
@@ -241,7 +342,7 @@ export function BulkTransactionImportDialog({
           <Select
             id="bulk-bank-account"
             value={bankAccountId}
-            disabled={isImporting}
+            disabled={isImporting || isAnalyzing}
             options={[
               { value: '', label: 'Selecione a conta' },
               ...accounts.map((account) => ({
@@ -253,7 +354,7 @@ export function BulkTransactionImportDialog({
             onValueChange={(value) => {
               setBankAccountId(value)
               setCreditAccountId('')
-              setItems([])
+              clearReview()
             }}
           />
         </FormField>
@@ -264,7 +365,7 @@ export function BulkTransactionImportDialog({
           <Select
             id="bulk-credit-account"
             value={creditAccountId}
-            disabled={isImporting || !bankAccountId}
+            disabled={isImporting || isAnalyzing || !bankAccountId}
             options={[
               { value: '', label: 'Conta bancária / sem crédito' },
               ...creditAccounts.map((account) => ({
@@ -275,7 +376,7 @@ export function BulkTransactionImportDialog({
             aria-label="Conta de crédito"
             onValueChange={(value) => {
               setCreditAccountId(value)
-              setItems([])
+              clearReview()
             }}
           />
         </FormField>
@@ -288,6 +389,12 @@ export function BulkTransactionImportDialog({
             <p className="mt-1 text-xs text-muted-foreground">
               Use CSV/PDF ou cole mensagens, extratos e listas de lançamentos.
             </p>
+            {isCreditMode && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Mapeamentos globais de descrição e categoria são considerados na análise.
+                Novas regras exigem uma nova análise.
+              </p>
+            )}
           </div>
           <FileDropzone
             accept=".csv,.pdf,text/csv,application/pdf"
@@ -317,7 +424,7 @@ export function BulkTransactionImportDialog({
           placeholder="Cole aqui o conteúdo que será analisado..."
           onChange={(event) => {
             setSource(event.currentTarget.value)
-            setItems([])
+            clearReview()
           }}
         />
         {fileName && (
@@ -350,26 +457,65 @@ export function BulkTransactionImportDialog({
         </Button>
       </section>
 
-      {items.length > 0 && (
+      {analysisComplete && reviewStage === 'duplicates' && (
+        <BulkTransactionImportDuplicates
+          duplicates={duplicates}
+          selectedKeys={discardKeys}
+          onSelectionChange={setDiscardKeys}
+          onContinue={confirmDuplicates}
+        />
+      )}
+
+      {analysisComplete && reviewStage !== 'duplicates' && discardedItems.length > 0 && (
+        <div role="status" className="space-y-2 rounded-md border border-warning/40 bg-warning/5 p-4 text-sm">
+          <p>Os seguintes itens foram desconsiderados pois já existem:</p>
+          <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+            {discardedItems.map((item) => (
+              <li key={item.source_key}>
+                {item.name} · {formatDate(item.date)} · {formatCurrency(Number(item.amount))}
+                {item.installment_count !== null &&
+                  ` · Parcela ${item.installment_number}/${item.installment_count}`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {analysisComplete && reviewStage !== 'duplicates' && items.length === 0 && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Não restaram itens para importar.
+        </p>
+      )}
+
+      {analysisComplete && reviewStage !== 'duplicates' && items.length > 0 && (
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-medium">Revisão dos itens</h2>
+              <h2 className="text-sm font-medium">
+                {stagedReview
+                  ? reviewStage === 'one_off'
+                    ? 'Etapa 1 de 2 · Avulsos'
+                    : 'Etapa 2 de 2 · Parcelados'
+                  : 'Revisão dos itens'}
+              </h2>
               <p className="mt-1 text-xs text-muted-foreground">
                 Confira categoria, valor e data antes de importar.
               </p>
             </div>
             <label className="flex items-center gap-2 text-sm">
               <Checkbox
-                checked={selectedCount === items.length}
+                checked={visibleItems.length > 0 && visibleSelectedCount === visibleItems.length}
                 onChange={(event) => {
                   const include = event.currentTarget.checked
+                  const visibleKeys = new Set(visibleItems.map((item) => item.source_key))
                   setItems((current) =>
-                    current.map((item) => ({ ...item, include })),
+                    current.map((item) =>
+                      visibleKeys.has(item.source_key) ? { ...item, include } : item,
+                    ),
                   )
                 }}
               />
-              Selecionar todos
+              Selecionar todos desta etapa
             </label>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/20 p-3">
@@ -385,9 +531,12 @@ export function BulkTransactionImportDialog({
               {renderImportActions()}
             </div>
           </div>
+          {visibleItems.length === 0 && (
+            <p className="text-sm text-muted-foreground">Nenhum item nesta etapa.</p>
+          )}
           <div className="space-y-3">
             {reviewGroups.map((group) => {
-              const groupKey = group.categoryId ?? 'uncategorized'
+              const groupKey = `${stagedReview ? reviewStage : 'all'}:${group.categoryId ?? 'uncategorized'}`
               const isExpanded = expandedGroups.includes(groupKey)
               const sourceKeys = new Set(
                 group.items.map((item) => item.source_key),

@@ -113,6 +113,34 @@ export function getApplicableAutomationMappings(
   return matches
 }
 
+export function getPotentialAutomationMappings(
+  source: string,
+  rules: AutomationExceptionRuleWithTargets[],
+): AutomationMappingMatch[] {
+  const text = normalizeText(source)
+  return rules
+    .filter((rule) =>
+      rule.enabled && rule.source === null &&
+      rule.match_value.trim() !== '' &&
+      text.includes(normalizeText(rule.match_value)),
+    )
+    .sort((left, right) =>
+      left.priority - right.priority ||
+      left.created_at.localeCompare(right.created_at),
+    )
+    .map((rule) => ({
+      match_value: rule.match_value,
+      match_mode: rule.match_mode,
+      priority: rule.priority,
+      targets: rule.targets.flatMap((target) => {
+        if (!isAutomationTargetType(target.target_type)) return []
+        const value = getTargetValue(target)
+        return value ? [{ target_type: target.target_type, value }] : []
+      }),
+    }))
+    .filter((rule) => rule.targets.length > 0)
+}
+
 export function getMappedAutomationTarget(
   matches: AutomationMappingMatch[],
   targetType: AutomationTargetType,

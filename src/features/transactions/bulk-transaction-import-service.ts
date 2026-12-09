@@ -27,6 +27,7 @@ export async function importBulkTransactions({
       confidence: _confidence,
       reason: _reason,
       source_key: _sourceKey,
+      source_description: _sourceDescription,
       ...input
     } = parsed.data
     return input

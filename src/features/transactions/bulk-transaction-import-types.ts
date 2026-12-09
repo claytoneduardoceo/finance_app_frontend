@@ -3,6 +3,7 @@ import { z } from 'zod'
 export const bulkTransactionImportItemSchema = z.object({
   source_key: z.string().min(1).max(100),
   name: z.string().trim().min(1).max(120),
+  source_description: z.string().trim().min(1).max(500).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   amount: z.string().regex(/^\d{1,13}\.\d{2}$/),
   direction: z.enum(['income', 'expense', 'transfer']),

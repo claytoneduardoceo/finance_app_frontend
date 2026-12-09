@@ -328,6 +328,8 @@ export function InvoicesPage({ userId }: Props) {
           userId={userId}
           initialBankAccountId={selectedAccount.account.bank_account_id ?? ''}
           initialCreditAccountId={selectedAccount.account.id}
+          initialInvoiceId={selectedInvoice?.id}
+          initialReferenceMonth={monthStart}
           onOpenChange={setIsBulkImportOpen}
         />
       )}

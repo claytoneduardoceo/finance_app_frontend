@@ -1,6 +1,22 @@
 {
   "releases": [
     {
+      "sequence": 4,
+      "version": "2.4",
+      "date": "2026-12-09",
+      "sections": [
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "Importação de faturas agora separa a revisão de compras avulsas e parceladas.",
+            "A análise considera mapeamentos globais de descrição e categoria.",
+            "Possíveis itens duplicados na fatura selecionada são apresentados para confirmação antes da importação."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 3,
       "version": "2.3",
       "date": "2026-12-09",
