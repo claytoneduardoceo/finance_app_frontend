@@ -1,12 +1,34 @@
 {
   "releases": [
     {
+      "sequence": 3,
+      "version": "2.3",
+      "date": "2026-12-09",
+      "sections": [
+        {
+          "title": "Novidades",
+          "type": "feature",
+          "items": [
+            "Notas de atualização exibem ícones conforme o tipo de alteração."
+          ]
+        },
+        {
+          "title": "Correções",
+          "type": "fix",
+          "items": [
+            "A atualização do aplicativo acompanha a ativação da nova versão e informa eventuais falhas."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 2,
       "version": "2.2",
       "date": "2026-12-09",
       "sections": [
         {
-          "title": "Melhorias",
+          "title": "Melhorias visuais",
+          "type": "visual",
           "items": [
             "Cards de fatura em Compromissos exibem o logo da conta como marca-d'água.",
             "Demais compromissos exibem o ícone da categoria como marca-d'água."
@@ -21,18 +43,21 @@
       "sections": [
         {
           "title": "Novidades",
+          "type": "feature",
           "items": [
             "Histórico de atualizações disponível junto à versão do aplicativo."
           ]
         },
         {
           "title": "Melhorias",
+          "type": "improvement",
           "items": [
             "Mensagens bancárias claramente promocionais são registradas nos logs sem gerar pendências."
           ]
         },
         {
           "title": "Correções",
+          "type": "fix",
           "items": [
             "Faturas mantêm seu mês de referência quando o vencimento é ajustado para outro mês."
           ]

@@ -22,7 +22,7 @@ As tipagens do schema estão em `src/lib/supabase/database.types.ts`; regenere-a
 
 ## Versões e notas de atualização
 
-Antes de publicar uma nova versão do frontend, adicione uma entrada no início de `public/changelog.json`, mantendo as versões anteriores. A nova entrada deve ter `sequence` inteiro maior que o da versão anterior, `version` única, `date` no formato `AAAA-MM-DD` e seções com título e lista de alterações. O build valida o arquivo e incorpora a versão em execução.
+Antes de publicar uma nova versão do frontend, adicione uma entrada no início de `public/changelog.json`, mantendo as versões anteriores. A nova entrada deve ter `sequence` inteiro maior que o da versão anterior, `version` única, `date` no formato `AAAA-MM-DD` e seções com título e lista de alterações. Cada seção pode informar `type` como `feature`, `fix`, `visual` ou `improvement` para exibir o ícone correspondente em suas alterações. O build valida o arquivo e incorpora a versão em execução.
 
 O aplicativo consulta o arquivo publicado a cada minuto enquanto a página está ativa e ao voltar para ela, sem usar o cache do PWA. A bolinha indica novidades ainda não lidas pela conta; abrir o histórico registra a leitura no perfil, sincronizando entre dispositivos. Sem sessão, o histórico continua acessível, mas a leitura não é salva. A versão em uso só muda após atualizar a página; a atualização do PWA exige confirmação para não interromper formulários automaticamente. A publicação das notas ocorre no deploy do frontend, não no início do deploy nem automaticamente após alterações apenas no backend.
 

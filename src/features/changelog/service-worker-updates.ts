@@ -12,8 +12,7 @@ let state: UpdateState = {
   error: null,
 }
 const listeners = new Set<() => void>()
-let updateServiceWorker: (() => Promise<void>) | null = null
-let reloadRequested = false
+let registration: ServiceWorkerRegistration | undefined
 
 function setState(next: Partial<UpdateState>) {
   state = { ...state, ...next }
@@ -36,32 +35,23 @@ export function registerServiceWorker() {
       const previous = controller
       controller = navigator.serviceWorker.controller
       if (!previous) return
-      if (reloadRequested) {
-        window.location.reload()
-      } else {
-        setState({ available: true, alreadyActivated: true })
-      }
+      setState({ available: true, alreadyActivated: true })
     })
   }
-  updateServiceWorker = registerSW({
+  registerSW({
     immediate: true,
-    onNeedRefresh: () => setState({ available: true, error: null }),
-    onNeedReload: () => {
-      if (reloadRequested) {
-        window.location.reload()
-      } else {
-        setState({ available: true, alreadyActivated: true })
-      }
-    },
+    onNeedRefresh: () => setState({ available: true, alreadyActivated: false, error: null }),
+    onNeedReload: () => setState({ available: true, alreadyActivated: true }),
     onRegisterError: (error) => {
       console.error('Não foi possível registrar o service worker:', error)
       setState({ error: 'Não foi possível preparar a atualização do aplicativo.' })
     },
-    onRegisteredSW: (_url, registration) => {
-      if (!registration) return
+    onRegisteredSW: (_url, registeredWorker) => {
+      registration = registeredWorker
+      if (!registeredWorker) return
       window.setInterval(() => {
         if (document.visibilityState !== 'visible') return
-        void registration.update()
+        void registeredWorker.update()
           .then(() => {
             if (state.error === 'Não foi possível verificar a atualização do aplicativo.') {
               setState({ error: null })
@@ -77,18 +67,54 @@ export function registerServiceWorker() {
 }
 
 export async function applyServiceWorkerUpdate() {
-  if (state.alreadyActivated || !('serviceWorker' in navigator)) {
+  if (!('serviceWorker' in navigator)) {
     window.location.reload()
     return
   }
-  if (!state.available || !updateServiceWorker) {
+  const waitingWorker = registration?.waiting
+  if (!waitingWorker && state.alreadyActivated) {
+    window.location.reload()
+    return
+  }
+  if (!state.available || !waitingWorker) {
     throw new Error('A atualização ainda não está pronta. Tente novamente em instantes.')
   }
-  reloadRequested = true
-  try {
-    await updateServiceWorker()
-  } catch (error) {
-    reloadRequested = false
-    throw error
-  }
+  const worker = waitingWorker
+
+  await new Promise<void>((resolve, reject) => {
+    const timeout = window.setTimeout(() => {
+      finish(new Error('A atualização não foi ativada. Tente novamente ou feche todas as abas do aplicativo e abra-o novamente.'))
+    }, 15_000)
+
+    function finish(error?: Error) {
+      window.clearTimeout(timeout)
+      navigator.serviceWorker.removeEventListener('controllerchange', checkActivation)
+      worker.removeEventListener('statechange', checkActivation)
+      if (error) reject(error)
+      else resolve()
+    }
+
+    function checkActivation() {
+      if (
+        worker.state === 'activated' &&
+        (!navigator.serviceWorker.controller ||
+          navigator.serviceWorker.controller === worker)
+      ) {
+        finish()
+      } else if (worker.state === 'redundant') {
+        finish(new Error('A atualização foi substituída. Tente novamente.'))
+      }
+    }
+
+    navigator.serviceWorker.addEventListener('controllerchange', checkActivation)
+    worker.addEventListener('statechange', checkActivation)
+    try {
+      worker.postMessage({ type: 'SKIP_WAITING' })
+    } catch (error) {
+      finish(error instanceof Error ? error : new Error('Não foi possível solicitar a atualização.'))
+      return
+    }
+    checkActivation()
+  })
+  window.location.reload()
 }

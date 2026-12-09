@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Bug, Palette, Sparkles, Wrench, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import {
@@ -17,12 +18,19 @@ import {
 type Props = { userId: string | null }
 
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' })
+const sectionIcons: Record<string, LucideIcon> = {
+  feature: Sparkles,
+  fix: Bug,
+  visual: Palette,
+  improvement: Wrench,
+}
 
 export function ChangelogButton({ userId }: Props) {
   const [open, setOpen] = useState(false)
   const [openedUnreadSequence, setOpenedUnreadSequence] = useState<number | null>(null)
   const [confirmUpdate, setConfirmUpdate] = useState(false)
   const [updateError, setUpdateError] = useState<string | null>(null)
+  const [updating, setUpdating] = useState(false)
   const queryClient = useQueryClient()
   const worker = useSyncExternalStore(
     subscribeToServiceWorkerUpdates,
@@ -90,12 +98,15 @@ export function ChangelogButton({ userId }: Props) {
 
   async function updateApplication() {
     setUpdateError(null)
+    setUpdating(true)
     try {
       await applyServiceWorkerUpdate()
     } catch (error) {
       setUpdateError(
         error instanceof Error ? error.message : 'Não foi possível atualizar o aplicativo.',
       )
+    } finally {
+      setUpdating(false)
     }
   }
 
@@ -179,14 +190,26 @@ export function ChangelogButton({ userId }: Props) {
                   {dateFormatter.format(new Date(`${release.date}T12:00:00`))}
                 </p>
                 <div className="mt-4 space-y-3">
-                  {release.sections.map((section) => (
-                    <section key={section.title}>
-                      <h3 className="text-sm font-medium">{section.title}</h3>
-                      <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-                        {section.items.map((item) => <li key={item}>{item}</li>)}
-                      </ul>
-                    </section>
-                  ))}
+                  {release.sections.map((section) => {
+                    const Icon = section.type ? sectionIcons[section.type] ?? null : null
+                    return (
+                      <section key={section.title}>
+                        <h3 className="text-sm font-medium">{section.title}</h3>
+                        <ul className="mt-1 space-y-1 text-sm text-muted-foreground">
+                          {section.items.map((item) => (
+                            <li key={item} className="flex items-start gap-2">
+                              {Icon ? (
+                                <Icon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                              ) : (
+                                <span className="w-4 shrink-0 text-center" aria-hidden="true">•</span>
+                              )}
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    )
+                  })}
                 </div>
               </li>
             ))}
@@ -198,22 +221,26 @@ export function ChangelogButton({ userId }: Props) {
         title="Atualizar aplicativo"
         size="fit"
         onOpenChange={setConfirmUpdate}
+        hideCloseButton={updating}
+        closeOnClickOutside={!updating}
+        closeOnEscape={!updating}
       >
         <p className="text-sm text-muted-foreground">
           A página será recarregada. Salve ou conclua alterações abertas antes de continuar.
         </p>
+        {updateError && (
+          <p role="alert" className="mt-3 text-sm text-destructive">{updateError}</p>
+        )}
         <div className="mt-5 flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={() => setConfirmUpdate(false)}>
+          <Button type="button" variant="secondary" disabled={updating} onClick={() => setConfirmUpdate(false)}>
             Agora não
           </Button>
           <Button
             type="button"
-            onClick={() => {
-              setConfirmUpdate(false)
-              void updateApplication()
-            }}
+            loading={updating}
+            onClick={() => void updateApplication()}
           >
-            Atualizar
+            {updating ? 'Atualizando...' : 'Atualizar'}
           </Button>
         </div>
       </Dialog>

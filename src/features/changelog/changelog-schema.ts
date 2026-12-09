@@ -7,6 +7,7 @@ export const changelogSchema = z.object({
     date: z.iso.date(),
     sections: z.array(z.object({
       title: z.string().trim().min(1),
+      type: z.string().trim().min(1).optional(),
       items: z.array(z.string().trim().min(1)).min(1),
     })).min(1),
   })).min(1),
