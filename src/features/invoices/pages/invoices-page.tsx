@@ -2,8 +2,11 @@ import { lazy, Suspense, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CreditCard, FileUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { FormField } from '@/components/ui/form-field'
 import { MonthNavigator } from '@/components/ui/month-navigator'
 import { PageHeader } from '@/components/ui/page-header'
+import { Select } from '@/components/ui/select'
+import { formatDate } from '@/features/accounts/account-utils'
 import { AccountLogoWatermark } from '@/features/accounts/components/account-logo-watermark'
 import { BulkTransactionImportDialog } from '@/features/transactions/components/bulk-transaction-import-dialog'
 import { useAccounts } from '@/features/accounts/hooks/use-accounts'
@@ -96,6 +99,7 @@ function InvoiceError({
 export function InvoicesPage({ userId }: Props) {
   const [monthStart, setMonthStart] = useState(getCurrentMonthStart)
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null)
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null)
   const [paymentMode, setPaymentMode] = useState<PaymentMode | null>(null)
   const [isDueDateDialogOpen, setIsDueDateDialogOpen] = useState(false)
   const [isBulkImportOpen, setIsBulkImportOpen] = useState(false)
@@ -155,10 +159,14 @@ export function InvoicesPage({ userId }: Props) {
   const selectedAccount = accountOptions.find(
     ({ account }) => account.id === effectiveSelectedAccountId,
   )
-  const selectedInvoice =
-    monthInvoices.find(
-      (invoice) => invoice.card_account_id === effectiveSelectedAccountId,
-    ) ?? null
+  const accountInvoices = monthInvoices.filter(
+    (invoice) => invoice.card_account_id === effectiveSelectedAccountId,
+  )
+  const selectedInvoice = accountInvoices.find(
+    (invoice) => invoice.id === selectedInvoiceId,
+  ) ?? accountInvoices.find(
+    (invoice) => getInvoiceTotals(invoice).total > 0 || invoice.payments.length > 0,
+  ) ?? accountInvoices[0] ?? null
   const historyPoints = effectiveSelectedAccountId
     ? getHistoryPoints(monthStart, effectiveSelectedAccountId, invoices)
     : []
@@ -181,7 +189,7 @@ export function InvoicesPage({ userId }: Props) {
         eyebrow="Cartões"
         title="Faturas"
         titleId="invoices-heading"
-        description="Acompanhe uma fatura por conta de crédito e mês."
+        description="Acompanhe as faturas por conta de crédito e mês."
         actions={
           <>
             <MonthNavigator
@@ -252,6 +260,20 @@ export function InvoicesPage({ userId }: Props) {
               </main>
 
               <aside className="order-1 min-w-0 space-y-3 xl:sticky xl:top-4 xl:order-1">
+                {accountInvoices.length > 1 && selectedInvoice && (
+                  <FormField id="invoice-cycle" label="Fatura">
+                    <Select
+                      id="invoice-cycle"
+                      value={selectedInvoice.id}
+                      aria-label="Fatura"
+                      options={accountInvoices.map((invoice) => ({
+                        value: invoice.id,
+                        label: `Fechamento ${formatDate(invoice.closing_date)} · vencimento ${formatDate(invoice.due_date)}`,
+                      }))}
+                      onValueChange={setSelectedInvoiceId}
+                    />
+                  </FormField>
+                )}
                 {selectedInvoice && (
                   <InvoiceSummaryPanel
                     invoice={selectedInvoice}

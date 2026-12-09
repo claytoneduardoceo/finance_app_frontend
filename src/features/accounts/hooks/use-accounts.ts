@@ -110,12 +110,23 @@ export function useAccounts(userId: string) {
           return reorderBankAccounts(userId, accountMutation.orderUpdates)
       }
     },
-    onSettled: async () => {
+    onSettled: async (_data, _error, accountMutation) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey }),
         queryClient.invalidateQueries({
           queryKey: ['monthly-financial-timeline', userId],
         }),
+        ...(accountMutation.kind === 'update-card-account'
+          ? [
+              'credit-card-invoices',
+              'transactions',
+              'financial-series',
+              'monthly-commitments',
+              'monthly-cash-flow',
+              'competence-monthly-summary',
+              'dashboard-overview',
+            ].map((key) => queryClient.invalidateQueries({ queryKey: [key, userId] }))
+          : []),
       ])
     },
   })

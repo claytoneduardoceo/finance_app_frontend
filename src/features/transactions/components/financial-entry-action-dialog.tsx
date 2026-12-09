@@ -12,6 +12,7 @@ type Props = {
   target: FinancialEntryActionInput['target']
   id: string
   subject: string
+  preserveCreditHistory?: boolean
   onClose: () => void
   onCompleted: () => void | Promise<void>
 }
@@ -22,6 +23,7 @@ export function FinancialEntryActionDialog({
   target,
   id,
   subject,
+  preserveCreditHistory = false,
   onClose,
   onCompleted,
 }: Props) {
@@ -62,7 +64,9 @@ export function FinancialEntryActionDialog({
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">
           {isRemoving
-            ? 'O registro correspondente deixará de aparecer nas telas, mas continuará no banco de dados. Liquidações vinculadas deixarão de impactar os saldos.'
+            ? preserveCreditHistory
+              ? 'A série deixará de aparecer na lista e as parcelas sem pagamento serão removidas das faturas. Parcelas com qualquer pagamento, inclusive parcial, e seus pagamentos serão preservados. Isso não cancela cobranças no cartão.'
+              : 'O registro correspondente deixará de aparecer nas telas, mas continuará no banco de dados. Liquidações vinculadas deixarão de impactar os saldos.'
             : target === 'series'
               ? 'A reativação restaurará as ocorrências futuras canceladas e gerará novas ocorrências conforme as regras da série.'
               : 'O status da movimentação voltará ao estado anterior ao cancelamento.'}

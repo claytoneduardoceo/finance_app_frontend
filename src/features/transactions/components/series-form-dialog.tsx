@@ -278,6 +278,7 @@ export function SeriesFormDialog({ series, userId, onClose }: Props) {
           target="series"
           id={series.id}
           subject={isInstallment ? 'parcelamento' : 'recorrência'}
+          preserveCreditHistory={series.payment_method === 'credit'}
           onClose={() => setFinancialAction(null)}
           onCompleted={onClose}
         />
