@@ -2,11 +2,12 @@ import type {
   BankAccount,
   CardAccount,
 } from '@/features/accounts/accounts-service'
+import { formatDate, getLocalDateFromIso } from '@/features/accounts/account-utils'
 import { StatementDayCard } from '@/features/bank-statement/components/statement-day-card'
 import { CancelledGroup } from '@/components/ui/cancelled-group'
 import { CancelledEntryRow } from '@/features/transactions/components/cancelled-entry-row'
 import type { StatementDayCardEntry } from '@/features/bank-statement/components/statement-day-card'
-import type { TransactionRow } from '@/features/transactions/transaction-types'
+import type { TransactionRow, TransactionSort } from '@/features/transactions/transaction-types'
 
 const statusLabels: Record<TransactionRow['status'], string> = {
   projected: 'Projetada',
@@ -27,6 +28,9 @@ type TransactionListProps = {
   bankAccounts: BankAccount[]
   cardAccounts: CardAccount[]
   transactions: TransactionRow[]
+  sort: TransactionSort
+  selectedIds?: ReadonlySet<string>
+  onSelect?: (transaction: TransactionRow, selected: boolean) => void
   isLoading?: boolean
   onEdit: (transaction: TransactionRow) => void
 }
@@ -38,10 +42,15 @@ type TransactionDayGroup = {
   transactions: TransactionRow[]
 }
 
-function getTransactionDayGroups(transactions: TransactionRow[]) {
+function getTransactionDayGroups(
+  transactions: TransactionRow[],
+  byCreationDate: boolean,
+) {
   const grouped = new Map<string, TransactionRow[]>()
   for (const transaction of transactions) {
-    const date = transaction.charge_date ?? transaction.due_date
+    const date = byCreationDate
+      ? getLocalDateFromIso(transaction.created_at)
+      : transaction.charge_date ?? transaction.due_date
     const dayTransactions = grouped.get(date) ?? []
     dayTransactions.push(transaction)
     grouped.set(date, dayTransactions)
@@ -104,12 +113,18 @@ function TransactionGroup({
   bankAccountsById,
   cardAccountsById,
   userId,
+  byCreationDate,
+  selectedIds,
+  onSelect,
 }: {
   group: TransactionDayGroup
   onEdit: (transaction: TransactionRow) => void
   bankAccountsById: Map<string, BankAccount>
   cardAccountsById: Map<string, CardAccount>
   userId: string
+  byCreationDate: boolean
+  selectedIds?: ReadonlySet<string>
+  onSelect?: (transaction: TransactionRow, selected: boolean) => void
 }) {
   const entries: StatementDayCardEntry[] = group.transactions.map(
     (transaction) => {
@@ -146,6 +161,8 @@ function TransactionGroup({
         sourceAccount: sourceAccount ?? null,
         detail,
         statusLabel: statusLabels[transaction.status],
+        excludeFromTotals: transaction.status === 'cancelled',
+        selected: selectedIds?.has(transaction.id),
         statusTone:
           transaction.status === 'settled'
             ? 'positive'
@@ -160,6 +177,11 @@ function TransactionGroup({
     <StatementDayCard
       group={{ ...group, entries }}
       userId={userId}
+      dateLabel={byCreationDate ? `Criadas em ${formatDate(group.date)}` : undefined}
+      onSelectEntry={onSelect ? (transactionId, selected) => {
+        const transaction = group.transactions.find((item) => item.id === transactionId)
+        if (transaction) onSelect(transaction, selected)
+      } : undefined}
       onEditEntry={(transactionId) => {
         const transaction = group.transactions.find(
           (item) => item.id === transactionId,
@@ -175,6 +197,9 @@ export function TransactionList({
   bankAccounts,
   cardAccounts,
   transactions,
+  sort,
+  selectedIds,
+  onSelect,
   isLoading = false,
   onEdit,
 }: TransactionListProps) {
@@ -202,10 +227,11 @@ export function TransactionList({
     )
   }
 
+  const byCreationDate = sort === 'created_at_desc' || sort === 'created_at_asc'
   const activeTransactions = transactions.filter(
-    (transaction) => transaction.status !== 'cancelled',
+    (transaction) => byCreationDate || Boolean(onSelect) || transaction.status !== 'cancelled',
   )
-  const cancelledTransactions = transactions
+  const cancelledTransactions = (byCreationDate || onSelect ? [] : transactions)
     .filter((transaction) => transaction.status === 'cancelled')
     .sort((left, right) => right.updated_at.localeCompare(left.updated_at))
 
@@ -218,7 +244,7 @@ export function TransactionList({
             className="pointer-events-none absolute inset-y-0 left-[2.625rem] z-10 w-0 border-l-2 border-dashed border-primary/40 sm:left-[2.875rem]"
           />
           <div className="relative space-y-3">
-            {getTransactionDayGroups(activeTransactions).map((group) => (
+            {getTransactionDayGroups(activeTransactions, byCreationDate).map((group) => (
               <TransactionGroup
                 key={group.date}
                 group={group}
@@ -226,6 +252,9 @@ export function TransactionList({
                 bankAccountsById={bankAccountsById}
                 cardAccountsById={cardAccountsById}
                 userId={userId}
+                byCreationDate={byCreationDate}
+                selectedIds={selectedIds}
+                onSelect={onSelect}
               />
             ))}
           </div>

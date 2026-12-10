@@ -5,7 +5,7 @@ import {
 
 type CheckboxProps = Pick<
   MantineCheckboxProps,
-  'id' | 'label' | 'checked' | 'disabled' | 'onChange'
+  'id' | 'label' | 'checked' | 'disabled' | 'onChange' | 'aria-label'
 >
 
 export function Checkbox(props: CheckboxProps) {

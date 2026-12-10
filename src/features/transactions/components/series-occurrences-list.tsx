@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowDownUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip } from '@/components/ui/tooltip'
-import { formatCurrency, formatDate } from '@/features/accounts/account-utils'
+import { formatCurrency, formatDate, getLocalDateFromIso } from '@/features/accounts/account-utils'
 import { getTodayLocalDate } from '@/features/invoices/invoice-types'
 import { getSeriesOccurrences } from '@/features/transactions/transaction-service'
 import type { FinancialSeriesListItem } from '@/features/transactions/series-list-model'
@@ -12,13 +12,6 @@ type Props = {
   userId: string
   series: FinancialSeriesListItem
   onOpenOccurrence: (id: string) => void
-}
-
-function getLocalDateFromIso(value: string) {
-  const date = new Date(value)
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 10)
 }
 
 export function SeriesOccurrencesList({ userId, series, onOpenOccurrence }: Props) {

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useDebouncedValue } from '@mantine/hooks'
-import { FileUp, Plus } from 'lucide-react'
+import { FileUp, History, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Pagination } from '@/components/ui/pagination'
 import { PageHeader } from '@/components/ui/page-header'
@@ -10,12 +11,17 @@ import { useAccounts } from '@/features/accounts/hooks/use-accounts'
 import { TransactionList } from '@/features/transactions/components/transaction-list'
 import { TransactionFormDialog } from '@/features/transactions/components/transaction-form-dialog'
 import { BulkTransactionImportDialog } from '@/features/transactions/components/bulk-transaction-import-dialog'
+import { FinancialImportHistoryDialog } from '@/features/transactions/components/financial-import-history-dialog'
+import { FinancialSelectionDialog } from '@/features/transactions/components/financial-selection-dialog'
+import { FinancialSeriesSelection } from '@/features/transactions/components/financial-series-selection'
+import { TransactionOccurrenceEditorDialog } from '@/features/transactions/components/transaction-occurrence-editor-dialog'
 import { SeriesPage } from '@/features/transactions/pages/series-page'
 import { useTransactions } from '@/features/transactions/hooks/use-transactions'
 import { useCategories } from '@/features/categories/hooks/use-categories'
 import {
   transactionKindLabels,
   type TransactionDirection,
+  type FinancialSeriesRow,
   type TransactionKind,
   type TransactionListFilters,
   type TransactionRow,
@@ -48,6 +54,7 @@ const sortOptions = [
   { value: 'due_date_desc', label: 'Vencimento: mais recente' },
   { value: 'due_date_asc', label: 'Vencimento: mais antigo' },
   { value: 'created_at_desc', label: 'Criadas recentemente' },
+  { value: 'created_at_asc', label: 'Criadas há mais tempo' },
   { value: 'amount_desc', label: 'Maior valor' },
   { value: 'amount_asc', label: 'Menor valor' },
   { value: 'name_asc', label: 'Nome: A–Z' },
@@ -110,6 +117,15 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
   const [pageSize, setPageSize] = useState(10)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [isBulkImportOpen, setIsBulkImportOpen] = useState(false)
+  const [isImportHistoryOpen, setIsImportHistoryOpen] = useState(false)
+  const [isSelecting, setIsSelecting] = useState(false)
+  const [selectedTransactions, setSelectedTransactions] =
+    useState<Map<string, TransactionRow>>(new Map())
+  const [selectedSeries, setSelectedSeries] =
+    useState<Map<string, FinancialSeriesRow>>(new Map())
+  const [showSeriesSelection, setShowSeriesSelection] = useState(false)
+  const [isSelectionDialogOpen, setIsSelectionDialogOpen] = useState(false)
+  const [editingOccurrenceId, setEditingOccurrenceId] = useState<string | null>(null)
   const [editingTransaction, setEditingTransaction] =
     useState<TransactionRow | null>(null)
   const accountsQuery = useAccounts(userId)
@@ -117,7 +133,7 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
   const [originType, originId] = origin.split(':')
   const dateRange = getDateRange(period)
   const filters: TransactionListFilters = {
-    kind,
+    kind: isSelecting ? 'all' : kind,
     ...dateRange,
     ...(originType === 'bank' && originId ? { bankAccountId: originId } : {}),
     ...(originType === 'credit' && originId
@@ -135,6 +151,8 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
   const transactions = query.data?.items ?? []
   const total = query.data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const allPageSelected = transactions.length > 0 &&
+    transactions.every((transaction) => selectedTransactions.has(transaction.id))
 
   const currentPage = Math.min(page, totalPages)
   const originOptions = [
@@ -175,6 +193,32 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
               type="button"
               variant="outline"
               size="icon"
+              aria-label="Histórico de importações"
+              title="Histórico de importações"
+              onClick={() => setIsImportHistoryOpen(true)}
+            >
+              <History size={18} aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label={isSelecting ? 'Sair da seleção' : 'Selecionar itens para excluir'}
+              title={isSelecting ? 'Sair da seleção' : 'Selecionar itens para excluir'}
+              onClick={() => {
+                setIsSelecting((current) => !current)
+                setSelectedTransactions(new Map())
+                setSelectedSeries(new Map())
+                setShowSeriesSelection(false)
+                setPage(1)
+              }}
+            >
+              <Trash2 size={18} aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
               aria-label="Importar lançamentos em massa"
               onClick={() => setIsBulkImportOpen(true)}
             >
@@ -199,6 +243,32 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
         userId={userId}
         onOpenChange={setIsBulkImportOpen}
       />
+      {isImportHistoryOpen && (
+        <FinancialImportHistoryDialog
+          userId={userId}
+          onClose={() => setIsImportHistoryOpen(false)}
+        />
+      )}
+      {isSelectionDialogOpen && (
+        <FinancialSelectionDialog
+          userId={userId}
+          selected={Array.from(selectedTransactions.values())}
+          selectedSeries={Array.from(selectedSeries.values())}
+          onClose={() => setIsSelectionDialogOpen(false)}
+          onCompleted={() => {
+            setSelectedTransactions(new Map())
+            setSelectedSeries(new Map())
+          }}
+        />
+      )}
+      {editingOccurrenceId && (
+        <TransactionOccurrenceEditorDialog
+          userId={userId}
+          transactionId={editingOccurrenceId}
+          onClose={() => setEditingOccurrenceId(null)}
+          onSaved={() => query.refetch().then(() => undefined)}
+        />
+      )}
       {isFormOpen && (
         <TransactionFormDialog
           open={isFormOpen}
@@ -286,6 +356,76 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
           Não foi possível carregar todos os filtros de origem e categoria.
         </p>
       )}
+      {isSelecting && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card p-3">
+          <Checkbox
+            label="Selecionar esta página"
+            checked={allPageSelected}
+            disabled={query.isFetching || transactions.length === 0}
+            onChange={(event) => {
+              const checked = event.currentTarget.checked
+              setSelectedTransactions((current) => {
+                const next = new Map(current)
+                for (const transaction of transactions) {
+                  if (checked) next.set(transaction.id, transaction)
+                  else next.delete(transaction.id)
+                }
+                return next
+              })
+            }}
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm text-muted-foreground">
+              {selectedTransactions.size + selectedSeries.size} selecionados
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowSeriesSelection((current) => !current)}
+            >
+              {showSeriesSelection ? 'Ocultar parcelamentos' : 'Selecionar parcelamentos'}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={(selectedTransactions.size + selectedSeries.size) === 0 || query.isFetching}
+              onClick={() => setIsSelectionDialogOpen(true)}
+            >
+              Excluir selecionados
+            </Button>
+          </div>
+          <p className="w-full text-xs text-muted-foreground">
+            A seleção inclui movimentações e parcelas. As seleções permanecem
+            ao mudar de página ou filtro.
+          </p>
+        </div>
+      )}
+      {isSelecting && showSeriesSelection && (
+        <FinancialSeriesSelection
+          userId={userId}
+          selected={selectedSeries}
+          onChange={(series, checked) => {
+            setSelectedSeries((current) => {
+              const next = new Map(current)
+              if (checked) next.set(series.id, series)
+              else next.delete(series.id)
+              return next
+            })
+          }}
+          onSelectMany={(series, checked) => {
+            setSelectedSeries((current) => {
+              const next = new Map(current)
+              for (const item of series) {
+                if (checked) next.set(item.id, item)
+                else next.delete(item.id)
+              }
+              return next
+            })
+          }}
+        />
+      )}
 
       <div className="flex min-h-0 flex-1 flex-col">
         {query.isError ? (
@@ -311,10 +451,25 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
               bankAccounts={accountsQuery.data?.bankAccounts ?? []}
               cardAccounts={accountsQuery.data?.cardAccounts ?? []}
               transactions={transactions}
+              sort={sort}
+              selectedIds={isSelecting ? new Set(selectedTransactions.keys()) : undefined}
+              onSelect={isSelecting ? (transaction, checked) => {
+                if (query.isFetching) return
+                setSelectedTransactions((current) => {
+                  const next = new Map(current)
+                  if (checked) next.set(transaction.id, transaction)
+                  else next.delete(transaction.id)
+                  return next
+                })
+              } : undefined}
               isLoading={query.isPending || query.isFetching}
               onEdit={(transaction) => {
-                setEditingTransaction(transaction)
-                setIsFormOpen(true)
+                if (transaction.series_id) {
+                  setEditingOccurrenceId(transaction.id)
+                } else {
+                  setEditingTransaction(transaction)
+                  setIsFormOpen(true)
+                }
               }}
             />
           </div>

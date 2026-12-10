@@ -1,5 +1,6 @@
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { formatCurrency } from '@/features/accounts/account-utils'
 import type { BankAccount } from '@/features/accounts/accounts-service'
 import { BankAccountOptionLogo } from '@/features/accounts/components/bank-account-option'
@@ -24,6 +25,8 @@ export type StatementDayCardEntry = {
   detail?: string | null
   statusLabel?: string | null
   statusTone?: 'positive' | 'negative' | 'neutral'
+  excludeFromTotals?: boolean
+  selected?: boolean
 }
 
 export type StatementDayCardGroup = {
@@ -68,6 +71,7 @@ function getMovementTypeLabel(
 function getDayTotals(entries: StatementDayCardEntry[]) {
   const totalsInCents = entries.reduce(
     (totals, entry) => {
+      if (entry.excludeFromTotals) return totals
       const amount = Math.round(entry.amount * 100)
       if (entry.direction === 'income') {
         totals.income += amount
@@ -125,12 +129,14 @@ function StatementEntryRow({
   userId,
   showTransactionType,
   onEdit,
+  onSelect,
 }: {
   entry: StatementDayCardEntry
   account?: BankAccount
   userId: string
   showTransactionType: boolean
   onEdit: (transactionId: string) => void
+  onSelect?: (transactionId: string, selected: boolean) => void
 }) {
   const sourceAccount = showTransactionType
     ? undefined
@@ -141,13 +147,20 @@ function StatementEntryRow({
   const displayName = formatTransactionDisplayName(entry.description)
 
   return (
-    <li className="relative min-w-0 py-1 pl-[4.75rem] pr-4 before:absolute before:left-[4.75rem] before:right-7 before:top-0 before:h-px before:bg-border/30 sm:py-1.5 sm:pl-20 sm:pr-5 sm:before:left-20">
+    <li className="relative flex min-w-0 items-center gap-2 py-1 pl-[4.75rem] pr-4 before:absolute before:left-[4.75rem] before:right-7 before:top-0 before:h-px before:bg-border/30 sm:py-1.5 sm:pl-20 sm:pr-5 sm:before:left-20">
+      {onSelect && (
+        <Checkbox
+          aria-label={`Selecionar ${displayName}`}
+          checked={entry.selected ?? false}
+          onChange={(event) => onSelect(entry.transactionId, event.currentTarget.checked)}
+        />
+      )}
       <Button
         type="button"
         variant="ghost"
         aria-label={`Editar ${displayName}`}
         classNames={{ label: 'w-full' }}
-        className="h-auto min-h-12 w-full cursor-pointer justify-start rounded-lg px-1 py-0.5 text-left text-foreground transition-colors hover:bg-primary/[0.025] active:bg-transparent"
+        className="h-auto min-h-12 min-w-0 flex-1 cursor-pointer justify-start rounded-lg px-1 py-0.5 text-left text-foreground transition-colors hover:bg-primary/[0.025] active:bg-transparent"
         onClick={() => onEdit(entry.transactionId)}
       >
         <span className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2rem_2.25rem_6rem] items-center gap-x-1 sm:grid-cols-[minmax(0,1fr)_2rem_2.25rem_7rem]">
@@ -222,13 +235,17 @@ export function StatementDayCard({
   account,
   userId,
   showTransactionType = false,
+  dateLabel,
   onEditEntry,
+  onSelectEntry,
 }: {
   group: StatementDayCardGroup
   account?: BankAccount
   userId: string
   showTransactionType?: boolean
+  dateLabel?: string
   onEditEntry: (transactionId: string) => void
+  onSelectEntry?: (transactionId: string, selected: boolean) => void
 }) {
   const totals = getDayTotals(group.entries)
 
@@ -259,7 +276,7 @@ export function StatementDayCard({
             id={`statement-day-${group.date}`}
             className="text-sm font-semibold leading-5 tracking-tight text-foreground sm:text-[17px]"
           >
-            {formatWeekday(group.date)}
+            {dateLabel ?? formatWeekday(group.date)}
           </h3>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xs tabular-nums">
             <span className="sr-only">Balanço do dia: entradas </span>
@@ -308,6 +325,7 @@ export function StatementDayCard({
             userId={userId}
             showTransactionType={showTransactionType}
             onEdit={onEditEntry}
+            onSelect={onSelectEntry}
           />
         ))}
       </ul>

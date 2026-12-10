@@ -69,12 +69,12 @@ const selectFields = `
   destination_bank_account:bank_accounts!transactions_destination_bank_account_same_user_fkey(name,bank_name),
   card_account:card_accounts!transactions_card_account_same_user_fkey(name,institution_name),
   bank_card:bank_cards!transactions_bank_card_same_account_fkey(name,last_four_digits),
-  series:recurring_series!transactions_series_same_user_fkey(name,is_active,series_type,frequency,interval_count,start_date,end_date,installment_count,recurrence_kind,schedule_rule,budget_month_offset)
+  series:recurring_series!transactions_series_same_user_fkey(name,is_active,updated_at,series_type,frequency,interval_count,start_date,end_date,installment_count,recurrence_kind,schedule_rule,budget_month_offset)
 `
 
 const financialSeriesFields = `
-  id,name,description,direction,is_active,amount,amount_rule,start_date,end_date,
-  frequency,interval_count,recurrence_kind,installment_count,installment_total,
+  id,name,description,direction,is_active,amount,amount_rule,start_date,end_date,created_at,
+  frequency,interval_count,recurrence_kind,installment_count,installment_total,bank_account_id,card_account_id,
   schedule_rule,category_id,destination_bank_account_id,payment_method,budget_month_offset,
   auto_settle_on_due_date,auto_settle_from,updated_at,
   category:categories!recurring_series_category_same_user_fkey(name,color,icon),
@@ -95,7 +95,7 @@ export type SeriesListFilters = {
   kind: Exclude<TransactionKind, 'one_off'>
   search: string
   status: 'all' | 'active' | 'cancelled'
-  sort: 'start_desc' | 'start_asc' | 'created_desc' | 'amount_desc' | 'amount_asc' | 'name_asc'
+  sort: 'start_desc' | 'start_asc' | 'created_desc' | 'created_asc' | 'amount_desc' | 'amount_asc' | 'name_asc'
 }
 
 export type SeriesDueDateItem = {
@@ -174,6 +174,7 @@ export async function getFinancialSeries(
     start_desc: { column: 'start_date', ascending: false },
     start_asc: { column: 'start_date', ascending: true },
     created_desc: { column: 'created_at', ascending: false },
+    created_asc: { column: 'created_at', ascending: true },
     amount_desc: { column: 'amount', ascending: false },
     amount_asc: { column: 'amount', ascending: true },
     name_asc: { column: 'name', ascending: true },
@@ -658,6 +659,8 @@ function getSort(filters: TransactionListFilters) {
       return { column: 'due_date', ascending: true }
     case 'created_at_desc':
       return { column: 'created_at', ascending: false }
+    case 'created_at_asc':
+      return { column: 'created_at', ascending: true }
     case 'amount_desc':
       return { column: 'amount', ascending: false }
     case 'amount_asc':

@@ -32,3 +32,10 @@ export function formatDate(value: string) {
     timeZone: 'UTC',
   }).format(new Date(`${value}T00:00:00.000Z`))
 }
+
+export function getLocalDateFromIso(value: string) {
+  const date = new Date(value)
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 10)
+}

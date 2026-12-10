@@ -337,6 +337,64 @@ isOneToOne: false
       referencedColumns: ["user_id","id"]
     }
                   ]
+                },"financial_import_batch_items": {
+                  Row: {
+                    "batch_id": string,"created_at": string,"id": string,"series_id": string | null,"snapshot": NonNullable<Json>,"transaction_id": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "batch_id": string,"created_at"?: string,"id"?: string,"series_id"?: string | null,"snapshot"?: NonNullable<Json>,"transaction_id"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "batch_id"?: string,"created_at"?: string,"id"?: string,"series_id"?: string | null,"snapshot"?: NonNullable<Json>,"transaction_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "financial_import_batch_items_user_id_batch_id_fkey"
+      columns: ["user_id","batch_id"]
+isOneToOne: false
+      referencedRelation: "financial_import_batches"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "financial_import_batch_items_user_id_series_id_fkey"
+      columns: ["user_id","series_id"]
+isOneToOne: false
+      referencedRelation: "recurring_series"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "financial_import_batch_items_user_id_transaction_id_fkey"
+      columns: ["user_id","transaction_id"]
+isOneToOne: false
+      referencedRelation: "transactions"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"financial_import_batches": {
+                  Row: {
+                    "bank_account_id": string,"card_account_id": string | null,"created_at": string,"id": string,"item_count": number,"last_reverted_at": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bank_account_id": string,"card_account_id"?: string | null,"created_at"?: string,"id"?: string,"item_count"?: number,"last_reverted_at"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "bank_account_id"?: string,"card_account_id"?: string | null,"created_at"?: string,"id"?: string,"item_count"?: number,"last_reverted_at"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "financial_import_batches_user_id_bank_account_id_fkey"
+      columns: ["user_id","bank_account_id"]
+isOneToOne: false
+      referencedRelation: "bank_accounts"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "financial_import_batches_user_id_card_account_id_fkey"
+      columns: ["user_id","card_account_id"]
+isOneToOne: false
+      referencedRelation: "card_accounts"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
                 },"financial_series_generation_state": {
                   Row: {
                     "adjusted_amount": number | null,"adjusted_sequence": number | null,"anchor_date": string | null,"anchor_sequence": number | null,"original_prior_amount": number | null,"series_id": string,"user_id": string
@@ -581,6 +639,9 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+            "archive_financial_selection":
+{ Args: { "p_series_ids": string[],"p_transaction_ids": string[],"p_transaction_versions": Json,"p_series_versions": Json }; Returns: Json
+                           },
             "authenticate_automation_ingestion_token":
 { Args: { "p_token_hash": string }; Returns: {
               "is_rate_limited": boolean,"token_id": string,"user_id": string
@@ -779,6 +840,9 @@ isOneToOne: false
                            },
 "resolve_transaction_due_date":
 { Args: { "p_cycle_date": string,"p_schedule_rule": Json,"p_user_id": string }; Returns: string
+                           },
+"revert_financial_import_batch":
+{ Args: { "p_batch_id": string }; Returns: Json
                            },
 "save_automation_exception_rule":
 { Args: { "p_enabled": boolean,"p_match_mode": string,"p_match_value": string,"p_priority": number,"p_rule_id": string | null,"p_source": string | null,"p_targets": Json }; Returns: string

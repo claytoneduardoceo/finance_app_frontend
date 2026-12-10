@@ -13,6 +13,7 @@ export type TransactionSort =
   | 'due_date_desc'
   | 'due_date_asc'
   | 'created_at_desc'
+  | 'created_at_asc'
   | 'amount_desc'
   | 'amount_asc'
   | 'name_asc'
@@ -81,6 +82,7 @@ export type TransactionRow = {
   series: {
     name: string
     is_active: boolean
+    updated_at: string
     series_type: Database['public']['Enums']['recurring_series_type']
     frequency: Database['public']['Enums']['transaction_recurrence_frequency']
     interval_count: number
@@ -100,6 +102,7 @@ export type FinancialSeriesRow = Pick<
   | 'interval_count' | 'recurrence_kind' | 'installment_count'
   | 'installment_total' | 'schedule_rule' | 'category_id' | 'payment_method'
   | 'destination_bank_account_id'
+  | 'bank_account_id' | 'card_account_id' | 'created_at'
   | 'budget_month_offset' | 'auto_settle_on_due_date' | 'auto_settle_from'
   | 'updated_at'
 > & {

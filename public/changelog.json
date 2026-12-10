@@ -1,6 +1,30 @@
 {
   "releases": [
     {
+      "sequence": 5,
+      "version": "3.0",
+      "date": "2026-12-09",
+      "sections": [
+        {
+          "title": "Novidades",
+          "type": "feature",
+          "items": [
+            "Selecione e exclua movimentações em massa, incluindo parcelas individuais ou parcelamentos inteiros.",
+            "Novas importações em massa são registradas em lotes, com histórico e opção de reversão.",
+            "A reversão preserva itens pagos ou alterados após a importação."
+          ]
+        },
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "Movimentações podem ser ordenadas pela data de criação.",
+            "A seleção de parcelamentos permite filtrar por conta, status e descrição."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 4,
       "version": "2.4",
       "date": "2026-12-09",
