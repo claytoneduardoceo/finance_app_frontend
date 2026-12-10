@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "sequence": 6,
+      "version": "3.1",
+      "date": "2026-12-09",
+      "sections": [
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "Ao ordenar movimentações por criação, a data da compra ou do vencimento aparece junto ao nome do item.",
+            "O modo de exclusão agora exibe um botão para cancelar a seleção."
+          ]
+        },
+        {
+          "title": "Melhorias visuais",
+          "type": "visual",
+          "items": [
+            "Botões de ações em Movimentações receberam cores sutis e foram reorganizados."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 5,
       "version": "3.0",
       "date": "2026-12-09",

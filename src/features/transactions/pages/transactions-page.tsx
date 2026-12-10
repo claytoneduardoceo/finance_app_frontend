@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useDebouncedValue } from '@mantine/hooks'
-import { FileUp, History, Plus, Trash2 } from 'lucide-react'
+import { FileUp, History, Plus, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -49,6 +49,8 @@ const statusOptions = [
   { value: 'settled', label: 'Realizadas' },
   { value: 'cancelled', label: 'Canceladas' },
 ]
+
+const headerActionClassName = 'size-11 min-w-11 rounded-md shadow-sm transition-colors'
 
 const sortOptions = [
   { value: 'due_date_desc', label: 'Vencimento: mais recente' },
@@ -193,6 +195,7 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
               type="button"
               variant="outline"
               size="icon"
+              className={`${headerActionClassName} border-border bg-card text-muted-foreground hover:border-primary/35 hover:bg-primary/5 hover:text-primary`}
               aria-label="Histórico de importações"
               title="Histórico de importações"
               onClick={() => setIsImportHistoryOpen(true)}
@@ -203,8 +206,23 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
               type="button"
               variant="outline"
               size="icon"
-              aria-label={isSelecting ? 'Sair da seleção' : 'Selecionar itens para excluir'}
-              title={isSelecting ? 'Sair da seleção' : 'Selecionar itens para excluir'}
+              className={`${headerActionClassName} border-primary/25 bg-primary/5 text-primary hover:border-primary/40 hover:bg-primary/10 hover:text-primary`}
+              aria-label="Importar lançamentos em massa"
+              title="Importar lançamentos em massa"
+              onClick={() => setIsBulkImportOpen(true)}
+            >
+              <FileUp size={18} aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className={`${headerActionClassName} border-destructive/30 text-destructive hover:border-destructive/50 hover:bg-destructive/15 hover:text-destructive ${
+                isSelecting ? 'bg-destructive/15' : 'bg-destructive/5'
+              }`}
+              aria-label={isSelecting ? 'Cancelar seleção' : 'Selecionar itens para excluir'}
+              aria-pressed={isSelecting}
+              title={isSelecting ? 'Cancelar seleção' : 'Selecionar itens para excluir'}
               onClick={() => {
                 setIsSelecting((current) => !current)
                 setSelectedTransactions(new Map())
@@ -213,21 +231,16 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
                 setPage(1)
               }}
             >
-              <Trash2 size={18} aria-hidden="true" />
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-label="Importar lançamentos em massa"
-              onClick={() => setIsBulkImportOpen(true)}
-            >
-              <FileUp size={18} aria-hidden="true" />
+              {isSelecting
+                ? <X size={19} aria-hidden="true" />
+                : <Trash2 size={18} aria-hidden="true" />}
             </Button>
             <Button
               type="button"
               size="icon"
+              className={headerActionClassName}
               aria-label={`Adicionar ${transactionKindLabels[kind].toLowerCase()}`}
+              title={`Adicionar ${transactionKindLabels[kind].toLowerCase()}`}
               onClick={() => {
                 setEditingTransaction(null)
                 setIsFormOpen(true)

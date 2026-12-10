@@ -153,6 +153,13 @@ function TransactionGroup({
         id: transaction.id,
         transactionId: transaction.id,
         description: transaction.name,
+        descriptionSuffix: byCreationDate
+          ? transaction.charge_date
+            ? `(Compra em ${formatDate(transaction.charge_date)})`
+            : transaction.payment_method === 'credit'
+              ? '(Data da compra não informada)'
+              : `(Vencimento em ${formatDate(transaction.due_date)})`
+          : undefined,
         amount,
         direction: transaction.direction,
         categoryIcon: transaction.category?.icon ?? null,

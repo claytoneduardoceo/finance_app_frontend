@@ -12,6 +12,7 @@ export type StatementDayCardEntry = {
   id: string
   transactionId: string
   description: string
+  descriptionSuffix?: string
   amount: number
   direction: 'income' | 'expense' | 'transfer'
   movementType?: 'income' | 'expense' | 'transfer'
@@ -158,15 +159,23 @@ function StatementEntryRow({
       <Button
         type="button"
         variant="ghost"
-        aria-label={`Editar ${displayName}`}
+        aria-label={`Editar ${displayName}${entry.descriptionSuffix ? ` ${entry.descriptionSuffix}` : ''}`}
         classNames={{ label: 'w-full' }}
         className="h-auto min-h-12 min-w-0 flex-1 cursor-pointer justify-start rounded-lg px-1 py-0.5 text-left text-foreground transition-colors hover:bg-primary/[0.025] active:bg-transparent"
         onClick={() => onEdit(entry.transactionId)}
       >
         <span className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2rem_2.25rem_6rem] items-center gap-x-1 sm:grid-cols-[minmax(0,1fr)_2rem_2.25rem_7rem]">
           <span className="min-w-0">
-            <span className="block truncate text-sm font-medium">
+            <span className={cn(
+              'block text-sm font-medium',
+              entry.descriptionSuffix ? 'break-words' : 'truncate',
+            )}>
               {displayName}
+              {entry.descriptionSuffix && (
+                <span className="ml-1 font-normal text-muted-foreground">
+                  {entry.descriptionSuffix}
+                </span>
+              )}
             </span>
             {showTransactionType ? (
               <span className="mt-1 block truncate text-xs leading-4 text-muted-foreground">
