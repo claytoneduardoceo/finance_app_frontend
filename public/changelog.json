@@ -1,6 +1,33 @@
 {
   "releases": [
     {
+      "sequence": 7,
+      "version": "4.0",
+      "date": "2026-12-11",
+      "sections": [
+        {
+          "title": "Novidades",
+          "type": "feature",
+          "items": [
+            "Novo Orçamento para computadores, com planejamento por período em um gráfico Gantt e distribuição entre saldo e cartões de crédito.",
+            "Orçamentos de benefícios independentes consideram o saldo e as recargas previstas de cada conta.",
+            "Resumo de hoje mostra o saldo disponível, os benefícios e as origens financeiras sugeridas.",
+            "Prévia e conexão para widgets de celular, com tokens de acesso somente leitura e simulação de datas futuras.",
+            "Lançamentos podem ser movidos para outra fatura do mesmo cartão, com registro do motivo."
+          ]
+        },
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "Configure a ordem de preferência e a visibilidade dos cartões diretamente no Gantt.",
+            "O planejamento considera a competência, os limites, as datas de fechamento e as reservas dos orçamentos existentes.",
+            "Valores de reservas anteriores podem ser consultados; eles ainda não reduzem o saldo disponível no novo Orçamento."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 6,
       "version": "3.1",
       "date": "2026-12-09",

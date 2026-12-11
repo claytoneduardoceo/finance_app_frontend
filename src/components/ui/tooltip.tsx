@@ -13,6 +13,7 @@ type TooltipProps = {
   position?: 'bottom-end' | 'top'
   children?: ReactNode
   inlineTrigger?: boolean
+  triggerClassName?: string
 }
 
 export function Tooltip({
@@ -24,6 +25,7 @@ export function Tooltip({
   position = 'bottom-end',
   children,
   inlineTrigger = false,
+  triggerClassName,
 }: TooltipProps) {
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLSpanElement>(null)
@@ -78,7 +80,7 @@ export function Tooltip({
         {inlineTrigger ? (
           <span
             aria-label={ariaLabel}
-            className="inline-flex shrink-0"
+            className={cn('inline-flex shrink-0', triggerClassName)}
           >
             {children ?? <Info size={17} aria-hidden="true" />}
           </span>

@@ -30,3 +30,7 @@ Estas instruções se aplicam ao frontend. Preserve-as ao implementar ou alterar
 
 - Siga a organização, os componentes, os tokens e as ferramentas já existentes no projeto antes de introduzir novas convenções ou dependências.
 - Ao criar ou alterar UI, preserve a identidade visual e os comportamentos responsivos e acessíveis descritos acima.
+
+## Banco de dados
+
+- Nunca execute `supabase db reset` em nenhum ambiente.

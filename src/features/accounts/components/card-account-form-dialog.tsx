@@ -20,6 +20,7 @@ import type {
   BankAccount,
   CardAccount,
 } from '@/features/accounts/accounts-service'
+import { isCardAccountVisibleInBudget } from '@/features/accounts/accounts-service'
 import {
   BankAccountOption,
   BankAccountOptionLogo,
@@ -103,11 +104,18 @@ export function CardAccountFormDialog({
         account?.due_day ?? 1,
       ),
       is_active: account?.is_active ?? true,
+      visible_in_budget: account
+        ? isCardAccountVisibleInBudget(account)
+        : true,
     },
   })
 
   const closingDay = useWatch({ control: form.control, name: 'closing_day' })
   const isActive = useWatch({ control: form.control, name: 'is_active' })
+  const visibleInBudget = useWatch({
+    control: form.control,
+    name: 'visible_in_budget',
+  })
   const creditLimit = useWatch({ control: form.control, name: 'credit_limit' })
   const currentLimit = useWatch({ control: form.control, name: 'current_limit' })
   const scheduleValues: ScheduleRuleFormValues = {
@@ -402,10 +410,7 @@ export function CardAccountFormDialog({
                   max={totalLimitValue}
                   step={0.01}
                   label={formatCurrency(sliderValue)}
-                  classNames={{
-                    track: 'h-3 rounded-sm',
-                    thumb: 'size-4 rounded-sm border-2 border-card bg-primary shadow-none',
-                  }}
+                  variant="square"
                   onChange={(value) =>
                     setValue('current_limit', value.toFixed(2), {
                       shouldDirty: true,
@@ -461,6 +466,25 @@ export function CardAccountFormDialog({
             errors={scheduleErrors}
             relativeAnchorPreviousLabel="Fechamento da fatura"
             onChange={updateScheduleRule}
+          />
+        </section>
+
+        <section className="space-y-3 rounded-md border border-border bg-muted/20 p-4">
+          <div>
+            <h3 className="text-sm font-medium">Configurações</h3>
+          </div>
+          <SwitchField
+            id="card-account-visible-in-budget"
+            label="Visível em Orçamento"
+            description="Exibe esta conta de crédito na tela de planejamento."
+            checked={visibleInBudget}
+            disabled={isSaving}
+            onCheckedChange={(checked) =>
+              form.setValue('visible_in_budget', checked, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
           />
         </section>
 

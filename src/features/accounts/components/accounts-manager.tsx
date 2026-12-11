@@ -451,6 +451,11 @@ export function AccountsManager({
       due_day: values.due_day === '' ? null : Number(values.due_day),
       due_date_rule: getScheduleRule(values),
       is_active: values.is_active,
+      settings: {
+        budget: {
+          visible: values.visible_in_budget,
+        },
+      },
     }
 
     if (editingCardAccount) {

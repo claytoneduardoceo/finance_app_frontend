@@ -1,7 +1,12 @@
+import { useState } from 'react'
+import { ArrowRightLeft } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { formatCurrency, formatDate } from '@/features/accounts/account-utils'
+import { InvoiceItemMoveDialog } from '@/features/invoices/components/invoice-item-move-dialog'
 import {
   getInvoiceInstallmentLabel,
   getInvoiceItemGroups,
+  type CreditCardInvoiceItem,
   type CreditCardInvoiceRow,
 } from '@/features/invoices/invoice-types'
 
@@ -14,17 +19,21 @@ const groupColors = {
 
 export function InvoiceItemsBreakdown({
   invoice,
+  userId,
 }: {
   invoice: CreditCardInvoiceRow
+  userId: string
 }) {
+  const [itemToMove, setItemToMove] = useState<CreditCardInvoiceItem | null>(null)
   const groups = getInvoiceItemGroups(invoice.items)
   const itemCount = groups.reduce((count, group) => count + group.items.length, 0)
 
   return (
-    <section
-      aria-labelledby="invoice-items-heading"
-      className="rounded-lg bg-card p-4 shadow-card sm:p-5"
-    >
+    <>
+      <section
+        aria-labelledby="invoice-items-heading"
+        className="rounded-lg bg-card p-4 shadow-card sm:p-5"
+      >
       <header className="flex items-baseline justify-between gap-3">
         <div>
           <h2 id="invoice-items-heading" className="text-base font-semibold">
@@ -95,20 +104,52 @@ export function InvoiceItemsBreakdown({
                           </span>
                         </div>
                         <div className="mt-0.5 flex items-start justify-between gap-3">
-                          <span className="min-w-0 text-[11px] text-muted-foreground">
-                            {[
-                              installmentLabel,
-                              item.category?.name ?? 'Sem categoria',
-                              item.charge_date
-                                ? `Compra em ${formatDate(item.charge_date)}`
-                                : null,
-                            ].filter(Boolean).join(' · ')}
-                          </span>
-                          {paidAmount > 0 && (
-                            <span className="shrink-0 text-[10px] text-muted-foreground">
-                              Pago {formatCurrency(paidAmount)}
+                          <span className="min-w-0">
+                            <span className="block text-[11px] text-muted-foreground">
+                              {[
+                                installmentLabel,
+                                item.category?.name ?? 'Sem categoria',
+                                item.charge_date
+                                  ? `Compra em ${formatDate(item.charge_date)}`
+                                  : null,
+                              ].filter(Boolean).join(' · ')}
                             </span>
-                          )}
+                            {item.credit_card_invoice_assignment_override && (
+                              <span className="mt-0.5 block text-[10px] font-medium text-primary">
+                                Fatura ajustada manualmente
+                                {item.credit_card_invoice_assignment_override_reason
+                                  ? ` · ${item.credit_card_invoice_assignment_override_reason}`
+                                  : ''}
+                              </span>
+                            )}
+                          </span>
+                          <span className="flex shrink-0 items-center gap-1">
+                            {paidAmount > 0 && (
+                              <span className="text-[10px] text-muted-foreground">
+                                Pago {formatCurrency(paidAmount)}
+                              </span>
+                            )}
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="size-8 min-w-8"
+                              disabled={paidAmount > 0 || invoice.payments.length > 0}
+                              aria-label={
+                                paidAmount > 0 || invoice.payments.length > 0
+                                  ? `Não é possível mover ${item.name}: a fatura ou o item já possui pagamentos`
+                                  : `Mover ${item.name} para outra fatura`
+                              }
+                              title={
+                                paidAmount > 0 || invoice.payments.length > 0
+                                  ? 'Faturas ou itens com pagamentos não podem ser movidos'
+                                  : 'Mover para outra fatura'
+                              }
+                              onClick={() => setItemToMove(item)}
+                            >
+                              <ArrowRightLeft size={15} aria-hidden="true" />
+                            </Button>
+                          </span>
                         </div>
                       </li>
                     )
@@ -119,6 +160,19 @@ export function InvoiceItemsBreakdown({
           })}
         </div>
       )}
-    </section>
+      </section>
+      {itemToMove && (
+        <InvoiceItemMoveDialog
+          invoice={invoice}
+          item={itemToMove}
+          userId={userId}
+          open
+          onOpenChange={(open) => {
+            if (!open) setItemToMove(null)
+          }}
+          onMoved={() => setItemToMove(null)}
+        />
+      )}
+    </>
   )
 }

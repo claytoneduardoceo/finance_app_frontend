@@ -5,6 +5,7 @@ import {
   createBankCard,
   getAccounts,
   reorderBankAccounts,
+  setCardAccountBudgetVisibility,
   updateBankAccount,
   updateCardAccount,
   updateBankCard,
@@ -14,6 +15,7 @@ import {
   type BankAccountOrderUpdate,
   type CardAccountChanges,
   type CardAccountInput,
+  type CardAccount,
   type BankCardChanges,
   type BankCardInput,
 } from '@/features/accounts/accounts-service'
@@ -34,6 +36,11 @@ type AccountMutation =
       kind: 'update-card-account'
       id: string
       changes: CardAccountChanges
+    }
+  | {
+      kind: 'update-card-budget-visibility'
+      account: CardAccount
+      visible: boolean
     }
   | { kind: 'create-bank-card'; input: BankCardInput }
   | {
@@ -90,6 +97,8 @@ export function useAccounts(userId: string) {
             accountMutation.id,
             accountMutation.changes,
           )
+        case 'update-card-budget-visibility':
+          return setCardAccountBudgetVisibility(userId, accountMutation.account, accountMutation.visible)
         case 'create-bank-card':
           return createBankCard(accountMutation.input)
         case 'update-bank-card':
@@ -116,7 +125,7 @@ export function useAccounts(userId: string) {
         queryClient.invalidateQueries({
           queryKey: ['monthly-financial-timeline', userId],
         }),
-        ...(accountMutation.kind === 'update-card-account'
+        ...(accountMutation.kind === 'update-card-account' || accountMutation.kind === 'update-card-budget-visibility'
           ? [
               'credit-card-invoices',
               'transactions',
@@ -158,6 +167,8 @@ export function useAccounts(userId: string) {
       mutation.mutateAsync({ kind: 'create-card-account', input }),
     updateCardAccount: (id: string, changes: CardAccountChanges) =>
       mutation.mutateAsync({ kind: 'update-card-account', id, changes }),
+    setCardBudgetVisibility: (account: CardAccount, visible: boolean) =>
+      mutation.mutateAsync({ kind: 'update-card-budget-visibility', account, visible }),
     createBankCard: (input: BankCardInput) =>
       mutation.mutateAsync({ kind: 'create-bank-card', input }),
     updateBankCard: (id: string, changes: BankCardChanges) =>

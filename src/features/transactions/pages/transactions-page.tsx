@@ -53,10 +53,10 @@ const statusOptions = [
 const headerActionClassName = 'size-11 min-w-11 rounded-md shadow-sm transition-colors'
 
 const sortOptions = [
-  { value: 'due_date_desc', label: 'Vencimento: mais recente' },
-  { value: 'due_date_asc', label: 'Vencimento: mais antigo' },
   { value: 'created_at_desc', label: 'Criadas recentemente' },
   { value: 'created_at_asc', label: 'Criadas há mais tempo' },
+  { value: 'due_date_desc', label: 'Vencimento: mais recente' },
+  { value: 'due_date_asc', label: 'Vencimento: mais antigo' },
   { value: 'amount_desc', label: 'Maior valor' },
   { value: 'amount_asc', label: 'Menor valor' },
   { value: 'name_asc', label: 'Nome: A–Z' },
@@ -111,7 +111,7 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
   const [direction, setDirection] =
     useState<TransactionDirection | 'all'>('all')
   const [status, setStatus] = useState<TransactionStatus | 'all'>('all')
-  const [sort, setSort] = useState<TransactionSort>('due_date_desc')
+  const [sort, setSort] = useState<TransactionSort>('created_at_desc')
   const [period, setPeriod] = useState<TransactionPeriod>('all')
   const [origin, setOrigin] = useState('')
   const [categoryId, setCategoryId] = useState('')

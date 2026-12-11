@@ -503,6 +503,45 @@ body {
   background-image: var(--app-auth-glow);
 }
 
+/* Piece of a budget bar removed because the month balance no longer covers it: torn edge and hatching. */
+.budget-cut {
+  background-color: var(--color-card);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--color-muted-foreground) 28%, transparent) 0 1px,
+    transparent 1px 5px
+  );
+  clip-path: polygon(
+    5px 0, 100% 0, 100% 100%, 5px 100%, 0 87.5%, 5px 75%, 0 62.5%, 5px 50%,
+    0 37.5%, 5px 25%, 0 12.5%
+  );
+}
+
+.widget-preview {
+  container-type: inline-size;
+}
+
+.widget-preview-row {
+  background-color: color-mix(in srgb, var(--widget-accent) 10%, var(--app-card));
+}
+
+.widget-title { font-size: clamp(0.7rem, 3.8cqw, 0.875rem); }
+.widget-label { font-size: clamp(0.5rem, 2.4cqw, 0.6rem); }
+.widget-amount { font-size: clamp(0.8rem, 5cqw, 1.125rem); }
+.widget-decoration {
+  background-color: color-mix(in srgb, var(--widget-accent) 10%, transparent);
+}
+.widget-categories-heading { font-size: clamp(0.46rem, 2.35cqw, 0.6rem); }
+.widget-category { font-size: clamp(0.48rem, 2.5cqw, 0.625rem); line-height: 1.25; }
+
+.ticket-torn-end {
+  clip-path: polygon(
+    0 0, calc(100% - 5px) 0, 100% 10%, calc(100% - 5px) 20%, 100% 30%, calc(100% - 5px) 40%,
+    100% 50%, calc(100% - 5px) 60%, 100% 70%, calc(100% - 5px) 80%, 100% 90%,
+    calc(100% - 5px) 100%, 0 100%
+  );
+}
+
 .balance-highlight {
   background: var(--app-balance-gradient);
   color: var(--app-balance-foreground);

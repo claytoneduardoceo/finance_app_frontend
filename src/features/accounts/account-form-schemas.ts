@@ -109,6 +109,7 @@ export const cardAccountFormSchema = z.object({
   schedule_consider_holidays: z.boolean(),
   schedule_adjustment: z.enum(['none', 'previous', 'next']),
   is_active: z.boolean(),
+  visible_in_budget: z.boolean(),
 }).superRefine((values, context) => {
   const scheduleErrors = getScheduleRuleValidationErrors(values, {
     requirePositivePreviousOccurrence: true,

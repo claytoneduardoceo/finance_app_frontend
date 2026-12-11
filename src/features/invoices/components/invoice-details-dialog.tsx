@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { ArrowRightLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { formatCurrency, formatDate } from '@/features/accounts/account-utils'
 import { InvoiceDueDateDialog } from '@/features/invoices/components/invoice-due-date-dialog'
+import { InvoiceItemMoveDialog } from '@/features/invoices/components/invoice-item-move-dialog'
 import { InvoicePaymentDialog } from '@/features/invoices/components/invoice-payment-dialog'
 import {
   getInvoiceStatus,
@@ -10,6 +12,7 @@ import {
   getInvoiceInstallmentLabel,
   getInvoiceTotals,
   isInvoiceClosed,
+  type CreditCardInvoiceItem,
   type CreditCardInvoiceRow,
 } from '@/features/invoices/invoice-types'
 
@@ -22,6 +25,7 @@ type Props = {
 export function InvoiceDetailsDialog({ invoice, userId, onClose }: Props) {
   const [paymentMode, setPaymentMode] = useState<'advance' | 'settle' | null>(null)
   const [isDueDateDialogOpen, setIsDueDateDialogOpen] = useState(false)
+  const [itemToMove, setItemToMove] = useState<CreditCardInvoiceItem | null>(null)
   const { total, paid, remaining } = getInvoiceTotals(invoice)
   const isClosed = isInvoiceClosed(invoice)
   const itemGroups = getInvoiceItemGroups(invoice.items)
@@ -56,8 +60,12 @@ export function InvoiceDetailsDialog({ invoice, userId, onClose }: Props) {
                     <ul className="divide-y divide-border rounded-md border border-border">
                       {group.items.map((item) => {
                         const installmentLabel = getInvoiceInstallmentLabel(item)
+                        const paidAmount = item.settlements.reduce(
+                          (sum, settlement) => sum + settlement.amount,
+                          0,
+                        )
                         return (
-                          <li key={item.id} className="flex items-start justify-between gap-3 p-3 text-sm">
+                          <li key={item.id} className="flex items-start justify-between gap-2 p-3 text-sm">
                             <span className="min-w-0">
                               <span className="block font-medium">
                                 {item.name}{installmentLabel ? ` · ${installmentLabel}` : ''}
@@ -65,12 +73,42 @@ export function InvoiceDetailsDialog({ invoice, userId, onClose }: Props) {
                               <span className="block text-xs text-muted-foreground">
                                 {item.category?.name ?? 'Sem categoria'}{item.charge_date ? ` · Compra em ${formatDate(item.charge_date)}` : ''}
                               </span>
+                              {item.credit_card_invoice_assignment_override && (
+                                <span className="mt-0.5 block text-[10px] font-medium text-primary">
+                                  Fatura ajustada manualmente
+                                  {item.credit_card_invoice_assignment_override_reason
+                                    ? ` · ${item.credit_card_invoice_assignment_override_reason}`
+                                    : ''}
+                                </span>
+                              )}
                             </span>
-                            <span className="shrink-0 text-right">
-                              <span className="block">{formatCurrency(item.amount)}</span>
-                              <span className="block text-xs text-muted-foreground">
-                                Pago {formatCurrency(item.settlements.reduce((sum, settlement) => sum + settlement.amount, 0))}
+                            <span className="flex shrink-0 items-start gap-1">
+                              <span className="text-right">
+                                <span className="block">{formatCurrency(item.amount)}</span>
+                                <span className="block text-xs text-muted-foreground">
+                                  Pago {formatCurrency(paidAmount)}
+                                </span>
                               </span>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="size-8 min-w-8"
+                                disabled={paidAmount > 0 || invoice.payments.length > 0}
+                                aria-label={
+                                  paidAmount > 0 || invoice.payments.length > 0
+                                    ? `Não é possível mover ${item.name}: a fatura ou o item já possui pagamentos`
+                                    : `Mover ${item.name} para outra fatura`
+                                }
+                                title={
+                                  paidAmount > 0 || invoice.payments.length > 0
+                                    ? 'Faturas ou itens com pagamentos não podem ser movidos'
+                                    : 'Mover para outra fatura'
+                                }
+                                onClick={() => setItemToMove(item)}
+                              >
+                                <ArrowRightLeft size={15} aria-hidden="true" />
+                              </Button>
                             </span>
                           </li>
                         )
@@ -131,6 +169,18 @@ export function InvoiceDetailsDialog({ invoice, userId, onClose }: Props) {
           open
           onOpenChange={setIsDueDateDialogOpen}
           onSaved={onClose}
+        />
+      )}
+      {itemToMove && (
+        <InvoiceItemMoveDialog
+          invoice={invoice}
+          item={itemToMove}
+          userId={userId}
+          open
+          onOpenChange={(open) => {
+            if (!open) setItemToMove(null)
+          }}
+          onMoved={onClose}
         />
       )}
     </>

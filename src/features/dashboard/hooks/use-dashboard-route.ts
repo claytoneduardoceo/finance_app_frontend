@@ -11,6 +11,7 @@ const dashboardViews: readonly DashboardView[] = [
   'overview',
   'commitments',
   'cash-flow',
+  'spending-plan',
   'transactions',
   'invoices',
   'statement',

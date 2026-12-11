@@ -9,6 +9,17 @@ export type BankAccount = Tables<'bank_accounts'>
 export type CardAccount = Tables<'card_accounts'>
 export type BankCard = Tables<'bank_cards'>
 
+export function isCardAccountVisibleInBudget(account: CardAccount) {
+  if (!account.settings || typeof account.settings !== 'object' || Array.isArray(account.settings)) {
+    return true
+  }
+  const budget = account.settings.budget
+  if (!budget || typeof budget !== 'object' || Array.isArray(budget)) {
+    return true
+  }
+  return typeof budget.visible === 'boolean' ? budget.visible : true
+}
+
 export type BankAccountType =
   | 'checking'
   | 'savings'
@@ -49,6 +60,7 @@ export type CardAccountInput = Pick<
   | 'closing_day'
   | 'due_day'
   | 'is_active'
+  | 'settings'
 >
 export type CardAccountChanges = Pick<
   TablesUpdate<'card_accounts'>,
@@ -219,6 +231,34 @@ export async function updateCardAccount(
     throw error
   }
 
+  return data
+}
+
+export async function setCardAccountBudgetVisibility(
+  userId: string,
+  account: CardAccount,
+  visible: boolean,
+): Promise<CardAccount> {
+  const settings = account.settings
+  if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+    throw new Error('As configurações da conta de crédito são inválidas.')
+  }
+  const budget = settings.budget
+  if (budget != null && (typeof budget !== 'object' || Array.isArray(budget))) {
+    throw new Error('As configurações de orçamento da conta de crédito são inválidas.')
+  }
+
+  const { data, error } = await createSupabaseClient()
+    .from('card_accounts')
+    .update({ settings: { ...settings, budget: { ...budget, visible } } })
+    .eq('user_id', userId)
+    .eq('id', account.id)
+    .eq('settings', JSON.stringify(settings))
+    .select('*')
+    .maybeSingle()
+
+  if (error) throw error
+  if (!data) throw new Error('A conta ou suas configurações mudaram. Atualize os dados e tente novamente.')
   return data
 }
 

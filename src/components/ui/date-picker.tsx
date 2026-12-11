@@ -11,6 +11,7 @@ type DatePickerProps = {
   onBlur?: () => void
   disabled?: boolean
   minDate?: Date
+  maxDate?: Date
   'aria-invalid'?: boolean
   'aria-describedby'?: string
 }
@@ -24,6 +25,7 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
       onBlur,
       disabled,
       minDate,
+      maxDate,
       'aria-invalid': ariaInvalid,
       'aria-describedby': ariaDescribedBy,
     },
@@ -46,6 +48,7 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(
         clearable={false}
         disabled={disabled}
         minDate={minDate}
+        maxDate={maxDate}
         aria-invalid={ariaInvalid}
         aria-describedby={ariaDescribedBy}
         popoverProps={{ withinPortal: true, zIndex: 1200 }}

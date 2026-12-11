@@ -6,6 +6,8 @@ const invoiceSelectFields = `
   card_account:card_accounts!credit_card_invoices_card_same_user_fkey(name,institution_name),
   items:transactions!transactions_credit_card_invoice_same_user_fkey(
     id,name,amount,status,charge_date,due_date,recurrence_sequence,
+    credit_card_invoice_assignment_override,
+    credit_card_invoice_assignment_override_reason,
     series:recurring_series!transactions_series_same_user_fkey(
       series_type,recurrence_kind,installment_count
     ),
@@ -52,6 +54,16 @@ export type CreditCardInvoicePaymentRow = {
     }
   }
 }
+
+export type CreditCardInvoiceOption = Pick<
+  CreditCardInvoiceRow,
+  | 'id'
+  | 'card_account_id'
+  | 'period_start'
+  | 'closing_date'
+  | 'due_date'
+  | 'reference_month'
+>
 
 export async function getCreditCardInvoices(
   userId: string,
@@ -124,6 +136,24 @@ export async function getCreditCardInvoicesByReferenceMonth(
   )
 }
 
+export async function getCreditCardInvoicesForCard(
+  userId: string,
+  cardAccountId: string,
+): Promise<CreditCardInvoiceOption[]> {
+  return getAllPages<CreditCardInvoiceOption>((from, to) =>
+    createSupabaseClient()
+      .from('credit_card_invoices')
+      .select(
+        'id,card_account_id,period_start,closing_date,due_date,reference_month',
+      )
+      .eq('user_id', userId)
+      .eq('card_account_id', cardAccountId)
+      .order('closing_date', { ascending: true })
+      .order('id')
+      .range(from, to),
+  )
+}
+
 export async function getCreditCardInvoicePaymentsBetween(
   userId: string,
   start: string,
@@ -189,6 +219,24 @@ export async function setCreditCardInvoiceDueDate(input: {
     {
       p_invoice_id: input.invoiceId,
       p_due_date: input.dueDate,
+    },
+  )
+
+  if (error) throw error
+  return data
+}
+
+export async function moveCreditCardTransactionToInvoice(input: {
+  transactionId: string
+  targetInvoiceId: string
+  reason: string
+}) {
+  const { data, error } = await createSupabaseClient().rpc(
+    'move_credit_card_transaction_to_invoice',
+    {
+      p_transaction_id: input.transactionId,
+      p_target_invoice_id: input.targetInvoiceId,
+      p_reason: input.reason,
     },
   )
 

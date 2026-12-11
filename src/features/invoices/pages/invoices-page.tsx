@@ -248,7 +248,10 @@ export function InvoicesPage({ userId }: Props) {
             <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.45fr)]">
               <main className="order-2 min-w-0 xl:order-2">
                 {selectedInvoice ? (
-                  <InvoiceItemsBreakdown invoice={selectedInvoice} />
+                  <InvoiceItemsBreakdown
+                    invoice={selectedInvoice}
+                    userId={userId}
+                  />
                 ) : (
                   <div className="rounded-lg bg-card p-6 shadow-card">
                     <p className="font-medium">Nenhuma fatura neste mês</p>

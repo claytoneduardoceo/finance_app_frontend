@@ -26,6 +26,32 @@ Antes de publicar uma nova versão do frontend, adicione uma entrada no início 
 
 O aplicativo consulta o arquivo publicado a cada minuto enquanto a página está ativa e ao voltar para ela, sem usar o cache do PWA. A bolinha indica novidades ainda não lidas pela conta; abrir o histórico registra a leitura no perfil, sincronizando entre dispositivos. Sem sessão, o histórico continua acessível, mas a leitura não é salva. A versão em uso só muda após atualizar a página; a atualização do PWA exige confirmação para não interromper formulários automaticamente. A publicação das notas ocorre no deploy do frontend, não no início do deploy nem automaticamente após alterações apenas no backend.
 
+## Orçamento
+
+O Orçamento está disponível em computadores desktop; em dispositivos móveis e tablets, o menu permanece visível com a explicação da restrição. A identificação depende das informações fornecidas pelo navegador.
+
+O resumo de hoje aparece acima do Gantt com o saldo do orçamento, os saldos de benefícios e as origens financeiras sugeridas; o saldo da conta de benefício e o valor efetivamente disponível no orçamento são mostrados separadamente.
+
+O card Reservas permite consultar os valores da configuração anterior para os meses do planejamento. Esses valores ainda não estão ativos no Orçamento atual e não reduzem o saldo disponível; a nova configuração de reservas ainda não está disponível.
+
+No Gantt, abra as configurações no canto superior esquerdo para mostrar os controles dos cartões. Arraste a alça ao lado de um cartão para definir sua prioridade ou use Alt + seta para cima/baixo. O ícone de visibilidade altera diretamente a opção "Visível em Orçamento" da conta de crédito; os cartões ocultos aparecem em cinza somente nesse modo e podem ser reexibidos pelo mesmo controle. Contas de crédito desativadas permanecem desativadas. A ordem é salva por usuário e também define a ordem visual dos cartões. A preferência atua quando mais de um cartão consegue atender à alocação, sem comprometer as regras, a viabilidade ou aumentar o número de cartões ou alocações. Orçamentos já salvos não são alterados ao reordenar; a nova ordem é considerada ao criar ou editar um orçamento. Se não houver preferência salva, permanece o critério anterior.
+
+## Orçamento de benefícios
+
+As contas de benefícios ativas aparecem abaixo dos cartões no Gantt de Orçamento. As barras mudam de segmento quando o saldo projetado muda, e as recargas previstas ficam marcadas na data de entrada.
+
+Clique nas datas de início e fim, ou ajuste as alças da seleção. O editor com slider abre junto da barra selecionada, como no orçamento unificado. Pelo teclado, use a seta para baixo na linha selecionada para entrar no editor e as setas esquerda/direita nas alças para ajustar o período. O valor fica limitado ao saldo previsto da própria conta até o fim do período; não usa saldo nem crédito do orçamento financeiro.
+
+Um orçamento que atravessa ciclos de saldo continua sendo único, mas aparece dividido em blocos de liberação. Cada bloco mostra a parcela adicional disponível a partir daquele intervalo, respeitando o saldo projetado; o editor detalha também o total acumulado. O valor não gasto permanece disponível nos blocos seguintes. As liberações são recalculadas pela projeção, sem antecipar recargas nem ultrapassar o total definido.
+
+## Widgets
+
+A seção Widgets fica abaixo do Gantt e começa recolhida; expanda-a para carregar a prévia dos widgets do celular. A sincronização dos dados de hoje continua ativa enquanto a seção está recolhida. O widget grande soma o dinheiro, o crédito e os benefícios utilizáveis, sem duplicar o orçamento compartilhado entre cartões. Uma faixa financeira reúne dinheiro e crédito disponíveis na data, detalhando cada origem autorizada e o fechamento das faturas; contas de benefícios continuam em faixas separadas. Nas contas de benefícios, o saldo da conta aparece destacado e o valor disponível no orçamento aparece separadamente. O gráfico central mostra o percentual usado do orçamento, quando há dados disponíveis. Os componentes ficam em `src/features/widgets`, e o cálculo das faixas em `widget-model.ts` precisa permanecer igual ao da função `widget-data` do Supabase.
+
+O calendário da prévia permite consultar datas futuras disponíveis no Gantt. A simulação usa as projeções e movimentações conhecidas, sem supor novas compras, e não altera o snapshot enviado ao celular.
+
+Ao abrir a página, o app salva um snapshot desses dados em `widget_snapshots`. Em **Conectar celular** é possível copiar o endereço do endpoint e criar ou revogar tokens somente leitura (`fw_…`), exibidos uma única vez.
+
 ## Scripts
 
 | Comando | Descrição |

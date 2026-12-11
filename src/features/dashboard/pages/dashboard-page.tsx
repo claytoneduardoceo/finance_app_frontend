@@ -23,10 +23,13 @@ import { useAutomationReviewCount } from '@/features/automation/hooks/use-automa
 import { useDashboardRoute } from '@/features/dashboard/hooks/use-dashboard-route'
 import { MonthlyCommitmentsPage } from '@/features/commitments/pages/monthly-commitments-page'
 import { CashFlowPage } from '@/features/cash-flow/pages/cash-flow-page'
+import { SpendingPlanPage } from '@/features/spending-plan/pages/spending-plan-page'
 import { TransactionsPage } from '@/features/transactions/pages/transactions-page'
 import type { TransactionKind } from '@/features/transactions/transaction-types'
 import { BankStatementPage } from '@/features/bank-statement/pages/bank-statement-page'
 import type { AccountsManagerAction } from '@/features/accounts/components/accounts-manager'
+import { isDesktopDevice } from '@/features/dashboard/dashboard-device'
+import { Button } from '@/components/ui/button'
 
 const DashboardOverviewPage = lazy(() =>
   import('@/features/dashboard/pages/dashboard-overview-page').then(
@@ -53,6 +56,7 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
   const preferences = useUserPreferences(user.id)
   const automationReviewCount = useAutomationReviewCount(user.id)
   const { setTheme, setColorMode } = useTheme()
+  const isSpendingPlanAvailable = isDesktopDevice()
 
   useEffect(() => {
     if (preferences.data) {
@@ -96,6 +100,13 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
       keywords: 'saldo diário projeção extrato financeiro',
       onSelect: () => navigate('cash-flow'),
     },
+    ...(isSpendingPlanAvailable ? [{
+      id: 'view-spending-plan',
+      label: 'Orçamento',
+      group: 'Painéis',
+      keywords: 'saldo competência disponível gasto reserva crédito',
+      onSelect: () => navigate('spending-plan'),
+    }] : []),
     {
       id: 'view-invoices',
       label: 'Faturas',
@@ -274,6 +285,7 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
         activeView={activeView}
         transactionKind={transactionKind}
         isFinancialSettingsOpen={isFinancialSettingsOpen}
+        isSpendingPlanAvailable={isSpendingPlanAvailable}
         onViewChange={(view) => navigate(view)}
         onTransactionChange={openTransactions}
         onOpenFinancialSettings={() => openFinancialSettings()}
@@ -309,6 +321,7 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
           activeView={activeView}
           transactionKind={transactionKind}
           isFinancialSettingsOpen={isFinancialSettingsOpen}
+          isSpendingPlanAvailable={isSpendingPlanAvailable}
           onViewChange={(view) => navigate(view)}
           onTransactionChange={openTransactions}
           onOpenFinancialSettings={() => openFinancialSettings()}
@@ -335,6 +348,17 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
           <MonthlyCommitmentsPage userId={user.id} />
         ) : activeView === 'cash-flow' ? (
           <CashFlowPage userId={user.id} />
+        ) : activeView === 'spending-plan' ? (
+          isSpendingPlanAvailable ? (
+            <SpendingPlanPage userId={user.id} />
+          ) : (
+            <div role="status" className="rounded-lg border border-border bg-card p-6 text-sm">
+              <p>O Orçamento está disponível apenas em computadores desktop.</p>
+              <Button type="button" variant="outline" className="mt-4" onClick={() => navigate('overview')}>
+                Voltar para a visão geral
+              </Button>
+            </div>
+          )
         ) : activeView === 'transactions' ? (
           <TransactionsPage
             key={transactionKind}

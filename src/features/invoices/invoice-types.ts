@@ -22,6 +22,8 @@ export type CreditCardInvoiceRow = Pick<
     charge_date: string | null
     due_date: string
     recurrence_sequence: number | null
+    credit_card_invoice_assignment_override: boolean
+    credit_card_invoice_assignment_override_reason: string | null
     series: {
       series_type: Database['public']['Enums']['recurring_series_type']
       recurrence_kind: Database['public']['Enums']['transaction_recurrence_kind']

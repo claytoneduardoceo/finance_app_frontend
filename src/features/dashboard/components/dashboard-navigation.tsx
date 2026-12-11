@@ -3,13 +3,16 @@ import {
   CalendarClock,
   CalendarDays,
   CreditCard,
+  CircleHelp,
   Gift,
   LayoutDashboard,
   Menu,
   ScrollText,
+  WalletCards,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SideDrawer } from '@/components/ui/side-drawer'
+import { Tooltip } from '@/components/ui/tooltip'
 import { FinancialSettingsTrigger } from '@/features/dashboard/components/financial-settings-trigger'
 import { TransactionNavigation } from '@/features/transactions/components/transaction-navigation'
 import type { TransactionKind } from '@/features/transactions/transaction-types'
@@ -19,6 +22,7 @@ export type DashboardView =
   | 'overview'
   | 'commitments'
   | 'cash-flow'
+  | 'spending-plan'
   | 'transactions'
   | 'invoices'
   | 'statement'
@@ -29,6 +33,7 @@ type DashboardNavigationProps = {
   activeView: DashboardView
   transactionKind: TransactionKind
   isFinancialSettingsOpen: boolean
+  isSpendingPlanAvailable: boolean
   onViewChange: (view: DashboardView) => void
   onTransactionChange: (kind: TransactionKind) => void
   onOpenFinancialSettings: () => void
@@ -38,6 +43,7 @@ const dashboardItems = [
   { view: 'overview', label: 'Visão geral', icon: LayoutDashboard },
   { view: 'commitments', label: 'Compromissos', icon: CalendarDays },
   { view: 'cash-flow', label: 'Fluxo de Caixa', icon: CalendarClock },
+  { view: 'spending-plan', label: 'Orçamento', icon: WalletCards },
   { view: 'invoices', label: 'Faturas', icon: CreditCard },
   { view: 'statement', label: 'Extrato', icon: ScrollText },
   { view: 'benefits', label: 'Benefícios', icon: Gift },
@@ -73,14 +79,17 @@ function NavigationSection({
 function DashboardItems({
   activeView,
   onViewChange,
+  isSpendingPlanAvailable,
 }: {
   activeView: DashboardView
   onViewChange: (view: DashboardView) => void
+  isSpendingPlanAvailable: boolean
 }) {
   return (
     <div className="space-y-1">
       {dashboardItems.map(({ view, label, icon: Icon }) => {
         const isActive = activeView === view
+        const isUnavailable = view === 'spending-plan' && !isSpendingPlanAvailable
         const className = cn(
           'min-h-10 w-full justify-start',
           isActive
@@ -89,17 +98,36 @@ function DashboardItems({
         )
 
         return (
-          <Button
-            key={view}
-            type="button"
-            variant="ghost"
-            aria-current={isActive ? 'page' : undefined}
-            className={className}
-            onClick={() => onViewChange(view)}
-          >
-            <Icon size={18} aria-hidden="true" />
-            {label}
-          </Button>
+          <div key={view} className="flex items-center">
+            <Button
+              type="button"
+              variant="ghost"
+              aria-current={isActive ? 'page' : undefined}
+              disabled={isUnavailable}
+              className={cn(className, isUnavailable && 'min-w-0 flex-1')}
+              onClick={() => onViewChange(view)}
+            >
+              <Icon size={18} aria-hidden="true" />
+              {label}
+            </Button>
+            {isUnavailable && (
+              <Tooltip
+                type="Information"
+                content="O Orçamento está disponível apenas em computadores desktop."
+                inlineTrigger
+              >
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-9 min-w-9 text-muted-foreground"
+                  aria-label="Por que o Orçamento está indisponível?"
+                >
+                  <CircleHelp size={17} aria-hidden="true" />
+                </Button>
+              </Tooltip>
+            )}
+          </div>
         )
       })}
     </div>
@@ -110,6 +138,7 @@ export function DashboardSidebar({
   activeView,
   transactionKind,
   isFinancialSettingsOpen,
+  isSpendingPlanAvailable,
   onViewChange,
   onTransactionChange,
   onOpenFinancialSettings,
@@ -132,6 +161,7 @@ export function DashboardSidebar({
           <DashboardItems
             activeView={activeView}
             onViewChange={onViewChange}
+            isSpendingPlanAvailable={isSpendingPlanAvailable}
           />
         </NavigationSection>
         <NavigationSection title="Lançamentos" tone="accent">
@@ -200,6 +230,7 @@ export function DashboardMobileNavigation(
         <NavigationSection title="Painéis" tone="neutral">
           <DashboardItems
             activeView={props.activeView}
+            isSpendingPlanAvailable={props.isSpendingPlanAvailable}
             onViewChange={(view) => {
               props.onViewChange(view)
               props.onOpenChange(false)
