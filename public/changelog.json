@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "sequence": 9,
+      "version": "4.2",
+      "date": "2026-12-11",
+      "sections": [
+        {
+          "title": "Correções",
+          "type": "fix",
+          "items": [
+            "Lançamentos de crédito podem ser movidos individualmente para a fatura anterior ou seguinte, preservando a data da compra e o motivo do ajuste.",
+            "A seleção de destino deixa de exibir faturas antigas ou distantes do ciclo atual."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 8,
       "version": "4.1",
       "date": "2026-12-11",

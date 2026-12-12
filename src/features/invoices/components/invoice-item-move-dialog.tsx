@@ -49,9 +49,18 @@ export function InvoiceItemMoveDialog({
     queryFn: () => getCreditCardInvoicesForCard(userId, invoice.card_account_id),
     enabled: open,
   })
-  const options = (candidatesQuery.data ?? [])
-    .filter((candidate) => candidate.id !== invoice.id)
-    .map((candidate) => ({
+  const candidates = candidatesQuery.data ?? []
+  const currentIndex = candidates.findIndex(
+    (candidate) => candidate.id === invoice.id,
+  )
+  const adjacentCandidates =
+    currentIndex >= 0
+      ? [
+          candidates[currentIndex - 1],
+          candidates[currentIndex + 1],
+        ].filter((candidate) => candidate !== undefined)
+      : []
+  const options = adjacentCandidates.map((candidate) => ({
       value: candidate.id,
       label: `Fechamento ${formatDate(candidate.closing_date)} · vencimento ${formatDate(candidate.due_date)}`,
     }))
