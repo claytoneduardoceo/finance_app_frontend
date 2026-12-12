@@ -1,3 +1,4 @@
+import { createSupabaseClient } from '@/lib/supabase/client'
 import { getAccounts } from '@/features/accounts/accounts-service'
 import {
   getCurrentMonthStart,
@@ -9,8 +10,8 @@ import {
   prepareFinancialProjection,
 } from '@/features/commitments/financial-timeline-service'
 import {
+  getCreditCardInvoicesDueBetween,
   getCreditCardInvoicePaymentsBetween,
-  getCreditCardInvoicesDueBefore,
 } from '@/features/invoices/invoice-service'
 import { getInvoiceTotals, getTodayLocalDate } from '@/features/invoices/invoice-types'
 import { getBankStatementData } from '@/features/bank-statement/bank-statement-service'
@@ -165,12 +166,26 @@ export async function getMonthlyCashFlow(
     throw new Error('Não foi possível calcular os saldos do período selecionado.')
   }
 
+  const client = createSupabaseClient()
+  const { data: profile, error: profileError } = await client
+    .from('profiles')
+    .select('financial_tracking_start_month')
+    .eq('id', userId)
+    .single()
+  if (profileError) throw profileError
+  const invoiceStart =
+    profile.financial_tracking_start_month &&
+    profile.financial_tracking_start_month > monthStart
+      ? profile.financial_tracking_start_month
+      : monthStart
   const openingBalance = monthStart > getCurrentMonthStart()
     ? previousMonthEnd.projectedCashBalance
     : previousMonthEnd.accountBalance
   const [accountsData, invoices, invoicePayments] = await Promise.all([
     getAccounts(userId),
-    getCreditCardInvoicesDueBefore(userId, endExclusive),
+    invoiceStart < endExclusive
+      ? getCreditCardInvoicesDueBetween(userId, invoiceStart, endExclusive)
+      : Promise.resolve([]),
     getCreditCardInvoicePaymentsBetween(userId, monthStart, endExclusive),
   ])
   const bankAccounts = accountsData.bankAccounts.filter(

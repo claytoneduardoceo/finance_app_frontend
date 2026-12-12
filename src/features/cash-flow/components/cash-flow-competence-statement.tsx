@@ -71,7 +71,8 @@ function StatementContent({ userId, monthStart, today, timeline, openingBalance,
     <div id="competence-statement-content" className="border-t border-border/70 p-4 sm:p-5">
       <p className="mb-3 text-sm text-muted-foreground">
         O total de movimentações representa a competência do dia. Expanda uma data para ver seus lançamentos
-        e as movimentações em conta, que não são somadas novamente à competência. O saldo em conta exclui
+        e as movimentações em conta. Os mesmos itens podem aparecer nas duas visões, mas os movimentos em
+        conta são somente conciliação e não são somados novamente à competência. O saldo em conta exclui
         benefícios; valores futuros são projeções.
       </p>
       {query.isPending ? (
@@ -233,7 +234,9 @@ function AccountMovementDetails({ movements, difference, projected }: {
   return (
     <div className="space-y-1">
       <p className="font-medium text-muted-foreground">
-        {projected ? 'Movimentações previstas em conta' : 'Movimentações realizadas em conta'}
+        {projected
+          ? 'Movimentações previstas em conta · conciliação'
+          : 'Movimentações realizadas em conta · conciliação'}
       </p>
       <ul className="space-y-1">
         {[...grouped.values()].map((movement) => (
