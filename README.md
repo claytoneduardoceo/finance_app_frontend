@@ -38,6 +38,8 @@ O card Todas reúne os saldos e lançamentos das contas bancárias ativas, excet
 
 Pagamentos de faturas aparecem na conta usada para o pagamento e no extrato unificado. Pagamentos registrados sem impacto no saldo são identificados; o saldo considera apenas as liquidações que efetivamente o alteram.
 
+No extrato Todas, faturas pendentes com vencimento futuro também aparecem como previsões e reduzem o saldo projetado, sem presumir a conta de pagamento. Períodos personalizados são exibidos em ordem cronológica.
+
 Em Finanças, a seção Exibição controla separadamente quais contas aparecem em Faturas, Extrato e Orçamento. A opção de Orçamento utiliza a mesma configuração de visibilidade dos cartões já disponível na conta de crédito e no Gantt. Ocultar uma conta não altera seus lançamentos ou saldos.
 
 ## Orçamento

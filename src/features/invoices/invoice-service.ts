@@ -117,6 +117,22 @@ export async function getCreditCardInvoicesDueBefore(
   )
 }
 
+export async function getCreditCardInvoicesDueFrom(
+  userId: string,
+  start: string,
+  endExclusive: string | null,
+): Promise<CreditCardInvoiceRow[]> {
+  return getAllPages<CreditCardInvoiceRow>((from, to) => {
+    let query = createSupabaseClient()
+      .from('credit_card_invoices')
+      .select(invoiceSelectFields)
+      .eq('user_id', userId)
+      .gte('due_date', start)
+    if (endExclusive) query = query.lt('due_date', endExclusive)
+    return query.order('due_date').order('id').range(from, to)
+  })
+}
+
 export async function getCreditCardInvoicesByReferenceMonth(
   userId: string,
   start: string,

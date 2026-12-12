@@ -126,6 +126,7 @@ export function BankStatementPage({ userId }: Props) {
           selectedBalance,
           today,
           allEntries,
+          period === 'custom',
         )
 
   return (

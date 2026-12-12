@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "sequence": 13,
+      "version": "4.6",
+      "date": "2026-12-12",
+      "sections": [
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "Faturas pendentes com vencimento futuro aparecem no extrato Todas e são consideradas no saldo projetado.",
+            "Períodos personalizados no Extrato são exibidos em ordem cronológica."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 12,
       "version": "4.5",
       "date": "2026-12-12",

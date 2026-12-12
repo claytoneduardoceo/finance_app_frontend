@@ -113,6 +113,7 @@ export function groupStatementEntries<T extends StatementDisplayEntry>(
   currentBalance: number,
   today: string,
   projectionEntries: StatementDisplayEntry[] = entries,
+  chronological = false,
 ): BankStatementDayGroup<T>[] {
   const groups = new Map<string, T[]>()
 
@@ -124,6 +125,7 @@ export function groupStatementEntries<T extends StatementDisplayEntry>(
 
   return [...groups.entries()]
     .sort(([left], [right]) => {
+      if (chronological) return left.localeCompare(right)
       const leftIsFuture = left > today
       const rightIsFuture = right > today
       if (leftIsFuture !== rightIsFuture) return leftIsFuture ? -1 : 1

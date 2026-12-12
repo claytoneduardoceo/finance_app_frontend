@@ -27,7 +27,6 @@ import { CashFlowPage } from '@/features/cash-flow/pages/cash-flow-page'
 import { SpendingPlanPage } from '@/features/spending-plan/pages/spending-plan-page'
 import { TransactionsPage } from '@/features/transactions/pages/transactions-page'
 import type { TransactionKind } from '@/features/transactions/transaction-types'
-import { BankStatementPage } from '@/features/bank-statement/pages/bank-statement-page'
 import type { AccountsManagerAction } from '@/features/accounts/components/accounts-manager'
 import { isDesktopDevice } from '@/features/dashboard/dashboard-device'
 import { Button } from '@/components/ui/button'
@@ -36,6 +35,12 @@ import { AppBrand } from '@/components/app-brand'
 const DashboardOverviewPage = lazy(() =>
   import('@/features/dashboard/pages/dashboard-overview-page').then(
     ({ DashboardOverviewPage: Page }) => ({ default: Page }),
+  ),
+)
+
+const BankStatementPage = lazy(() =>
+  import('@/features/bank-statement/pages/bank-statement-page').then(
+    ({ BankStatementPage: Page }) => ({ default: Page }),
   ),
 )
 
@@ -387,7 +392,9 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
         ) : activeView === 'invoices' ? (
           <InvoicesPage userId={user.id} />
         ) : activeView === 'statement' ? (
-          <BankStatementPage userId={user.id} />
+          <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Carregando extrato...</p>}>
+            <BankStatementPage userId={user.id} />
+          </Suspense>
         ) : activeView === 'benefits' ? (
           <BenefitsPage userId={user.id} />
         ) : activeView === 'automation-review' ? (
