@@ -139,17 +139,14 @@ function StatementDay({ day, rows, accountMovements, previousAccountBalance, acc
   const detailsId = useId()
   const amount = rows.reduce((total, row) => total + Math.round(row.amount * 100), 0) / 100
   const accountDifference = getAccountMovementDifference(accountMovements, previousAccountBalance, accountBalance)
-  const hasTodayProjection = isToday && (projectedMovements.length > 0 || Math.round((day.projectedCashBalance - day.accountBalance) * 100) !== 0)
-  const projectedDifference = hasTodayProjection
-    ? getAccountMovementDifference(projectedMovements, day.accountBalance, day.projectedCashBalance)
-    : 0
+  const hasTodayProjection = isToday && projectedMovements.length > 0
 
   return (
-    <li>
+    <li className={isToday ? 'border-l-4 border-primary bg-primary/10' : undefined} aria-current={isToday ? 'date' : undefined}>
       <Button
         type="button"
         variant="ghost"
-        className={`h-auto min-h-12 w-full px-3 py-2 text-sm font-normal tabular-nums ${isToday ? 'bg-primary/5' : ''}`}
+        className={`h-auto min-h-12 w-full px-3 py-2 text-sm tabular-nums ${isToday ? 'font-semibold' : 'font-normal'}`}
         classNames={{ label: 'whitespace-normal' }}
         aria-expanded={expanded}
         aria-controls={expanded ? detailsId : undefined}
@@ -158,7 +155,7 @@ function StatementDay({ day, rows, accountMovements, previousAccountBalance, acc
         <span className="grid w-full grid-cols-2 items-start gap-x-3 gap-y-1 md:grid-cols-[minmax(0,1fr)_9rem_9rem_9rem]">
           <span className="flex items-center gap-2">
             <ChevronDown size={16} aria-hidden="true" className={`shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`} />
-            <span><time dateTime={day.date}>{formatDate(day.date)}</time>{isToday && <span className="ml-1 text-muted-foreground">· Hoje</span>}</span>
+            <span><time dateTime={day.date}>{formatDate(day.date)}</time>{isToday && <span className="ml-2 rounded-sm bg-primary px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary-foreground">Hoje</span>}</span>
           </span>
           <span className={`text-right ${amount < 0 ? 'text-expense' : 'text-income'}`}>
             <span className="text-xs text-muted-foreground md:hidden">Mov. competência: </span>
@@ -171,11 +168,8 @@ function StatementDay({ day, rows, accountMovements, previousAccountBalance, acc
             <span className={accountBalance < 0 ? 'text-expense' : 'text-foreground'}>
               <span className="text-xs text-muted-foreground md:hidden">Conta{projected ? ' projetada' : ''}: </span>{formatCurrency(accountBalance)}
             </span>
-            {hasTodayProjection && <span className={`block text-xs ${day.projectedCashBalance < 0 ? 'text-expense' : 'text-foreground'}`}>
-              <span className="text-muted-foreground">Após pendências: </span>{formatCurrency(day.projectedCashBalance)}
-            </span>}
           </span>
-          {(accountDifference !== 0 || projectedDifference !== 0) && <span className="col-span-2 text-xs text-warning md:col-span-4">
+          {accountDifference !== 0 && <span className="col-span-2 text-xs text-warning md:col-span-4">
             Diferença não conciliada nas movimentações em conta.
           </span>}
         </span>
@@ -200,7 +194,7 @@ function StatementDay({ day, rows, accountMovements, previousAccountBalance, acc
           </ul>
         </div>}
         <AccountMovementDetails movements={accountMovements} difference={accountDifference} projected={projected} />
-        {hasTodayProjection && <AccountMovementDetails movements={projectedMovements} difference={projectedDifference} projected />}
+        {hasTodayProjection && <AccountMovementDetails movements={projectedMovements} difference={0} projected />}
       </div>}
     </li>
   )

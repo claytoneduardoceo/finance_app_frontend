@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "sequence": 10,
+      "version": "4.3",
+      "date": "2026-12-11",
+      "sections": [
+        {
+          "title": "Correções",
+          "type": "fix",
+          "items": [
+            "O saldo projetado deixa de considerar faturas anteriores ao início do controle financeiro, eliminando diferenças não conciliadas indevidas.",
+            "O demonstrativo da competência deixa de exibir o saldo após pendências e destaca o dia de hoje na lista."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 9,
       "version": "4.2",
       "date": "2026-12-11",
