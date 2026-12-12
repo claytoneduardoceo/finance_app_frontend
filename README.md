@@ -30,6 +30,12 @@ O aplicativo consulta o arquivo publicado a cada minuto enquanto a página está
 
 O demonstrativo da competência fica ao final da tela e acompanha o mês selecionado. Ele parte do déficit trazido de períodos anteriores, agrupa os itens de cada fatura e as entradas e saídas avulsas por data e destaca a posição de hoje. Ícones identificam faturas, contas, rendas e avulsos. O saldo de competência é conciliado diariamente; a coluna de conta mostra o saldo passado ao fim do dia, o saldo atual de hoje e projeções futuras, sem benefícios. As movimentações de conta são detalhadas separadamente, incluindo pendências de hoje que afetam a projeção, e eventuais diferenças são sinalizadas. Lançamentos cujo vencimento pertence a outro mês aparecem no primeiro dia da competência, seguindo a regra do cálculo existente.
 
+## Extrato e exibição
+
+O card Todas reúne os saldos e lançamentos das contas bancárias ativas, exceto benefícios. Transferências internas aparecem nas duas pontas quando registradas em ambas as contas. Contas ocultas do seletor continuam incluídas em Todas.
+
+Em Finanças, a seção Exibição controla separadamente quais contas aparecem em Faturas, Extrato e Orçamento. A opção de Orçamento utiliza a mesma configuração de visibilidade dos cartões já disponível na conta de crédito e no Gantt. Ocultar uma conta não altera seus lançamentos ou saldos.
+
 ## Orçamento
 
 O Orçamento está disponível em computadores desktop; em dispositivos móveis e tablets, o menu permanece visível com a explicação da restrição. A identificação depende das informações fornecidas pelo navegador.

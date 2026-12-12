@@ -10,6 +10,8 @@ type Props = {
   logo: ReactNode
   selected: boolean
   selectedColor?: string | null
+  preserveLogoColor?: boolean
+  accented?: boolean
   ariaLabel: string
   onSelect: () => void
 }
@@ -22,6 +24,8 @@ export function AccountSelectionCard({
   logo,
   selected,
   selectedColor,
+  preserveLogoColor = false,
+  accented = false,
   ariaLabel,
   onSelect,
 }: Props) {
@@ -46,7 +50,9 @@ export function AccountSelectionCard({
         'relative h-auto w-[14rem] min-w-[14rem] max-w-[14rem] shrink-0 justify-start overflow-hidden rounded-lg border-2 px-3 py-2.5 text-left transition-all duration-200',
         selected
           ? 'border-primary/60 bg-card text-foreground shadow-sm shadow-primary/[0.06] hover:border-primary/75 hover:bg-card'
-          : 'border-border/40 bg-muted/35 text-muted-foreground hover:border-border/60 hover:bg-muted/60',
+          : accented
+            ? 'border-primary/30 bg-primary/5 text-primary hover:border-primary/50 hover:bg-primary/10'
+            : 'border-border/40 bg-muted/35 text-muted-foreground hover:border-border/60 hover:bg-muted/60',
       )}
       onClick={onSelect}
     >
@@ -55,7 +61,7 @@ export function AccountSelectionCard({
           <span
             className={cn(
               'grid size-full place-items-center',
-              !selected && 'grayscale opacity-60',
+              !selected && !preserveLogoColor && 'grayscale opacity-60',
             )}
           >
             {logo}

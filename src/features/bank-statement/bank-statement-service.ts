@@ -264,7 +264,6 @@ export async function getBankStatementData(
     for (const settlement of row.settlements) {
       if (!isMovementForAccount(row, settlement, accountId)) continue
       const date = getSaoPauloDate(settlement.settled_at)
-      if (range.to && date > range.to) continue
 
       const isSettled = date <= today
       const amountCents = Math.round(settlement.amount * 100)
@@ -276,6 +275,7 @@ export async function getBankStatementData(
             Math.round(signedAmount * 100),
         )
       }
+      if (range.to && date > range.to) continue
 
       const key = `${row.id}:${date}:${isSettled}`
       const existing = entriesByTransactionAndDate.get(key)

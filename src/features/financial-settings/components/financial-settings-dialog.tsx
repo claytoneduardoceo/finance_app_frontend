@@ -1,4 +1,4 @@
-import { CalendarDays, Gift, Tags, WalletCards } from 'lucide-react'
+import { CalendarDays, Eye, Gift, Tags, WalletCards } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import {
@@ -8,12 +8,14 @@ import {
 import { CategoryManager } from '@/features/categories/components/category-manager'
 import { BenefitsManager } from '@/features/benefits/components/benefits-manager'
 import { HolidayManager } from '@/features/holidays/components/holiday-manager'
+import { AccountVisibilityManager } from '@/features/financial-settings/components/account-visibility-manager'
 
 export type FinancialSection =
   | 'accounts'
   | 'benefits'
   | 'categories'
   | 'holidays'
+  | 'display'
 
 type FinancialSettingsDialogProps = {
   open: boolean
@@ -91,6 +93,20 @@ export function FinancialSettingsDialog({
           <Button
             type="button"
             variant="ghost"
+            aria-current={activeSection === 'display' ? 'page' : undefined}
+            className={`min-h-10 justify-start whitespace-nowrap sm:w-full ${
+              activeSection === 'display'
+                ? 'bg-card text-primary shadow-sm hover:bg-card'
+                : 'text-muted-foreground'
+            }`}
+            onClick={() => onActiveSectionChange('display')}
+          >
+            <Eye size={17} aria-hidden="true" />
+            Exibição
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
             aria-current={activeSection === 'holidays' ? 'page' : undefined}
             className={`min-h-10 justify-start whitespace-nowrap sm:w-full ${
               activeSection === 'holidays'
@@ -113,7 +129,7 @@ export function FinancialSettingsDialog({
                 ? 'Benefícios'
               : activeSection === 'categories'
                 ? 'Categorias'
-                : 'Feriados'
+                : activeSection === 'display' ? 'Exibição' : 'Feriados'
           }
           className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
         >
@@ -127,6 +143,8 @@ export function FinancialSettingsDialog({
               <BenefitsManager userId={userId} />
             ) : activeSection === 'categories' ? (
               <CategoryManager userId={userId} />
+            ) : activeSection === 'display' ? (
+              <AccountVisibilityManager userId={userId} />
             ) : (
               <HolidayManager userId={userId} />
             ))}

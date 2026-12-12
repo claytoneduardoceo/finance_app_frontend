@@ -1,6 +1,36 @@
 {
   "releases": [
     {
+      "sequence": 11,
+      "version": "4.4",
+      "date": "2026-12-12",
+      "sections": [
+        {
+          "title": "Novidades",
+          "type": "feature",
+          "items": [
+            "O Extrato agora oferece o card Todas, com saldo e movimentações unificados das contas bancárias ativas.",
+            "A nova seção Exibição em Finanças permite escolher separadamente as contas exibidas em Faturas, Extrato e Orçamento."
+          ]
+        },
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "Contas ocultas do Extrato continuam incluídas no saldo e nas movimentações do card Todas.",
+            "As movimentações do extrato unificado identificam a conta correspondente."
+          ]
+        },
+        {
+          "title": "Correções",
+          "type": "fix",
+          "items": [
+            "Saldos de períodos anteriores no Extrato consideram movimentações posteriores ao período selecionado."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 10,
       "version": "4.3",
       "date": "2026-12-11",

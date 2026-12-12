@@ -10,6 +10,7 @@ import { formatDate } from '@/features/accounts/account-utils'
 import { AccountLogoWatermark } from '@/features/accounts/components/account-logo-watermark'
 import { BulkTransactionImportDialog } from '@/features/transactions/components/bulk-transaction-import-dialog'
 import { useAccounts } from '@/features/accounts/hooks/use-accounts'
+import { useAccountVisibility } from '@/features/financial-settings/hooks/use-account-visibility'
 import { InvoiceAccountSelector } from '@/features/invoices/components/invoice-account-selector'
 import { InvoiceDueDateDialog } from '@/features/invoices/components/invoice-due-date-dialog'
 import { InvoiceItemsBreakdown } from '@/features/invoices/components/invoice-items-breakdown'
@@ -104,6 +105,7 @@ export function InvoicesPage({ userId }: Props) {
   const [isDueDateDialogOpen, setIsDueDateDialogOpen] = useState(false)
   const [isBulkImportOpen, setIsBulkImportOpen] = useState(false)
   const accountsQuery = useAccounts(userId)
+  const visibilityQuery = useAccountVisibility(userId)
   const historyStart = getNextMonth(monthStart, -2)
   const historyEnd = getNextMonth(monthStart, 3)
   const invoicesQuery = useQuery({
@@ -134,7 +136,8 @@ export function InvoicesPage({ userId }: Props) {
     (accountsData?.bankAccounts ?? []).map((account) => [account.id, account]),
   )
   const accountOptions = (accountsData?.cardAccounts ?? [])
-    .filter((account) => account.is_active || accountsWithInvoices.has(account.id))
+    .filter((account) => (account.is_active || accountsWithInvoices.has(account.id)) &&
+      !visibilityQuery.data?.invoices.includes(account.id))
     .map((account) => ({
       account,
       bankAccount: account.bank_account_id
@@ -171,7 +174,7 @@ export function InvoicesPage({ userId }: Props) {
     ? getHistoryPoints(monthStart, effectiveSelectedAccountId, invoices)
     : []
   const canGoNext = monthStart < getLastSupportedMonthStart()
-  const isPending = accountsQuery.isPending || invoicesQuery.isPending
+  const isPending = accountsQuery.isPending || invoicesQuery.isPending || visibilityQuery.isPending
 
   return (
     <section
@@ -218,6 +221,11 @@ export function InvoicesPage({ userId }: Props) {
           message="Não foi possível carregar as contas de crédito."
           onRetry={() => void accountsQuery.refetch()}
         />
+      ) : visibilityQuery.isError ? (
+        <InvoiceError
+          message="Não foi possível carregar as configurações de exibição."
+          onRetry={() => void visibilityQuery.refetch()}
+        />
       ) : invoicesQuery.isError ? (
         <InvoiceError
           message="Não foi possível carregar as faturas deste período."
@@ -230,9 +238,9 @@ export function InvoicesPage({ userId }: Props) {
       ) : accountOptions.length === 0 ? (
         <div className="rounded-lg bg-card p-8 text-center shadow-card">
           <CreditCard size={24} className="mx-auto mb-2 text-muted-foreground" aria-hidden="true" />
-          <p className="font-medium">Nenhuma conta de crédito cadastrada</p>
+          <p className="font-medium">Nenhuma conta de crédito disponível</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Cadastre um cartão de crédito para acompanhar as faturas.
+            Cadastre um cartão ou ajuste a exibição em Finanças.
           </p>
         </div>
       ) : (

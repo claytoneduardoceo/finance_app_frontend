@@ -22,6 +22,7 @@ export type BankStatementEntry = {
   date: string
   time?: string | null
   description: string
+  sourceName?: string
   amount: number
   signedAmount: number
   overallRemainingAmount?: number

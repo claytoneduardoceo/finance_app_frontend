@@ -14,8 +14,10 @@ import {
   orderAccountsByBalance,
 } from '@/features/bank-statement/bank-statement-model'
 import { useBankStatement } from '@/features/bank-statement/hooks/use-bank-statement'
+import { useUnifiedBankStatement } from '@/features/bank-statement/hooks/use-unified-bank-statement'
 import { useAccounts } from '@/features/accounts/hooks/use-accounts'
 import { useBankAccountBalances } from '@/features/accounts/hooks/use-bank-account-balances'
+import { useAccountVisibility } from '@/features/financial-settings/hooks/use-account-visibility'
 import { getTodayLocalDate } from '@/features/invoices/invoice-types'
 import type {
   StatementDateRange,
@@ -35,8 +37,9 @@ export function BankStatementPage({ userId }: Props) {
   const today = getTodayLocalDate()
   const accountsQuery = useAccounts(userId)
   const balancesQuery = useBankAccountBalances(userId)
+  const visibilityQuery = useAccountVisibility(userId)
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(
-    null,
+    'first',
   )
   const [period, setPeriod] = useState<StatementPeriod>('10-days')
   const [customRange, setCustomRange] = useState<StatementDateRange>(() =>
@@ -51,20 +54,29 @@ export function BankStatementPage({ userId }: Props) {
     (account) => account.is_active && account.account_type !== 'benefits',
   )
   const balances = balancesQuery.data ?? []
-  const orderedAccounts = orderAccountsByBalance(accounts, balances)
-  const selectedAccount =
-    orderedAccounts.find((account) => account.id === selectedAccountId) ??
-    orderedAccounts[0] ??
-    null
+  const orderedAccounts = orderAccountsByBalance(
+    accounts.filter((account) => !visibilityQuery.data?.statement.includes(account.id)),
+    balances,
+  )
+  const selectedAccount = selectedAccountId === null
+    ? null
+    : orderedAccounts.find((account) => account.id === selectedAccountId) ?? orderedAccounts[0] ?? null
+  const isUnified = !selectedAccount
   const balanceByAccountId = new Map(
     balances.map(({ bank_account_id, current_balance }) => [
       bank_account_id,
       current_balance,
     ]),
   )
+  const hasMissingBalance = balancesQuery.isSuccess &&
+    accounts.some((account) => !balanceByAccountId.has(account.id))
+  const unifiedBalance = accounts.reduce(
+    (total, account) => total + Math.round((balanceByAccountId.get(account.id) ?? 0) * 100),
+    0,
+  ) / 100
   const selectedBalance = selectedAccount
     ? balanceByAccountId.get(selectedAccount.id)
-    : undefined
+    : accounts.length > 0 ? unifiedBalance : undefined
   const range = getStatementDateRange(period, today, customRange)
   const statementQuery = useBankStatement(
     userId,
@@ -73,23 +85,27 @@ export function BankStatementPage({ userId }: Props) {
     range,
     today,
   )
+  const unifiedQuery = useUnifiedBankStatement(userId, accounts, range, today, isUnified)
+  const activeQuery = isUnified ? unifiedQuery : statementQuery
 
   const hasError =
-    accountsQuery.isError || balancesQuery.isError || statementQuery.isError
+    accountsQuery.isError || balancesQuery.isError || visibilityQuery.isError || activeQuery.isError || hasMissingBalance
   const isLoading =
     accountsQuery.isPending ||
     balancesQuery.isPending ||
-    (Boolean(selectedAccount) && statementQuery.isPending)
+    visibilityQuery.isPending ||
+    (accounts.length > 0 && activeQuery.isPending)
 
   async function retryLoading() {
     await Promise.all([
       accountsQuery.refetch(),
       balancesQuery.refetch(),
-      statementQuery.refetch(),
+      visibilityQuery.refetch(),
+      ...(accounts.length > 0 ? [activeQuery.refetch()] : []),
     ])
   }
 
-  const allEntries = statementQuery.data?.entries ?? []
+  const allEntries = activeQuery.data?.entries ?? []
   const entriesInRange = allEntries.filter(
     (entry) =>
       entry.date >= range.from && (!range.to || entry.date <= range.to),
@@ -101,11 +117,11 @@ export function BankStatementPage({ userId }: Props) {
       )
     : entriesInRange
   const groups =
-    selectedBalance === undefined || !statementQuery.data
+    selectedBalance === undefined || !activeQuery.data
       ? []
       : groupStatementEntries(
           visibleEntries,
-          statementQuery.data.balanceMovements,
+          activeQuery.data.balanceMovements,
           selectedBalance,
           today,
           allEntries,
@@ -123,7 +139,7 @@ export function BankStatementPage({ userId }: Props) {
         eyebrow="Painéis"
         title="Extrato"
         titleId="bank-statement-heading"
-        description="Movimentações e saldo por conta bancária."
+        description="Movimentações e saldos das contas bancárias."
         actions={
           <Button
             type="button"
@@ -131,24 +147,26 @@ export function BankStatementPage({ userId }: Props) {
             size="icon"
             className="shrink-0"
             aria-label="Importar lançamentos do extrato em massa"
-            disabled={!selectedAccount}
+            disabled={accounts.length === 0}
             onClick={() => setIsBulkImportOpen(true)}
           >
             <FileUp size={18} aria-hidden="true" />
           </Button>
         }
       />
-      {orderedAccounts.length > 0 && (
+      {accounts.length > 0 && !accountsQuery.isPending && !balancesQuery.isPending && !visibilityQuery.isPending &&
+        !accountsQuery.isError && !balancesQuery.isError && !visibilityQuery.isError && !hasMissingBalance && (
         <StatementAccountSelector
           accounts={orderedAccounts}
           balances={balanceByAccountId}
           selectedAccountId={selectedAccount?.id ?? null}
+          totalBalance={unifiedBalance}
           userId={userId}
           onSelect={setSelectedAccountId}
         />
       )}
 
-      {selectedAccount && (
+      {accounts.length > 0 && (
         <StatementFilters
           period={period}
           customRange={customRange}
@@ -167,15 +185,15 @@ export function BankStatementPage({ userId }: Props) {
           transactionId={editingTransactionId}
           onClose={() => setEditingTransactionId(null)}
           onSaved={async () => {
-            await statementQuery.refetch()
+            await activeQuery.refetch()
           }}
         />
       )}
-      {selectedAccount && isBulkImportOpen && (
+      {accounts.length > 0 && isBulkImportOpen && (
         <BulkTransactionImportDialog
           open
           userId={userId}
-          initialBankAccountId={selectedAccount.id}
+          initialBankAccountId={selectedAccount?.id ?? ''}
           onOpenChange={setIsBulkImportOpen}
         />
       )}
@@ -195,7 +213,8 @@ export function BankStatementPage({ userId }: Props) {
                 disabled={
                   accountsQuery.isFetching ||
                   balancesQuery.isFetching ||
-                  statementQuery.isFetching
+                  visibilityQuery.isFetching ||
+                  activeQuery.isFetching
                 }
               >
                 <RefreshCw size={15} aria-hidden="true" />
@@ -209,7 +228,7 @@ export function BankStatementPage({ userId }: Props) {
               Carregando extrato...
             </p>
           </div>
-        ) : orderedAccounts.length === 0 ? (
+        ) : accounts.length === 0 ? (
           <div className="min-h-64 rounded-md border border-border bg-card px-3 py-12 text-center sm:px-5">
             <p className="font-medium">Nenhuma conta bancária disponível</p>
             <p className="mt-1 text-sm text-muted-foreground">

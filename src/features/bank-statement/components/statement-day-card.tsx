@@ -180,6 +180,7 @@ function StatementEntryRow({
             {showTransactionType ? (
               <span className="mt-1 block truncate text-xs leading-4 text-muted-foreground">
                 {getMovementTypeLabel(entry.movementType ?? entry.direction)}
+                {entry.sourceName && ` · ${entry.sourceName}`}
               </span>
             ) : (sourceName || entry.detail) && (
               <span className="mt-1 flex min-w-0 items-center gap-1.5 truncate text-xs leading-4 text-muted-foreground">

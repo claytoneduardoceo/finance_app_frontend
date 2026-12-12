@@ -8,7 +8,8 @@ type Props = {
   balances: Map<string, number>
   selectedAccountId: string | null
   userId: string
-  onSelect: (accountId: string) => void
+  totalBalance: number
+  onSelect: (accountId: string | null) => void
 }
 
 export function StatementAccountSelector({
@@ -16,6 +17,7 @@ export function StatementAccountSelector({
   balances,
   selectedAccountId,
   userId,
+  totalBalance,
   onSelect,
 }: Props) {
   return (
@@ -24,6 +26,18 @@ export function StatementAccountSelector({
       aria-label="Contas disponíveis"
       className="mb-5 flex min-w-0 gap-2 overflow-x-auto pb-2"
     >
+      <AccountSelectionCard
+        name="Todas"
+        institution="Unificado"
+        metricLabel="Saldo"
+        metricValue={formatCurrency(totalBalance)}
+        logo={<Layers3 size={25} className="text-primary" aria-hidden="true" />}
+        preserveLogoColor
+        accented
+        selected={selectedAccountId === null}
+        ariaLabel={`Selecionar todas as contas, saldo ${formatCurrency(totalBalance)}`}
+        onSelect={() => onSelect(null)}
+      />
       {accounts.map((account) => {
         const isSelected = account.id === selectedAccountId
 
@@ -51,3 +65,4 @@ export function StatementAccountSelector({
     </div>
   )
 }
+import { Layers3 } from 'lucide-react'
