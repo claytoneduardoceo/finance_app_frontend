@@ -35,6 +35,14 @@ export type BankStatementEntry = {
   categoryColor?: string | null
 }
 
+export type StatementInvoicePaymentEntry = Omit<BankStatementEntry, 'transactionId'> & {
+  transactionId: null
+  balanceImpactAmount: number
+  statusLabel?: string
+}
+
+export type StatementDisplayEntry = BankStatementEntry | StatementInvoicePaymentEntry
+
 export type BankStatementBalanceMovement = {
   date: string
   signedAmount: number

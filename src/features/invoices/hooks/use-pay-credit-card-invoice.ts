@@ -10,6 +10,7 @@ export function usePayCreditCardInvoice(userId: string) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['credit-card-invoices', userId] }),
         queryClient.invalidateQueries({ queryKey: ['transactions', userId] }),
+        queryClient.invalidateQueries({ queryKey: ['bank-statement', userId] }),
         queryClient.invalidateQueries({ queryKey: ['monthly-commitments', userId] }),
         queryClient.invalidateQueries({ queryKey: ['monthly-financial-timeline', userId] }),
         queryClient.invalidateQueries({

@@ -60,13 +60,13 @@ function getTimestampBoundary(date: string) {
   return `${date}T03:00:00.000Z`
 }
 
-function getNextDate(date: string) {
+export function getNextDate(date: string) {
   const next = new Date(`${date}T00:00:00.000Z`)
   next.setUTCDate(next.getUTCDate() + 1)
   return next.toISOString().slice(0, 10)
 }
 
-function getSaoPauloDate(timestamp: string) {
+export function getSaoPauloDate(timestamp: string) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/Sao_Paulo',
     year: 'numeric',
@@ -79,7 +79,7 @@ function getSaoPauloDate(timestamp: string) {
   return `${part('year')}-${part('month')}-${part('day')}`
 }
 
-function getSaoPauloTime(timestamp: string) {
+export function getSaoPauloTime(timestamp: string) {
   return new Intl.DateTimeFormat('pt-BR', {
     hour: '2-digit',
     minute: '2-digit',

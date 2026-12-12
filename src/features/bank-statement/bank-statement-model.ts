@@ -2,15 +2,16 @@ import type { BankAccountBalance } from '@/features/accounts/accounts-service'
 import type {
   BankStatementBalanceMovement,
   BankStatementEntry,
+  StatementDisplayEntry,
   StatementDateRange,
   StatementPeriod,
 } from '@/features/bank-statement/bank-statement-types'
 
-export type BankStatementDayGroup = {
+export type BankStatementDayGroup<T extends StatementDisplayEntry = BankStatementEntry> = {
   date: string
   day: string
   month: string
-  entries: BankStatementEntry[]
+  entries: T[]
   closingBalance: number
 }
 
@@ -79,7 +80,7 @@ function getClosingBalance(
   today: string,
   currentBalanceCents: number,
   balanceMovements: BankStatementBalanceMovement[],
-  projectionEntries: BankStatementEntry[],
+  projectionEntries: StatementDisplayEntry[],
 ) {
   if (date <= today) {
     return (
@@ -106,14 +107,14 @@ function getClosingBalance(
   )
 }
 
-export function groupStatementEntries(
-  entries: BankStatementEntry[],
+export function groupStatementEntries<T extends StatementDisplayEntry>(
+  entries: T[],
   balanceMovements: BankStatementBalanceMovement[],
   currentBalance: number,
   today: string,
-  projectionEntries: BankStatementEntry[] = entries,
-): BankStatementDayGroup[] {
-  const groups = new Map<string, BankStatementEntry[]>()
+  projectionEntries: StatementDisplayEntry[] = entries,
+): BankStatementDayGroup<T>[] {
+  const groups = new Map<string, T[]>()
 
   for (const entry of entries) {
     const dayEntries = groups.get(entry.date) ?? []

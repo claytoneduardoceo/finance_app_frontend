@@ -10,10 +10,11 @@ import { cn } from '@/lib/utils'
 
 export type StatementDayCardEntry = {
   id: string
-  transactionId: string
+  transactionId: string | null
   description: string
   descriptionSuffix?: string
   amount: number
+  balanceImpactAmount?: number
   direction: 'income' | 'expense' | 'transfer'
   movementType?: 'income' | 'expense' | 'transfer'
   categoryIcon?: string | null
@@ -73,7 +74,7 @@ function getDayTotals(entries: StatementDayCardEntry[]) {
   const totalsInCents = entries.reduce(
     (totals, entry) => {
       if (entry.excludeFromTotals) return totals
-      const amount = Math.round(entry.amount * 100)
+      const amount = Math.round((entry.balanceImpactAmount ?? entry.amount) * 100)
       if (entry.direction === 'income') {
         totals.income += amount
       } else if (entry.direction === 'expense') {
@@ -146,24 +147,7 @@ function StatementEntryRow({
     ? undefined
     : account?.name ?? entry.sourceName
   const displayName = formatTransactionDisplayName(entry.description)
-
-  return (
-    <li className="relative flex min-w-0 items-center gap-2 py-1 pl-[4.75rem] pr-4 before:absolute before:left-[4.75rem] before:right-7 before:top-0 before:h-px before:bg-border/30 sm:py-1.5 sm:pl-20 sm:pr-5 sm:before:left-20">
-      {onSelect && (
-        <Checkbox
-          aria-label={`Selecionar ${displayName}`}
-          checked={entry.selected ?? false}
-          onChange={(event) => onSelect(entry.transactionId, event.currentTarget.checked)}
-        />
-      )}
-      <Button
-        type="button"
-        variant="ghost"
-        aria-label={`Editar ${displayName}${entry.descriptionSuffix ? ` ${entry.descriptionSuffix}` : ''}`}
-        classNames={{ label: 'w-full' }}
-        className="h-auto min-h-12 min-w-0 flex-1 cursor-pointer justify-start rounded-lg px-1 py-0.5 text-left text-foreground transition-colors hover:bg-primary/[0.025] active:bg-transparent"
-        onClick={() => onEdit(entry.transactionId)}
-      >
+  const content = (
         <span className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2rem_2.25rem_6rem] items-center gap-x-1 sm:grid-cols-[minmax(0,1fr)_2rem_2.25rem_7rem]">
           <span className="min-w-0">
             <span className={cn(
@@ -235,7 +219,35 @@ function StatementEntryRow({
             )}
           </span>
         </span>
-      </Button>
+  )
+
+  return (
+    <li className="relative flex min-w-0 items-center gap-2 py-1 pl-[4.75rem] pr-4 before:absolute before:left-[4.75rem] before:right-7 before:top-0 before:h-px before:bg-border/30 sm:py-1.5 sm:pl-20 sm:pr-5 sm:before:left-20">
+      {onSelect && entry.transactionId && (
+        <Checkbox
+          aria-label={`Selecionar ${displayName}`}
+          checked={entry.selected ?? false}
+          onChange={(event) => {
+            if (entry.transactionId) onSelect(entry.transactionId, event.currentTarget.checked)
+          }}
+        />
+      )}
+      {entry.transactionId ? (
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label={`Editar ${displayName}${entry.descriptionSuffix ? ` ${entry.descriptionSuffix}` : ''}`}
+          classNames={{ label: 'w-full' }}
+          className="h-auto min-h-12 min-w-0 flex-1 cursor-pointer justify-start rounded-lg px-1 py-0.5 text-left text-foreground transition-colors hover:bg-primary/[0.025] active:bg-transparent"
+          onClick={() => {
+            if (entry.transactionId) onEdit(entry.transactionId)
+          }}
+        >
+          {content}
+        </Button>
+      ) : (
+        <div className="flex min-h-12 min-w-0 flex-1 items-center px-1 py-0.5 text-foreground">{content}</div>
+      )}
     </li>
   )
 }

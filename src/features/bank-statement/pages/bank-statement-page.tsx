@@ -84,6 +84,7 @@ export function BankStatementPage({ userId }: Props) {
     selectedAccount?.initial_balance_date ?? today,
     range,
     today,
+    true,
   )
   const unifiedQuery = useUnifiedBankStatement(userId, accounts, range, today, isUnified)
   const activeQuery = isUnified ? unifiedQuery : statementQuery

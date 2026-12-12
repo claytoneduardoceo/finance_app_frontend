@@ -20,6 +20,8 @@ Preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` no `.env.local`. Para Su
 
 As tipagens do schema estão em `src/lib/supabase/database.types.ts`; regenere-as após mudanças de banco com `npm run gen:types` no repositório `supabase/`.
 
+No desktop, a seta junto ao menu lateral permite ocultá-lo e reexibi-lo. Em telas menores, a navegação continua disponível pelo menu móvel.
+
 ## Versões e notas de atualização
 
 Antes de publicar uma nova versão do frontend, adicione uma entrada no início de `public/changelog.json`, mantendo as versões anteriores. A nova entrada deve ter `sequence` inteiro maior que o da versão anterior, `version` única, `date` no formato `AAAA-MM-DD` e seções com título e lista de alterações. Cada seção pode informar `type` como `feature`, `fix`, `visual` ou `improvement` para exibir o ícone correspondente em suas alterações. O build valida o arquivo e incorpora a versão em execução.
@@ -33,6 +35,8 @@ O demonstrativo da competência fica ao final da tela e acompanha o mês selecio
 ## Extrato e exibição
 
 O card Todas reúne os saldos e lançamentos das contas bancárias ativas, exceto benefícios. Transferências internas aparecem nas duas pontas quando registradas em ambas as contas. Contas ocultas do seletor continuam incluídas em Todas.
+
+Pagamentos de faturas aparecem na conta usada para o pagamento e no extrato unificado. Pagamentos registrados sem impacto no saldo são identificados; o saldo considera apenas as liquidações que efetivamente o alteram.
 
 Em Finanças, a seção Exibição controla separadamente quais contas aparecem em Faturas, Extrato e Orçamento. A opção de Orçamento utiliza a mesma configuração de visibilidade dos cartões já disponível na conta de crédito e no Gantt. Ocultar uma conta não altera seus lançamentos ou saldos.
 

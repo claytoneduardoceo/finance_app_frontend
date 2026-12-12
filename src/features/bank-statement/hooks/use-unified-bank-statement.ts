@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { BankAccount } from '@/features/accounts/accounts-service'
-import { getBankStatementData } from '@/features/bank-statement/bank-statement-service'
+import { getBankStatementWithInvoicePayments } from '@/features/bank-statement/statement-invoice-payments-service'
 import type { StatementDateRange } from '@/features/bank-statement/bank-statement-types'
 
 export function useUnifiedBankStatement(
@@ -14,7 +14,7 @@ export function useUnifiedBankStatement(
     queryKey: ['bank-statement', userId, 'unified', accounts.map((account) => [account.id, account.initial_balance_date]), range.from, range.to, today],
     queryFn: async () => {
       const results = await Promise.all(accounts.map(async (account) => {
-        const data = await getBankStatementData(userId, account.id, account.initial_balance_date, range, today)
+        const data = await getBankStatementWithInvoicePayments(userId, account.id, account.initial_balance_date, range, today)
         return {
           entries: data.entries.map((entry) => ({
             ...entry,

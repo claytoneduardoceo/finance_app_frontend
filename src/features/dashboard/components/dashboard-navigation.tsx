@@ -142,12 +142,21 @@ export function DashboardSidebar({
   onViewChange,
   onTransactionChange,
   onOpenFinancialSettings,
-}: DashboardNavigationProps) {
+  collapsed = false,
+}: DashboardNavigationProps & { collapsed?: boolean }) {
   const activeTransactionKind =
     activeView === 'transactions' ? transactionKind : null
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 overflow-y-auto border-r border-border bg-card px-5 py-7 lg:flex lg:flex-col">
+    <aside
+      id="desktop-dashboard-menu"
+      aria-hidden={collapsed || undefined}
+      inert={collapsed || undefined}
+      className={cn(
+        'fixed inset-y-0 left-0 z-40 hidden w-64 overflow-y-auto border-r border-border bg-card px-5 py-7 transition-transform duration-300 ease-in-out lg:flex lg:flex-col',
+        collapsed ? '-translate-x-full' : 'translate-x-0',
+      )}
+    >
       <nav
         aria-label="Navegação principal"
         className="mt-16 flex min-h-0 flex-1 flex-col gap-4"

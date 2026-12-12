@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { AuthUser } from '@/features/auth/auth-context'
 import {
   DashboardMobileNavigation,
@@ -30,6 +31,7 @@ import { BankStatementPage } from '@/features/bank-statement/pages/bank-statemen
 import type { AccountsManagerAction } from '@/features/accounts/components/accounts-manager'
 import { isDesktopDevice } from '@/features/dashboard/dashboard-device'
 import { Button } from '@/components/ui/button'
+import { AppBrand } from '@/components/app-brand'
 
 const DashboardOverviewPage = lazy(() =>
   import('@/features/dashboard/pages/dashboard-overview-page').then(
@@ -50,6 +52,7 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
   const [financialAccountAction, setFinancialAccountAction] =
     useState<AccountsManagerAction>()
   const [isMobileNavigationOpen, setIsMobileNavigationOpen] = useState(false)
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   const { activeView, transactionKind, navigate } = useDashboardRoute()
   const [transactionCreateKind, setTransactionCreateKind] =
     useState<TransactionKind | null>(null)
@@ -281,17 +284,33 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <AppBrand userId={user.id} collapsedOnDesktop={isSidebarCollapsed} />
       <DashboardSidebar
         activeView={activeView}
         transactionKind={transactionKind}
         isFinancialSettingsOpen={isFinancialSettingsOpen}
         isSpendingPlanAvailable={isSpendingPlanAvailable}
+        collapsed={isSidebarCollapsed}
         onViewChange={(view) => navigate(view)}
         onTransactionChange={openTransactions}
         onOpenFinancialSettings={() => openFinancialSettings()}
       />
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={isSidebarCollapsed ? 'Exibir menu lateral' : 'Ocultar menu lateral'}
+        aria-expanded={!isSidebarCollapsed}
+        aria-controls="desktop-dashboard-menu"
+        className={`fixed top-6 z-30 hidden h-9 w-6 min-w-6 rounded-l-none rounded-r-md border-0 bg-muted/70 p-0 text-muted-foreground shadow-none transition-[left,background-color] duration-300 ease-in-out hover:bg-muted hover:text-foreground lg:flex ${
+          isSidebarCollapsed ? 'left-0' : 'left-[15.875rem]'
+        }`}
+        onClick={() => setIsSidebarCollapsed((current) => !current)}
+      >
+        {isSidebarCollapsed ? <ChevronRight size={14} aria-hidden="true" /> : <ChevronLeft size={14} aria-hidden="true" />}
+      </Button>
       <main
-        className={`min-h-screen px-5 sm:px-8 lg:ml-64 lg:px-10 ${
+        className={`min-h-screen px-5 sm:px-8 lg:px-10 lg:transition-[margin] lg:duration-300 lg:ease-in-out ${isSidebarCollapsed ? '' : 'lg:ml-64'} ${
           activeView !== 'overview' ? 'w-auto' : 'mx-auto max-w-7xl'
         }`}
       >

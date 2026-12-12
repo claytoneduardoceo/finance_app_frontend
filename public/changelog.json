@@ -1,6 +1,29 @@
 {
   "releases": [
     {
+      "sequence": 12,
+      "version": "4.5",
+      "date": "2026-12-12",
+      "sections": [
+        {
+          "title": "Novidades",
+          "type": "feature",
+          "items": [
+            "Pagamentos de faturas aparecem nos extratos individual e unificado, identificados pela conta de crédito.",
+            "No desktop, o menu lateral pode ser ocultado e reaberto para ampliar o espaço de trabalho."
+          ]
+        },
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "O menu lateral e a identificação do aplicativo acompanham uma transição suave ao abrir e fechar.",
+            "Pagamentos sem impacto ou com impacto parcial no saldo são identificados no Extrato."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 11,
       "version": "4.4",
       "date": "2026-12-12",

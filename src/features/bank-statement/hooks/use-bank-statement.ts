@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { getBankStatementData } from '@/features/bank-statement/bank-statement-service'
+import { getBankStatementWithInvoicePayments } from '@/features/bank-statement/statement-invoice-payments-service'
 import type { StatementDateRange } from '@/features/bank-statement/bank-statement-types'
 
 export function useBankStatement(
@@ -8,6 +9,7 @@ export function useBankStatement(
   initialBalanceDate: string,
   range: StatementDateRange,
   today: string,
+  includeInvoicePayments = false,
 ) {
   return useQuery({
     queryKey: [
@@ -18,9 +20,10 @@ export function useBankStatement(
       range.from,
       range.to,
       today,
+      includeInvoicePayments,
     ],
     queryFn: () =>
-      getBankStatementData(
+      (includeInvoicePayments ? getBankStatementWithInvoicePayments : getBankStatementData)(
         userId,
         accountId,
         initialBalanceDate,
