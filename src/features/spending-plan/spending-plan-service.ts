@@ -62,7 +62,7 @@ export async function getCompetenceSpendingPlans(
 }
 
 export async function getCompetenceSpendingActivity(
-  userId: string,
+  _userId: string,
   firstMonth: string,
   months: number,
 ): Promise<CompetenceSpendingActivity[]> {
@@ -75,25 +75,21 @@ export async function getCompetenceSpendingActivity(
   const client = createSupabaseClient()
 
   for (let from = 0; ; from += pageSize) {
-    const { data, error } = await client
-      .from('transactions')
-      .select(`
-        id,name,bank_account_id,amount,budget_period,payment_method,card_account_id,charge_date,due_date,created_at,category_id,
-        series:recurring_series!transactions_series_same_user_fkey(recurrence_kind)
-      `)
-      .eq('user_id', userId)
-      .eq('direction', 'expense')
-      .neq('status', 'cancelled')
-      .eq('is_historical_import', false)
-      .is('deleted_at', null)
-      .gte('budget_period', firstMonth)
-      .lt('budget_period', endExclusive)
-      .order('budget_period')
-      .order('id')
-      .range(from, from + pageSize - 1)
+    const { data, error } = await client.rpc('get_competence_spending_activity', {
+      p_first_month: firstMonth,
+      p_end_month: endExclusive,
+    }).range(from, from + pageSize - 1)
 
     if (error) throw error
-    activity.push(...(data ?? []))
+    for (const { recurrence_kind, ...item } of data) {
+      if (recurrence_kind !== null && recurrence_kind !== 'recurring' && recurrence_kind !== 'installment') {
+        throw new Error('Uma movimentação possui recorrência inválida.')
+      }
+      activity.push({
+        ...item,
+        series: recurrence_kind === null ? null : { recurrence_kind },
+      })
+    }
     if ((data ?? []).length < pageSize) return activity
   }
 }

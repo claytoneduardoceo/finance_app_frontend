@@ -1,6 +1,29 @@
 {
   "releases": [
     {
+      "sequence": 14,
+      "version": "4.7",
+      "date": "2026-12-12",
+      "sections": [
+        {
+          "title": "Novidades",
+          "type": "feature",
+          "items": [
+            "O mês inicial do controle pode ser escolhido no cadastro.",
+            "A abertura da primeira competência pode ser revisada e configurada em Finanças."
+          ]
+        },
+        {
+          "title": "Correções",
+          "type": "fix",
+          "items": [
+            "O saldo de competência não inclui benefícios e considera compras de cartão no mês de vencimento da fatura.",
+            "Cabeçalho, visão geral, fluxo de caixa e orçamento usam as mesmas regras de competência."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 13,
       "version": "4.6",
       "date": "2026-12-12",

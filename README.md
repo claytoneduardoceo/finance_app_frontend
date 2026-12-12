@@ -30,7 +30,9 @@ O aplicativo consulta o arquivo publicado a cada minuto enquanto a página está
 
 ## Fluxo de Caixa
 
-O demonstrativo da competência fica ao final da tela e acompanha o mês selecionado. Ele parte do déficit trazido de períodos anteriores, agrupa os itens de cada fatura e as entradas e saídas avulsas por data e destaca a posição de hoje. Ícones identificam faturas, contas, rendas e avulsos. O saldo de competência é conciliado diariamente; a coluna de conta mostra o saldo passado ao fim do dia, o saldo atual de hoje e projeções futuras, sem benefícios. As movimentações de conta são detalhadas separadamente, incluindo pendências de hoje que afetam a projeção, e eventuais diferenças são sinalizadas. Lançamentos cujo vencimento pertence a outro mês aparecem no primeiro dia da competência, seguindo a regra do cálculo existente.
+O demonstrativo da competência fica ao final da tela e acompanha o mês selecionado. No primeiro mês, parte da abertura definida em Finanças → Competência; nos seguintes, carrega apenas déficits anteriores. Benefícios não entram na competência financeira. Compras de cartão são agrupadas pela data de vencimento da fatura e consideradas pelo valor integral, inclusive quando já baixadas. Outras movimentações seguem sua competência cadastrada; quando o vencimento pertence a outro mês, aparecem no primeiro dia. A coluna de conta mostra o saldo passado ao fim do dia, o saldo atual e projeções futuras. As movimentações em conta são detalhadas separadamente e não são somadas novamente à competência.
+
+No cadastro, escolha o mês inicial do controle. Para contas existentes, o mês já definido é preservado. Em Finanças → Competência, informe e revise manualmente a abertura do primeiro mês: concilie o saldo inicial das contas com receitas e despesas anteriores para não contá-las duas vezes. A abertura não altera contas ou lançamentos importados, e não deve ser interpretada como saldo disponível.
 
 ## Extrato e exibição
 

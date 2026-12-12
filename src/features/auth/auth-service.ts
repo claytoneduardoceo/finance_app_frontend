@@ -7,6 +7,7 @@ type Credentials = {
 
 type Registration = Credentials & {
   displayName: string
+  startMonth: string
 }
 
 export async function signInWithEmail({ email, password }: Credentials): Promise<void> {
@@ -22,6 +23,7 @@ export async function signInWithEmail({ email, password }: Credentials): Promise
 
 export async function signUpWithEmail({
   displayName,
+  startMonth,
   email,
   password,
 }: Registration): Promise<boolean> {
@@ -31,6 +33,7 @@ export async function signUpWithEmail({
     options: {
       data: {
         display_name: displayName,
+        financial_tracking_start_month: `${startMonth}-01`,
       },
     },
   })

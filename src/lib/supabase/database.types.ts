@@ -852,6 +852,23 @@ isOneToOne: false
               "competence_balance": number,"expense": number,"income": number,"month_start": string
             }[]
                            },
+"get_competence_statement_entries":
+{ Args: { "p_month_start": string }; Returns: {
+              "id": string,"name": string,"direction": string,"amount": number,"due_date": string,
+              "series_id": string | null,"credit_card_invoice_id": string | null,"card_name": string | null
+            }[]
+                           },
+"get_competence_spending_activity":
+{ Args: { "p_first_month": string,"p_end_month": string }; Returns: {
+              "id": string,"name": string,"bank_account_id": string | null,"amount": number,
+              "budget_period": string,"payment_method": string | null,"card_account_id": string | null,
+              "charge_date": string | null,"due_date": string,"created_at": string,
+              "category_id": string | null,"recurrence_kind": string | null
+            }[]
+                           },
+"save_competence_opening":
+{ Args: { "p_month_start": string,"p_opening_balance": number }; Returns: undefined
+                           },
 "get_competence_spending_plans":
 { Args: { "p_first_month": string,"p_months": number }; Returns: {
               "month_start": string,"release_windows": Json,"reserve_amount": number

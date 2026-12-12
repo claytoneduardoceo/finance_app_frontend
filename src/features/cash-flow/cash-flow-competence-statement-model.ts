@@ -48,9 +48,9 @@ export function buildCompetenceStatement(
     let label = entry.name
     let kind: CompetenceStatementKind = entry.direction === 'income' ? 'income' : 'bill'
     if (entry.credit_card_invoice_id) {
-      if (!entry.card_account) throw new Error('Uma fatura não possui a conta de crédito correspondente.')
+      if (!entry.card_name) throw new Error('Uma fatura não possui a conta de crédito correspondente.')
       id = `invoice:${entry.credit_card_invoice_id}:${entry.direction}`
-      label = `Fatura · ${entry.card_account.name}`
+      label = `Fatura · ${entry.card_name}`
       kind = 'invoice'
     } else if (!entry.series_id) {
       id = `one-off:${entry.direction}`

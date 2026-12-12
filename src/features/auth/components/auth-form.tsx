@@ -10,6 +10,7 @@ import {
   type AuthFormValues,
 } from '@/features/auth/auth-form-schema'
 import { signInWithEmail, signUpWithEmail } from '@/features/auth/auth-service'
+import { getTodayLocalDate } from '@/features/invoices/invoice-types'
 
 type AuthFormProps = {
   initialError?: string | null
@@ -59,6 +60,7 @@ export function AuthForm({ initialError }: AuthFormProps) {
 
       const hasSession = await signUpWithEmail({
         displayName: values.displayName,
+        startMonth: values.startMonth,
         email: values.email,
         password: values.password,
       })
@@ -82,7 +84,7 @@ export function AuthForm({ initialError }: AuthFormProps) {
       return
     }
 
-    form.reset({ mode: 'sign-up', displayName: '', email: '', password: '' })
+    form.reset({ mode: 'sign-up', displayName: '', email: '', password: '', startMonth: getTodayLocalDate().slice(0, 7) })
   }
 
   return (
@@ -105,6 +107,12 @@ export function AuthForm({ initialError }: AuthFormProps) {
             aria-describedby={displayNameError ? 'displayName-error' : undefined}
             {...form.register('displayName')}
           />
+        </FormField>
+      )}
+
+      {isSignUp && (
+        <FormField id="startMonth" label="Mês inicial do controle" error={'startMonth' in form.formState.errors ? form.formState.errors.startMonth?.message : undefined}>
+          <Input id="startMonth" type="month" leftSection={null} max={getTodayLocalDate().slice(0, 7)} {...form.register('startMonth')} />
         </FormField>
       )}
 

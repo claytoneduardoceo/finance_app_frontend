@@ -156,7 +156,7 @@ export function CompetenceBalanceDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <article className="rounded-md border border-border bg-background/70 p-3">
               <p className="text-xs text-muted-foreground">
-                Saldo trazido de períodos anteriores
+                Abertura da competência
               </p>
               <p
                 className={cn(
@@ -266,11 +266,10 @@ export function CompetenceBalanceDialog({
           </section>
 
           <p className="text-xs leading-relaxed text-muted-foreground">
-            O saldo trazido corresponde a déficits anteriores ainda não
-            compensados; saldos positivos passados não são carregados. O saldo
-            da competência considera todos os lançamentos não cancelados do mês,
-            pelo valor integral e pela data de competência, incluindo os futuros.
-            Pagamentos ou liquidações parciais não alteram este saldo. Ele não
+            No primeiro mês, a abertura é configurada manualmente. Nos demais,
+            somente déficits anteriores são carregados. Benefícios não entram no
+            cálculo. Compras no cartão pertencem ao mês de vencimento da fatura,
+            pelo valor integral, inclusive quando já baixadas. Este saldo não
             representa o dinheiro disponível nas contas.
           </p>
         </>

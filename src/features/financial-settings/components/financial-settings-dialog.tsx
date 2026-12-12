@@ -1,4 +1,5 @@
-import { CalendarDays, Eye, Gift, Tags, WalletCards } from 'lucide-react'
+import { lazy, Suspense } from 'react'
+import { CalendarDays, Calculator, Eye, Gift, Tags, WalletCards } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import {
@@ -10,12 +11,19 @@ import { BenefitsManager } from '@/features/benefits/components/benefits-manager
 import { HolidayManager } from '@/features/holidays/components/holiday-manager'
 import { AccountVisibilityManager } from '@/features/financial-settings/components/account-visibility-manager'
 
+const CompetenceOpeningManager = lazy(() =>
+  import('@/features/financial-settings/components/competence-opening-manager').then(
+    ({ CompetenceOpeningManager: Manager }) => ({ default: Manager }),
+  ),
+)
+
 export type FinancialSection =
   | 'accounts'
   | 'benefits'
   | 'categories'
   | 'holidays'
   | 'display'
+  | 'competence'
 
 type FinancialSettingsDialogProps = {
   open: boolean
@@ -107,6 +115,18 @@ export function FinancialSettingsDialog({
           <Button
             type="button"
             variant="ghost"
+            aria-current={activeSection === 'competence' ? 'page' : undefined}
+            className={`min-h-10 justify-start whitespace-nowrap sm:w-full ${
+              activeSection === 'competence' ? 'bg-card text-primary shadow-sm hover:bg-card' : 'text-muted-foreground'
+            }`}
+            onClick={() => onActiveSectionChange('competence')}
+          >
+            <Calculator size={17} aria-hidden="true" />
+            Competência
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
             aria-current={activeSection === 'holidays' ? 'page' : undefined}
             className={`min-h-10 justify-start whitespace-nowrap sm:w-full ${
               activeSection === 'holidays'
@@ -129,7 +149,7 @@ export function FinancialSettingsDialog({
                 ? 'Benefícios'
               : activeSection === 'categories'
                 ? 'Categorias'
-                : activeSection === 'display' ? 'Exibição' : 'Feriados'
+                : activeSection === 'display' ? 'Exibição' : activeSection === 'competence' ? 'Competência' : 'Feriados'
           }
           className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
         >
@@ -145,6 +165,10 @@ export function FinancialSettingsDialog({
               <CategoryManager userId={userId} />
             ) : activeSection === 'display' ? (
               <AccountVisibilityManager userId={userId} />
+            ) : activeSection === 'competence' ? (
+              <Suspense fallback={<p role="status">Carregando competência...</p>}>
+                <CompetenceOpeningManager userId={userId} />
+              </Suspense>
             ) : (
               <HolidayManager userId={userId} />
             ))}

@@ -167,6 +167,13 @@ export async function getMonthlyCashFlow(
   }
 
   const client = createSupabaseClient()
+  const { data: competenceSummary, error: competenceError } = await client.rpc(
+    'get_competence_monthly_summary',
+    { p_first_month: monthStart, p_months: 1, p_exclude_benefits: true },
+  )
+  if (competenceError) throw competenceError
+  const competence = competenceSummary[0]
+  if (!competence) throw new Error('Não foi possível calcular a abertura da competência.')
   const { data: profile, error: profileError } = await client
     .from('profiles')
     .select('financial_tracking_start_month')
@@ -305,7 +312,8 @@ export async function getMonthlyCashFlow(
   return {
     timeline,
     openingBalance,
-    openingCompetenceBalance: Math.min(0, previousMonthEnd.competenceBalance),
+    openingCompetenceBalance: Number(competence.competence_balance) -
+      Number(competence.income) + Number(competence.expense),
     movements,
   }
 }
