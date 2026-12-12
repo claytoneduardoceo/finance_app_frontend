@@ -18,6 +18,7 @@ export type StatementDateRange = {
 export type BankStatementEntry = {
   id: string
   transactionId: string
+  seriesId?: string | null
   date: string
   time?: string | null
   description: string

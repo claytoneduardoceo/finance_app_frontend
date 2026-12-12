@@ -26,6 +26,10 @@ Antes de publicar uma nova versão do frontend, adicione uma entrada no início 
 
 O aplicativo consulta o arquivo publicado a cada minuto enquanto a página está ativa e ao voltar para ela, sem usar o cache do PWA. A bolinha indica novidades ainda não lidas pela conta; abrir o histórico registra a leitura no perfil, sincronizando entre dispositivos. Sem sessão, o histórico continua acessível, mas a leitura não é salva. A versão em uso só muda após atualizar a página; a atualização do PWA exige confirmação para não interromper formulários automaticamente. A publicação das notas ocorre no deploy do frontend, não no início do deploy nem automaticamente após alterações apenas no backend.
 
+## Fluxo de Caixa
+
+O demonstrativo da competência fica ao final da tela e acompanha o mês selecionado. Ele parte do déficit trazido de períodos anteriores, agrupa os itens de cada fatura e as entradas e saídas avulsas por data e destaca a posição de hoje. Ícones identificam faturas, contas, rendas e avulsos. O saldo de competência é conciliado diariamente; a coluna de conta mostra o saldo passado ao fim do dia, o saldo atual de hoje e projeções futuras, sem benefícios. As movimentações de conta são detalhadas separadamente, incluindo pendências de hoje que afetam a projeção, e eventuais diferenças são sinalizadas. Lançamentos cujo vencimento pertence a outro mês aparecem no primeiro dia da competência, seguindo a regra do cálculo existente.
+
 ## Orçamento
 
 O Orçamento está disponível em computadores desktop; em dispositivos móveis e tablets, o menu permanece visível com a explicação da restrição. A identificação depende das informações fornecidas pelo navegador.

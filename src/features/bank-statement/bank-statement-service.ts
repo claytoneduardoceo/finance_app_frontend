@@ -11,6 +11,7 @@ import type {
 
 type StatementQueryRow = {
   id: string
+  series_id: string | null
   name: string
   direction: TransactionDirection
   status: TransactionStatus
@@ -127,6 +128,7 @@ function createEntry(
   return {
     id,
     transactionId: row.id,
+    seriesId: row.series_id,
     date,
     time: time ?? null,
     description: row.name,
@@ -152,7 +154,7 @@ function createQuery(supabase: ReturnType<typeof createSupabaseClient>) {
   return supabase
     .from('transactions')
     .select(`
-      id,name,direction,status,amount,due_date,destination_bank_account_id,card_account_id,
+      id,series_id,name,direction,status,amount,due_date,destination_bank_account_id,card_account_id,
       payment_method,
       category:categories!transactions_category_same_user_fkey(name,color,icon),
       payroll_deductions:transaction_relationships!transaction_relationships_source_same_user_fkey(
@@ -185,7 +187,7 @@ export async function getBankStatementData(
         let query = supabase
           .from('transactions')
           .select(`
-            id,name,direction,status,amount,due_date,destination_bank_account_id,card_account_id,
+            id,series_id,name,direction,status,amount,due_date,destination_bank_account_id,card_account_id,
             payment_method,
             category:categories!transactions_category_same_user_fkey(name,color,icon),
             payroll_deductions:transaction_relationships!transaction_relationships_source_same_user_fkey(

@@ -1,6 +1,29 @@
 {
   "releases": [
     {
+      "sequence": 8,
+      "version": "4.1",
+      "date": "2026-12-11",
+      "sections": [
+        {
+          "title": "Novidades",
+          "type": "feature",
+          "items": [
+            "Novo demonstrativo no Fluxo de Caixa mostra as movimentações de competência e os saldos de cada dia do mês selecionado.",
+            "Cada dia pode ser expandido para consultar faturas, contas, rendas, avulsos e movimentações em conta."
+          ]
+        },
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "O saldo em conta é apresentado separadamente da competência, com projeções para os dias futuros e pendências de hoje.",
+            "Diferenças não conciliadas entre as movimentações e o saldo em conta são sinalizadas."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 7,
       "version": "4.0",
       "date": "2026-12-11",

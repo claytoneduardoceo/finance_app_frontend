@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { MonthNavigator } from '@/components/ui/month-navigator'
 import { CashFlowDayDetails } from '@/features/cash-flow/components/cash-flow-day-details'
 import { CashFlowSummaryCards } from '@/features/cash-flow/components/cash-flow-summary-cards'
+import { CashFlowCompetenceStatement } from '@/features/cash-flow/components/cash-flow-competence-statement'
 import { buildCashFlowDays } from '@/features/cash-flow/cash-flow-model'
 import type {
   CashFlowDay,
@@ -205,6 +206,18 @@ export function CashFlowPage({ userId }: Props) {
             onSelectMonth={changeMonth}
           />
         </Suspense>
+      )}
+      {query.data && (
+        <CashFlowCompetenceStatement
+          userId={userId}
+          monthStart={monthStart}
+          today={today}
+          timeline={query.data.timeline}
+          openingBalance={query.data.openingCompetenceBalance}
+          openingAccountBalance={query.data.openingBalance}
+          movements={query.data.movements}
+          refreshTimeline={() => void query.refetch()}
+        />
       )}
     </section>
   )

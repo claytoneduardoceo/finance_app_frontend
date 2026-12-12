@@ -132,6 +132,7 @@ function combineStatementEntries(
     combined.set(key, {
       id: key,
       sourceTransactionId: entry.transactionId,
+      isOneOff: entry.seriesId === null && direction !== 'transfer',
       date,
       time: entry.time ?? null,
       title: entry.description,
@@ -150,7 +151,7 @@ function combineStatementEntries(
 export async function getMonthlyCashFlow(
   userId: string,
   monthStart: string,
-): Promise<MonthlyCashFlowData> {
+): Promise<MonthlyCashFlowData & { openingCompetenceBalance: number }> {
   const { endExclusive, throughDate } = getMonthRange(monthStart)
   const today = getTodayLocalDate()
   await prepareFinancialProjection(throughDate)
@@ -289,6 +290,7 @@ export async function getMonthlyCashFlow(
   return {
     timeline,
     openingBalance,
+    openingCompetenceBalance: Math.min(0, previousMonthEnd.competenceBalance),
     movements,
   }
 }

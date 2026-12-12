@@ -14,6 +14,7 @@ export type CashFlowDirection =
 export type CashFlowMovement = {
   id: string
   sourceTransactionId?: string | null
+  isOneOff?: boolean
   date: string
   time?: string | null
   title: string
