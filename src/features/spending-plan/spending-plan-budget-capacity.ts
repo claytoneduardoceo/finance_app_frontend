@@ -64,6 +64,8 @@ export type BudgetCapacity = {
   consumption: BudgetConsumption
   baseMaximum: number
   excessMaximum: number
+  // Excess available when it is spent before the base, so it can also take the limit shared by both.
+  excessFirstMaximum: number
   notices: BudgetCapacityNotice[]
   blockedReason: string | null
   sources: BudgetSources
@@ -232,6 +234,7 @@ export function getBudgetCapacity({
     .map((card) => card.nextDays[0])
     .sort()[0] ?? null
   const excessMaximum = Math.min(nextAvailable, nextCash + nextCredit)
+  const excessFirstMaximum = Math.min(nextAvailable, nextCash + nextOnlyCredit + sharedCredit)
   const notices: BudgetCapacityNotice[] = []
   let blockedReason: string | null = null
 
@@ -281,6 +284,7 @@ export function getBudgetCapacity({
     },
     baseMaximum: baseMaximum / 100,
     excessMaximum: excessMaximum / 100,
+    excessFirstMaximum: excessFirstMaximum / 100,
     notices,
     blockedReason,
     sources: {

@@ -3,6 +3,7 @@ import { Check, Info, Trash2, TriangleAlert, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { InlineAmountEdit } from '@/components/ui/inline-amount-edit'
 import { Slider } from '@/components/ui/slider'
+import { SwitchField } from '@/components/ui/switch-field'
 import { formatCurrency } from '@/features/accounts/account-utils'
 import type { BenefitBudgetRelease } from '@/features/benefits/benefit-budget-model'
 import type { BudgetCapacity } from '@/features/spending-plan/spending-plan-budget-capacity'
@@ -22,6 +23,8 @@ type EditorMode = {
   distribution: BudgetDistributionItem[]
   isDistributable: boolean
   reducedFrom: number | null
+  preferNextCompetence: boolean
+  onPreferNextCompetenceChange: (value: boolean) => void
 } | {
   kind: 'benefit'
   accountName: string
@@ -98,20 +101,24 @@ export function SpendingPlanBudgetEditor({
 }: Props) {
   const financial = mode.kind === 'financial' ? mode : null
   const benefit = mode.kind === 'benefit' ? mode : null
-  const { spent = 0, consumption, baseMaximum = 0, excessMaximum = 0, notices = [], monthLabel = '', nextMonthLabel } = financial?.capacity ?? {}
+  const { spent = 0, consumption, baseMaximum = 0, excessMaximum = 0, excessFirstMaximum = 0, notices = [], monthLabel = '', nextMonthLabel } = financial?.capacity ?? {}
+  const preferNext = Boolean(financial?.preferNextCompetence)
   const used = benefit?.spent ?? consumption?.total ?? 0
   const blockedReason = benefit?.blockedReason ?? financial?.capacity.blockedReason
   const ceiling = benefit?.maximum ?? spent + used + baseMaximum + excessMaximum
   // Mantine keeps the value range 0.75rem (--slider-size) away from each side of the track.
   const offsetOf = (amount: number) => `calc(0.75rem + (100% - 1.5rem) * ${ceiling > 0 ? amount / ceiling : 0})`
-  // What the budget already spent stays fixed; only the rest is split between the month and the excess.
+  // What the budget already spent stays fixed; only the rest is split between the month and the excess,
+  // filling first the competence the budget prefers.
   const newValue = Math.max(0, value - used)
-  const baseValue = (consumption?.base ?? 0) + Math.min(newValue, baseMaximum)
+  const newExcess = preferNext ? Math.min(newValue, excessFirstMaximum) : Math.max(0, newValue - baseMaximum)
+  const baseValue = (consumption?.base ?? 0) + newValue - newExcess
   const baseLimit = (consumption?.base ?? 0) + baseMaximum
-  const excessValue = (consumption?.excess ?? 0) + Math.max(0, newValue - baseMaximum)
-  const excessLimit = (consumption?.excess ?? 0) + excessMaximum
+  const excessValue = (consumption?.excess ?? 0) + newExcess
+  const excessLimit = (consumption?.excess ?? 0) + (preferNext ? excessFirstMaximum : excessMaximum)
   const monthMarker = spent + used + baseMaximum
   const hasExcess = excessLimit > 0
+  const canPreferNext = excessFirstMaximum > 0 || preferNext
   const legendColumns = spent > 0 && hasExcess ? 'grid-cols-3' : 'grid-cols-2'
   const isLocked = isSaving || Boolean(benefit?.confirmation) || Boolean(benefit && used === ceiling)
 
@@ -227,7 +234,7 @@ export function SpendingPlanBudgetEditor({
                 style={{ width: offsetOf(spent), ...hatchStyle }}
               />
             )}
-            {hasExcess && (
+            {hasExcess && !preferNext && (
               <>
                 <span
                   aria-hidden="true"
@@ -246,6 +253,18 @@ export function SpendingPlanBudgetEditor({
             <span>{formatCurrency(benefit ? used : 0)}</span>
             <span>{formatCurrency(ceiling)}</span>
           </div>
+
+          {financial && canPreferNext && (
+            <SwitchField
+              id="budget-prefer-next-competence"
+              className="mt-3"
+              label={`Usar crédito de ${nextMonthLabel ?? 'próximo mês'} primeiro`}
+              description={`Compras no crédito com fatura em ${nextMonthLabel ?? 'próximo mês'} consomem o orçamento antes do saldo de ${monthLabel}.`}
+              checked={preferNext}
+              disabled={isSaving}
+              onCheckedChange={financial.onPreferNextCompetenceChange}
+            />
+          )}
 
           {financial && <dl className={`mt-3 grid gap-2 ${legendColumns}`}>
             {spent > 0 && (

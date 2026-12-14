@@ -1,6 +1,27 @@
 {
   "releases": [
     {
+      "sequence": 16,
+      "version": "4.9",
+      "date": "2026-12-14",
+      "sections": [
+        {
+          "title": "Novidades",
+          "type": "feature",
+          "items": [
+            "Orçamentos podem usar primeiro o crédito com fatura no mês seguinte, preservando o saldo do mês atual."
+          ]
+        },
+        {
+          "title": "Correções",
+          "type": "fix",
+          "items": [
+            "Os gastos por categoria do widget mostram apenas compras consideradas no orçamento."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 15,
       "version": "4.8",
       "date": "2026-12-14",

@@ -31,6 +31,8 @@ export type WidgetSnapshotRow = {
   // Range of the active budget; null when there is no budget today (free mode).
   startDate: string | null
   endDate: string | null
+  // Purchases registered up to this moment were planned before the budget and do not count in it.
+  consumedFrom?: string | null
   // What is still available and the planned amount it is measured against.
   amount: number
   total: number | null
@@ -88,6 +90,7 @@ export type WidgetPurchase = {
   cardAccountId: string | null
   categoryId: string | null
   competenceMonth: string
+  createdAt: string | null
 }
 
 export type WidgetCategoryInfo = {

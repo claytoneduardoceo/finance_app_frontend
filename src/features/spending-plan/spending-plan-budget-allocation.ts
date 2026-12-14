@@ -103,7 +103,14 @@ function allocatePart({
   return { allocations, leftover: credit }
 }
 
-function distribute(capacity: BudgetCapacity, base: number, excess: number, order: CardOrder, preference: Map<string, number>) {
+function distribute(
+  capacity: BudgetCapacity,
+  base: number,
+  excess: number,
+  order: CardOrder,
+  preference: Map<string, number>,
+  excessFirst: boolean,
+) {
   const { sources } = capacity
   const remaining = new Map(sources.cards.map((card) => [card.accountId, card.limit]))
   const cardsFor = (pick: (card: BudgetCardSource) => string[], other: (card: BudgetCardSource) => string[]) =>
@@ -113,7 +120,7 @@ function distribute(capacity: BudgetCapacity, base: number, excess: number, orde
       exclusive: other(card).length === 0,
     }))
 
-  const basePart = allocatePart({
+  const allocateBase = () => allocatePart({
     amount: base,
     competenceMonth: capacity.monthStart,
     days: sources.monthDays,
@@ -124,7 +131,7 @@ function distribute(capacity: BudgetCapacity, base: number, excess: number, orde
     order,
     preference,
   })
-  const excessPart = allocatePart({
+  const allocateExcess = () => allocatePart({
     amount: excess,
     competenceMonth: capacity.nextMonthStart,
     days: sources.excessDays,
@@ -135,34 +142,47 @@ function distribute(capacity: BudgetCapacity, base: number, excess: number, orde
     order,
     preference,
   })
+  // The part filled first takes the card limits shared by both competences.
+  const excessPart = excessFirst ? allocateExcess() : null
+  const basePart = allocateBase()
+  const lastPart = excessPart ?? allocateExcess()
   return {
-    allocations: [...basePart.allocations, ...excessPart.allocations],
-    leftover: basePart.leftover + excessPart.leftover,
+    allocations: [...basePart.allocations, ...lastPart.allocations],
+    leftover: basePart.leftover + lastPart.leftover,
   }
 }
 
 // The amount includes what the budget already spent: that part is kept as it happened and only the
-// rest is distributed over the sources still available.
-export function distributeBudget(capacity: BudgetCapacity, amount: number, cardPreference: readonly string[] = []): BudgetDistribution | null {
+// rest is distributed over the sources still available. The current competence is filled first, unless
+// the budget prefers the next one (credit paid next month) to keep the current balance untouched.
+export function distributeBudget(
+  capacity: BudgetCapacity,
+  amount: number,
+  cardPreference: readonly string[] = [],
+  preferNextCompetence = false,
+): BudgetDistribution | null {
   const { consumption } = capacity
   const remaining = toCents(amount) - toCents(consumption.total)
   if (toCents(amount) <= 0 || remaining < 0 || capacity.blockedReason) return null
-  const base = Math.min(remaining, toCents(capacity.baseMaximum))
-  const excess = remaining - base
-  if (excess > toCents(capacity.excessMaximum)) return null
+  const excess = preferNextCompetence
+    ? Math.min(remaining, toCents(capacity.excessFirstMaximum))
+    : Math.max(0, remaining - toCents(capacity.baseMaximum))
+  const base = remaining - excess
+  if (base > toCents(capacity.baseMaximum)) return null
+  if (excess > toCents(preferNextCompetence ? capacity.excessFirstMaximum : capacity.excessMaximum)) return null
 
   // Taking the largest card first can drain a card the excess also depends on; fall back to
   // spending cards exclusive to each competence first when that happens.
   let order: CardOrder = 'largest'
-  let result = distribute(capacity, base, excess, order, new Map())
+  let result = distribute(capacity, base, excess, order, new Map(), preferNextCompetence)
   if (result.leftover > 0) {
     order = 'exclusive-first'
-    result = distribute(capacity, base, excess, order, new Map())
+    result = distribute(capacity, base, excess, order, new Map(), preferNextCompetence)
   }
   if (result.leftover > 0) return null
   if (cardPreference.length > 0) {
     const preference = new Map(cardPreference.map((id, index) => [id, index]))
-    const preferred = distribute(capacity, base, excess, order, preference)
+    const preferred = distribute(capacity, base, excess, order, preference, preferNextCompetence)
     const cardCount = (allocations: SpendingBudgetAllocation[]) =>
       allocations.filter((allocation) => allocation.sourceKind === 'credit').length
     const distinctCards = (allocations: SpendingBudgetAllocation[]) =>

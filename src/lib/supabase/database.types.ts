@@ -575,14 +575,14 @@ isOneToOne: false
                   ]
                 },"spending_budgets": {
                   Row: {
-                    "base_amount": number,"created_at": string,"end_date": string,"excess_amount": number,"id": string,"month_start": string,"start_date": string,"updated_at": string,"user_id": string
+                    "base_amount": number,"created_at": string,"end_date": string,"excess_amount": number,"id": string,"month_start": string,"prefer_next_competence": boolean,"start_date": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "base_amount": number,"created_at"?: string,"end_date": string,"excess_amount": number,"id"?: string,"month_start": string,"start_date": string,"updated_at"?: string,"user_id"?: string
+                    "base_amount": number,"created_at"?: string,"end_date": string,"excess_amount": number,"id"?: string,"month_start": string,"prefer_next_competence"?: boolean,"start_date": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "base_amount"?: number,"created_at"?: string,"end_date"?: string,"excess_amount"?: number,"id"?: string,"month_start"?: string,"start_date"?: string,"updated_at"?: string,"user_id"?: string
+                    "base_amount"?: number,"created_at"?: string,"end_date"?: string,"excess_amount"?: number,"id"?: string,"month_start"?: string,"prefer_next_competence"?: boolean,"start_date"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -1023,6 +1023,9 @@ isOneToOne: false
                            },
 "save_spending_budget":
 { Args: { "p_allocations": Json,"p_base_amount": number,"p_budget_id": string | null,"p_end_date": string,"p_excess_amount": number,"p_start_date": string }; Returns: string
+                           },
+"save_spending_budget_with_preference":
+{ Args: { "p_allocations": Json,"p_base_amount": number,"p_budget_id": string | null,"p_end_date": string,"p_excess_amount": number,"p_prefer_next_competence": boolean,"p_start_date": string }; Returns: string
                            },
 "set_credit_card_invoice_due_date":
 { Args: { "p_due_date": string | null,"p_invoice_id": string }; Returns: string

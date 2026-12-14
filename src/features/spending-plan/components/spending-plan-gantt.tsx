@@ -434,6 +434,7 @@ export function SpendingPlanGantt({
   const editorIsSaving = isSaving || benefitBudgets.isSaving || isSavingCardPreference || isSavingCardVisibility
   const ganttSelection = useSpendingPlanGanttSelection(budgetTracks, timelineScrollRef, suppressClickRef, editorIsSaving)
   const { selection, selectionRef, editorRef, editorPosition, amount, error: saveError, setError: setSaveError } = ganttSelection
+  const [nextCompetenceChoice, setNextCompetenceChoice] = useState<{ key: string; value: boolean } | null>(null)
   const selectedResource = resources.find((resource) => resource.id === selection?.resourceId)
   const benefitRow = selectedResource?.kind === 'benefit' ? selectedResource.benefit : undefined
 
@@ -571,6 +572,12 @@ export function SpendingPlanGantt({
     ? (benefitRow?.plan?.availableFor(benefitPeriod.end_date, selection?.budgetId) ?? 0) / 100
     : 0)
   const selectedBenefitAmount = Math.max(benefitSpent, Math.min(amount, benefitLimit))
+  // The choice made in the editor wins over the one saved with the budget until it is applied.
+  const selectionKey = selection ? `${selection.resourceId}:${selection.budgetId ?? 'new'}` : null
+  const savedPreferNext = savedBudgets.find((budget) => budget.id === selection?.budgetId)?.preferNextCompetence ?? false
+  const preferNextCompetence = nextCompetenceChoice?.key === selectionKey
+    ? nextCompetenceChoice.value
+    : savedPreferNext
   const editedBenefit = benefitRow?.plan?.progress.find(({ budget }) => budget.id === selection?.budgetId)
   const selectedBenefitPlan = benefitRow?.plan
   const benefitReleases = benefitRow && selectedBenefitPlan && benefitPeriod
@@ -580,9 +587,9 @@ export function SpendingPlanGantt({
 
   const selectionDistribution = useMemo(
     () => selectionCapacity && selectedAmount > 0
-      ? distributeBudget(selectionCapacity, selectedAmount, cardPreference)
+      ? distributeBudget(selectionCapacity, selectedAmount, cardPreference, preferNextCompetence)
       : null,
-    [selectionCapacity, selectedAmount, cardPreference],
+    [selectionCapacity, selectedAmount, cardPreference, preferNextCompetence],
   )
   const sourceLabelOf = (allocation: SpendingBudgetAllocation) => allocation.sourceKind === 'cash'
     ? 'Saldo em conta'
@@ -620,12 +627,14 @@ export function SpendingPlanGantt({
           id: selection.budgetId,
           startDate: selection.startDate,
           endDate: selection.endDate,
+          preferNextCompetence,
           ...selectionDistribution,
         })
       } else {
         setSaveError('Não há saldo disponível para aplicar o orçamento.')
         return
       }
+      setNextCompetenceChoice(null)
       ganttSelection.clear()
     } catch (error) {
       setSaveError(getBudgetMutationError(error, 'Não foi possível salvar o orçamento.'))
@@ -680,6 +689,10 @@ export function SpendingPlanGantt({
     reducedFrom: selection?.budgetId && (budgetProgress.get(selection.budgetId)?.cut ?? 0) > 0
       ? budgets.find((budget) => budget.id === selection.budgetId)?.amount ?? null
       : null,
+    preferNextCompetence,
+    onPreferNextCompetenceChange: (value: boolean) => {
+      if (selectionKey) setNextCompetenceChoice({ key: selectionKey, value })
+    },
   } : null
 
   const todayGuidance = useMemo(() => {

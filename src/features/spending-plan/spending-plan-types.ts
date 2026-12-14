@@ -85,6 +85,8 @@ export type SpendingBudget = {
   baseAmount: number
   excessAmount: number
   allocations: SpendingBudgetAllocation[]
+  // Spends the next competence (credit paid next month) before the current one.
+  preferNextCompetence: boolean
   // Purchases registered before this moment were already discounted from the balance it was planned from.
   createdAt: string
   updatedAt: string

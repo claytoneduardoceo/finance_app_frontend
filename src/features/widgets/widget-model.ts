@@ -68,8 +68,8 @@ function bestSource(sources: TodaySource[], kind: TodaySource['kind']) {
 export function buildWidgetSnapshot({ today, guidance, plannedOf, spentOf, budgetSpent, sourceInfoOf, benefits }: SnapshotInput): WidgetSnapshot {
   const isBudget = guidance.mode === 'budget'
   const range = isBudget
-    ? { startDate: guidance.budget.startDate, endDate: guidance.budget.endDate }
-    : { startDate: null, endDate: null }
+    ? { startDate: guidance.budget.startDate, endDate: guidance.budget.endDate, consumedFrom: guidance.budget.createdAt }
+    : { startDate: null, endDate: null, consumedFrom: null }
   const available = isBudget ? guidance.remaining : guidance.available
   const empty = { color: null, logoUrl: null, logoBackground: null, bankAccountId: null, cardAccountId: null }
   const rows: WidgetSnapshotRow[] = [{
@@ -145,6 +145,7 @@ export function toWidgetPurchase(item: CompetenceSpendingActivity & { category_i
     bankAccountId: item.bank_account_id,
     categoryId: item.category_id ?? null,
     competenceMonth: `${item.budget_period.slice(0, 7)}-01`,
+    createdAt: item.created_at ?? null,
   }
   if (item.payment_method === 'benefit_card') {
     return { ...base, kind: 'benefit', date: item.due_date, cardAccountId: null }
@@ -173,6 +174,10 @@ function inRange(row: WidgetSnapshotRow, date: string) {
   return !row.startDate || !row.endDate || (date >= row.startDate && date <= row.endDate)
 }
 
+function registeredAfterBudget(row: WidgetSnapshotRow, purchase: WidgetPurchase) {
+  return !row.consumedFrom || !purchase.createdAt || Date.parse(purchase.createdAt) > Date.parse(row.consumedFrom)
+}
+
 function countsTowardUsed(row: WidgetSnapshotRow, purchase: WidgetPurchase, today: string) {
   if (!belongsTo(row, purchase) || !inRange(row, purchase.date)) return false
   if (row.kind === 'benefit') return purchase.date <= today
@@ -195,7 +200,7 @@ function topCategories(
   const to = row.endDate ?? today
   const totals = new Map<string, number>()
   for (const purchase of purchases) {
-    if (!belongsTo(row, purchase) || purchase.date < from || purchase.date > to) continue
+    if (!belongsTo(row, purchase) || !registeredAfterBudget(row, purchase) || purchase.date < from || purchase.date > to) continue
     const key = purchase.categoryId ?? ''
     totals.set(key, (totals.get(key) ?? 0) + purchase.amount)
   }

@@ -181,7 +181,7 @@ export async function getSpendingBudgets(
   const { data, error } = await createSupabaseClient()
     .from('spending_budgets')
     .select(`
-      id,month_start,start_date,end_date,base_amount,excess_amount,created_at,updated_at,
+      id,month_start,start_date,end_date,base_amount,excess_amount,prefer_next_competence,created_at,updated_at,
       allocations:spending_budget_allocations!spending_budget_allocations_budget_same_user_fkey(
         source_kind,card_account_id,competence_month,start_date,end_date,amount
       )
@@ -199,6 +199,7 @@ export async function getSpendingBudgets(
     endDate: budget.end_date,
     baseAmount: budget.base_amount,
     excessAmount: budget.excess_amount,
+    preferNextCompetence: budget.prefer_next_competence,
     createdAt: budget.created_at,
     updatedAt: budget.updated_at,
     allocations: budget.allocations.map((allocation) => ({
@@ -213,12 +214,13 @@ export async function getSpendingBudgets(
 }
 
 export async function saveSpendingBudget(input: SpendingBudgetInput) {
-  const { data, error } = await createSupabaseClient().rpc('save_spending_budget', {
+  const { data, error } = await createSupabaseClient().rpc('save_spending_budget_with_preference', {
     p_budget_id: input.id ?? null,
     p_start_date: input.startDate,
     p_end_date: input.endDate,
     p_base_amount: input.baseAmount,
     p_excess_amount: input.excessAmount,
+    p_prefer_next_competence: input.preferNextCompetence,
     p_allocations: input.allocations.map((allocation) => ({
       source_kind: allocation.sourceKind,
       card_account_id: allocation.cardAccountId,
