@@ -60,6 +60,7 @@ type Purchase = {
   competenceMonth: string
   sourceKind: SpendingBudgetAllocation['sourceKind']
   cardAccountId: string | null
+  createdAt: number | null
 }
 
 function toCents(value: number) {
@@ -82,7 +83,16 @@ function toPurchase(item: CompetenceSpendingActivity): Purchase {
     competenceMonth: monthStartOf(item.budget_period),
     sourceKind: isCredit ? 'credit' : 'cash',
     cardAccountId: isCredit ? item.card_account_id : null,
+    createdAt: item.created_at ? Date.parse(item.created_at) : null,
   }
+}
+
+// A budget is planned over the balance left when it is created, which already discounts every purchase
+// registered before it. Only purchases registered afterwards and dated inside the range consume it.
+function consumesBudget(budget: SpendingBudget, purchase: Purchase) {
+  return purchase.date >= budget.startDate &&
+    purchase.date <= budget.endDate &&
+    (purchase.createdAt === null || purchase.createdAt > Date.parse(budget.createdAt))
 }
 
 function isSameSource(allocation: SpendingBudgetAllocation, purchase: Purchase) {
@@ -109,11 +119,7 @@ function getProgress(budget: SpendingBudget, purchases: Purchase[], today: strin
   let overrun = 0
 
   const inRange = purchases
-    .filter((purchase) =>
-      purchase.date >= budget.startDate &&
-      purchase.date <= budget.endDate &&
-      caps.has(purchase.competenceMonth),
-    )
+    .filter((purchase) => consumesBudget(budget, purchase) && caps.has(purchase.competenceMonth))
     .sort((left, right) => left.date.localeCompare(right.date))
 
   for (const purchase of inRange) {
@@ -273,8 +279,8 @@ function applyBalanceCuts(
   // Purchases dated inside an active budget consume it instead of cutting it.
   const isConsumedByBudget = (item: CompetenceSpendingActivity) => {
     if (!isBudgetPurchase(item)) return false
-    const date = toPurchase(item).date
-    return active.some((budget) => budget.startDate <= date && budget.endDate >= date)
+    const purchase = toPurchase(item)
+    return active.some((budget) => consumesBudget(budget, purchase))
   }
   const expenses = activity
     .filter((item) => item.created_at && item.payment_method !== 'benefit_card' && !isConsumedByBudget(item))

@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "sequence": 15,
+      "version": "4.8",
+      "date": "2026-12-14",
+      "sections": [
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "O valor do orçamento pode ser digitado diretamente no editor, além de ajustado pelo controle deslizante."
+          ]
+        },
+        {
+          "title": "Correções",
+          "type": "fix",
+          "items": [
+            "Compras lançadas antes da criação de um orçamento deixam de ser descontadas dele novamente.",
+            "Os widgets de celular voltam a carregar os dados do orçamento."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 14,
       "version": "4.7",
       "date": "2026-12-12",

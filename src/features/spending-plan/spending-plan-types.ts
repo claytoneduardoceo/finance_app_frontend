@@ -85,9 +85,11 @@ export type SpendingBudget = {
   baseAmount: number
   excessAmount: number
   allocations: SpendingBudgetAllocation[]
+  // Purchases registered before this moment were already discounted from the balance it was planned from.
+  createdAt: string
   updatedAt: string
 }
 
-export type SpendingBudgetInput = Omit<SpendingBudget, 'id' | 'monthStart' | 'updatedAt'> & {
+export type SpendingBudgetInput = Omit<SpendingBudget, 'id' | 'monthStart' | 'createdAt' | 'updatedAt'> & {
   id?: string
 }

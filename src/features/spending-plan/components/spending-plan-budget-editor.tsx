@@ -1,6 +1,7 @@
 import type { CSSProperties, Ref } from 'react'
 import { Check, Info, Trash2, TriangleAlert, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { InlineAmountEdit } from '@/components/ui/inline-amount-edit'
 import { Slider } from '@/components/ui/slider'
 import { formatCurrency } from '@/features/accounts/account-utils'
 import type { BenefitBudgetRelease } from '@/features/benefits/benefit-budget-model'
@@ -112,6 +113,7 @@ export function SpendingPlanBudgetEditor({
   const monthMarker = spent + used + baseMaximum
   const hasExcess = excessLimit > 0
   const legendColumns = spent > 0 && hasExcess ? 'grid-cols-3' : 'grid-cols-2'
+  const isLocked = isSaving || Boolean(benefit?.confirmation) || Boolean(benefit && used === ceiling)
 
   return (
     <div
@@ -126,7 +128,15 @@ export function SpendingPlanBudgetEditor({
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted-foreground">{benefit ? `Orçamento · ${benefit.accountName}` : 'Orçamento'}</p>
           {benefit && <p className="text-[11px] text-muted-foreground">{benefit.period}</p>}
-          <p className="text-2xl font-semibold tabular-nums text-foreground">{formatCurrency(value)}</p>
+          <InlineAmountEdit
+            aria-label="Valor do orçamento"
+            value={value}
+            min={used}
+            max={Math.max(used, ceiling - spent)}
+            disabled={isLocked || Boolean(blockedReason)}
+            className="text-2xl font-semibold tabular-nums text-foreground"
+            onValueChange={onValueChange}
+          />
           {used > 0 && (
             <p className="text-xs tabular-nums text-muted-foreground">
               {formatCurrency(used)} já usado {benefit ? 'no período' : 'neste orçamento'}
@@ -207,7 +217,7 @@ export function SpendingPlanBudgetEditor({
                 thumb: 'size-6 rounded-sm border-2 border-card bg-primary shadow-card',
               }}
               className="py-1.5 [--slider-size:0.75rem]"
-              disabled={isSaving || Boolean(benefit?.confirmation) || Boolean(benefit && used === ceiling)}
+              disabled={isLocked}
               onChange={(position) => onValueChange(Math.max(used, position - spent))}
             />
             {spent > 0 && (
