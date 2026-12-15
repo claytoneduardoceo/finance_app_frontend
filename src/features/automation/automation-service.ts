@@ -70,7 +70,7 @@ export type CreatedAutomationIngestionToken = {
 }
 
 const automationCandidateSelection = `id,candidate_number,candidate_type,extracted_data,missing_fields,
-  extraction_confidence,mapping_confidence,status,transaction_id,read_at,
+  extraction_confidence,mapping_confidence,status,transaction_id,credit_card_invoice_id,read_at,
   created_at,event:automation_ingestion_events!automation_candidates_event_same_user_fkey(id,source,processing_result),
   transaction:transactions!automation_candidates_transaction_same_user_fkey(
     name,direction,amount,due_date,payment_method,

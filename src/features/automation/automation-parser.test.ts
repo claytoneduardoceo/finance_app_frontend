@@ -12,6 +12,10 @@ import {
   findCommitmentMatch,
   type AutomationCommitmentCandidate,
 } from '../../../../supabase/functions/_shared/automation-commitment-matching'
+import {
+  findAutomationInvoiceMatch,
+  type AutomationInvoiceCandidate,
+} from '../../../../supabase/functions/_shared/automation-invoice-matching'
 import { findAutomationCategoryByNameAndType } from '../../../../supabase/functions/_shared/automation-category-matching'
 import { resolveAutomationDescription } from '../../../../supabase/functions/_shared/automation-description'
 import { findUniqueAutomationBankCard } from '../../../../supabase/functions/_shared/automation-card-matching'
@@ -269,6 +273,132 @@ describe('automation parser response', () => {
       .toEqual({ kind: 'none' })
     expect(findCommitmentMatch([candidate], { ...input, bankAccountId: 'other' }))
       .toEqual({ kind: 'none' })
+  })
+
+  it('matches one invoice with exact or near due date and amount', () => {
+    const invoice: AutomationInvoiceCandidate = {
+      id: 'invoice-1',
+      due_date: '2026-12-15',
+      archived_at: null,
+      card_account: {
+        name: 'Nubank Nick',
+        institution_name: 'Nubank',
+      },
+      items: [
+        {
+          amount: 100,
+          status: 'pending',
+          deleted_at: null,
+          settlements: [],
+        },
+        {
+          amount: 45.81,
+          status: 'pending',
+          deleted_at: null,
+          settlements: [],
+        },
+      ],
+      payments: [],
+    }
+
+    expect(
+      findAutomationInvoiceMatch([invoice], {
+        amount: 145.81,
+        date: '2026-12-15',
+      }),
+    ).toMatchObject({
+      kind: 'matched',
+      invoice,
+      remainingAmount: 145.81,
+    })
+    expect(
+      findAutomationInvoiceMatch([invoice], {
+        amount: 145.81,
+        date: '2026-12-16',
+      }),
+    ).toMatchObject({ kind: 'matched', matchType: 'approximate' })
+    expect(
+      findAutomationInvoiceMatch([invoice], {
+        amount: 145.8,
+        date: '2026-12-15',
+      }),
+    ).toMatchObject({ kind: 'matched', matchType: 'approximate' })
+    expect(
+      findAutomationInvoiceMatch([invoice], {
+        amount: 140,
+        date: '2026-12-16',
+      }),
+    ).toMatchObject({ kind: 'matched', matchType: 'approximate' })
+    expect(
+      findAutomationInvoiceMatch([invoice], {
+        amount: 145.81,
+        date: '2026-12-17',
+      }),
+    ).toEqual({ kind: 'none' })
+    expect(
+      findAutomationInvoiceMatch([invoice], {
+        amount: 150,
+        date: '2026-12-15',
+      }),
+    ).toEqual({ kind: 'review' })
+    expect(
+      findAutomationInvoiceMatch([invoice], {
+        amount: 160,
+        date: '2026-12-15',
+      }),
+    ).toEqual({ kind: 'none' })
+  })
+
+  it('matches a partially paid invoice only for the exact remaining balance', () => {
+    const invoice: AutomationInvoiceCandidate = {
+      id: 'invoice-partial',
+      due_date: '2026-12-15',
+      archived_at: null,
+      card_account: {
+        name: 'Nubank Nick',
+        institution_name: 'Nubank',
+      },
+      items: [{
+        amount: 145.81,
+        status: 'pending',
+        deleted_at: null,
+        settlements: [{ amount: 30 }],
+      }],
+      payments: [],
+    }
+
+    expect(
+      findAutomationInvoiceMatch([invoice], {
+        amount: 115.81,
+        date: '2026-12-15',
+      }),
+    ).toMatchObject({ kind: 'matched', remainingAmount: 115.81 })
+  })
+
+  it('keeps duplicate exact invoice matches for review', () => {
+    const invoice: AutomationInvoiceCandidate = {
+      id: 'invoice-1',
+      due_date: '2026-12-15',
+      archived_at: null,
+      card_account: {
+        name: 'Nubank Nick',
+        institution_name: 'Nubank',
+      },
+      items: [{
+        amount: 145.81,
+        status: 'pending',
+        deleted_at: null,
+        settlements: [],
+      }],
+      payments: [],
+    }
+
+    expect(
+      findAutomationInvoiceMatch(
+        [invoice, { ...invoice, id: 'invoice-2' }],
+        { amount: 145.81, date: '2026-12-15' },
+      ),
+    ).toEqual({ kind: 'ambiguous' })
   })
 
   it('matches a partial commitment only when the notification equals its remaining amount', () => {

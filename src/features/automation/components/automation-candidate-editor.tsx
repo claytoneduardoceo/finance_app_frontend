@@ -161,11 +161,15 @@ function InsertedCandidateEditor(props: AutomationCandidateEditorProps) {
   const hasCommitmentMatch =
     commitmentMatchDetails !== null
   if (hasCommitmentMatch) {
+    const isInvoiceMatch =
+      commitmentMatchDetails.target_type === 'credit_card_invoice'
     const isExactMatch = commitmentMatchDetails.match_type === 'exact'
     const plannedAmount = commitmentMatchDetails.planned_amount
     const plannedDueDate = commitmentMatchDetails.planned_due_date
     const matchedAmount = commitmentMatchDetails.matched_amount
     const matchedDate = commitmentMatchDetails.matched_date
+    const invoiceName = commitmentMatchDetails.invoice_name
+    const alreadySettled = commitmentMatchDetails.already_settled === true
     const eventSource = props.candidate.event?.source ?? ''
     const originalNotificationSource = isAutomationSource(eventSource)
       ? eventSource
@@ -187,9 +191,22 @@ function InsertedCandidateEditor(props: AutomationCandidateEditorProps) {
             </p>
             <p className="text-sm text-muted-foreground">
               {isExactMatch
-                ? 'Data, valor, direção e conta correspondem a um único compromisso.'
-                : 'Uma única ocorrência corresponde à direção e à conta; a data difere em até 1 dia e o valor em até 5%, limitado a R$ 10. A ocorrência foi ajustada ao valor notificado.'}
+                ? isInvoiceMatch
+                  ? alreadySettled
+                    ? 'A notificação corresponde a um pagamento de fatura já registrado; não foi criado outro pagamento.'
+                    : 'Data e valor correspondem a uma fatura única; o pagamento foi registrado.'
+                  : 'Data, valor, direção e conta correspondem a um único compromisso.'
+                : isInvoiceMatch
+                  ? alreadySettled
+                    ? 'A notificação corresponde a um pagamento já registrado; não foi criado outro pagamento.'
+                    : 'A fatura vence em até 1 dia e o valor está dentro da margem; foi registrado somente o valor notificado, sem alterar as compras da fatura.'
+                  : 'Uma única ocorrência corresponde à direção e à conta; a data difere em até 1 dia e o valor em até 5%, limitado a R$ 10. A ocorrência foi ajustada ao valor notificado.'}
             </p>
+            {isInvoiceMatch && typeof invoiceName === 'string' && (
+              <p className="text-sm">
+                <span className="font-medium">Fatura:</span> {invoiceName}
+              </p>
+            )}
             {!isExactMatch &&
               typeof plannedAmount === 'number' &&
               typeof plannedDueDate === 'string' &&

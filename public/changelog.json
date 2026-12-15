@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "sequence": 21,
+      "version": "4.14",
+      "date": "2026-12-15",
+      "sections": [
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "Notificações de pagamento podem ser conciliadas com uma fatura única por vencimento e saldo restante, com margem de até 1 dia e até 5% (limitado a R$ 10), sem criar uma despesa duplicada.",
+            "Correspondências exatas têm prioridade. Pagamentos menores que o saldo são registrados parcialmente; sobrepagamentos ou faturas ambíguas ficam para revisão."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 20,
       "version": "4.13",
       "date": "2026-12-15",

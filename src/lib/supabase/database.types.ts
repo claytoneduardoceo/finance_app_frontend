@@ -47,14 +47,14 @@ isOneToOne: false
                   ]
                 },"automation_candidates": {
                   Row: {
-                    "candidate_number": number,"candidate_type": string | null,"created_at": string,"extracted_data": NonNullable<Json>,"extraction_confidence": number | null,"id": string,"ingestion_event_id": string,"mapping_confidence": number | null,"missing_fields": (string)[],"read_at": string | null,"status": string,"transaction_id": string | null,"updated_at": string,"user_id": string
+                    "candidate_number": number,"candidate_type": string | null,"created_at": string,"credit_card_invoice_id": string | null,"extracted_data": NonNullable<Json>,"extraction_confidence": number | null,"id": string,"ingestion_event_id": string,"mapping_confidence": number | null,"missing_fields": (string)[],"read_at": string | null,"status": string,"transaction_id": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "candidate_number": number,"candidate_type"?: string | null,"created_at"?: string,"extracted_data"?: NonNullable<Json>,"extraction_confidence"?: number | null,"id"?: string,"ingestion_event_id": string,"mapping_confidence"?: number | null,"missing_fields"?: (string)[],"read_at"?: string | null,"status"?: string,"transaction_id"?: string | null,"updated_at"?: string,"user_id": string
+                    "candidate_number": number,"candidate_type"?: string | null,"created_at"?: string,"credit_card_invoice_id"?: string | null,"extracted_data"?: NonNullable<Json>,"extraction_confidence"?: number | null,"id"?: string,"ingestion_event_id": string,"mapping_confidence"?: number | null,"missing_fields"?: (string)[],"read_at"?: string | null,"status"?: string,"transaction_id"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "candidate_number"?: number,"candidate_type"?: string | null,"created_at"?: string,"extracted_data"?: NonNullable<Json>,"extraction_confidence"?: number | null,"id"?: string,"ingestion_event_id"?: string,"mapping_confidence"?: number | null,"missing_fields"?: (string)[],"read_at"?: string | null,"status"?: string,"transaction_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "candidate_number"?: number,"candidate_type"?: string | null,"created_at"?: string,"credit_card_invoice_id"?: string | null,"extracted_data"?: NonNullable<Json>,"extraction_confidence"?: number | null,"id"?: string,"ingestion_event_id"?: string,"mapping_confidence"?: number | null,"missing_fields"?: (string)[],"read_at"?: string | null,"status"?: string,"transaction_id"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -68,6 +68,12 @@ isOneToOne: false
       columns: ["user_id","transaction_id"]
 isOneToOne: false
       referencedRelation: "transactions"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "automation_candidates_invoice_same_user_fkey"
+      columns: ["user_id","credit_card_invoice_id"]
+isOneToOne: false
+      referencedRelation: "credit_card_invoices"
       referencedColumns: ["user_id","id"]
     }
                   ]
