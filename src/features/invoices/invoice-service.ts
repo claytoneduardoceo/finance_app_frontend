@@ -2,7 +2,7 @@ import { createSupabaseClient } from '@/lib/supabase/client'
 import type { CreditCardInvoiceRow } from '@/features/invoices/invoice-types'
 
 const invoiceSelectFields = `
-  id,card_account_id,period_start,closing_date,due_date,due_date_override,reference_month,
+  id,card_account_id,period_start,closing_date,due_date,due_date_override,reference_month,archived_at,
   card_account:card_accounts!credit_card_invoices_card_same_user_fkey(name,institution_name),
   items:transactions!transactions_credit_card_invoice_same_user_fkey(
     id,name,amount,status,charge_date,due_date,recurrence_sequence,
@@ -164,6 +164,7 @@ export async function getCreditCardInvoicesForCard(
       )
       .eq('user_id', userId)
       .eq('card_account_id', cardAccountId)
+      .is('archived_at', null)
       .order('closing_date', { ascending: true })
       .order('id')
       .range(from, to),
@@ -235,6 +236,22 @@ export async function setCreditCardInvoiceDueDate(input: {
     {
       p_invoice_id: input.invoiceId,
       p_due_date: input.dueDate,
+    },
+  )
+
+  if (error) throw error
+  return data
+}
+
+export async function setCreditCardInvoiceArchived(input: {
+  invoiceId: string
+  isArchived: boolean
+}) {
+  const { data, error } = await createSupabaseClient().rpc(
+    'set_credit_card_invoice_archived',
+    {
+      p_invoice_id: input.invoiceId,
+      p_is_archived: input.isArchived,
     },
   )
 

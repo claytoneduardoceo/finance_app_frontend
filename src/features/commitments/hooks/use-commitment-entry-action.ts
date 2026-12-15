@@ -32,6 +32,9 @@ export function useCommitmentEntryAction(userId: string) {
         queryClient.invalidateQueries({ queryKey: ['transactions', userId] }),
         queryClient.invalidateQueries({ queryKey: ['credit-card-invoices', userId] }),
         queryClient.invalidateQueries({ queryKey: ['monthly-commitments', userId] }),
+        queryClient.invalidateQueries({
+          queryKey: ['commitment-status-notifications', userId],
+        }),
         queryClient.invalidateQueries({ queryKey: ['monthly-financial-timeline', userId] }),
         queryClient.invalidateQueries({ queryKey: ['accounts', userId, 'bank-balances'] }),
         queryClient.invalidateQueries({ queryKey: ['accounts', userId, 'benefit-balances'] }),

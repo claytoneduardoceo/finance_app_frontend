@@ -1,4 +1,4 @@
-import { CreditCard } from 'lucide-react'
+import { Archive, CreditCard, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { formatCurrency, formatDate } from '@/features/accounts/account-utils'
 import {
@@ -16,6 +16,7 @@ type Props = {
   accountColor: string | null
   onPay: (mode: 'advance' | 'settle') => void
   onChangeDueDate: () => void
+  onToggleArchive: () => void
 }
 
 function getStatusClass(status: string) {
@@ -34,10 +35,12 @@ export function InvoiceSummaryPanel({
   accountColor,
   onPay,
   onChangeDueDate,
+  onToggleArchive,
 }: Props) {
   const { total, paid, remaining } = getInvoiceTotals(invoice)
   const status = getInvoiceDisplayStatus(invoice)
   const paymentMode = isInvoiceClosed(invoice) ? 'settle' : 'advance'
+  const isArchived = invoice.archived_at !== null
 
   return (
     <section
@@ -55,7 +58,7 @@ export function InvoiceSummaryPanel({
           </span>
           <div className="min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              Fatura · {monthLabel}
+              Fatura{isArchived ? ' arquivada' : ''} · {monthLabel}
             </p>
             <h2
               id="selected-invoice-heading"
@@ -113,24 +116,46 @@ export function InvoiceSummaryPanel({
         </div>
       </dl>
 
+      {!isArchived && (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-4 w-full"
+            onClick={onChangeDueDate}
+          >
+            Alterar vencimento desta fatura
+          </Button>
+          {remaining > 0 && (
+            <Button
+              type="button"
+              className="mt-2 w-full"
+              onClick={() => onPay(paymentMode)}
+            >
+              {paymentMode === 'settle' ? 'Pagar fatura' : 'Registrar pagamento'}
+            </Button>
+          )}
+        </>
+      )}
       <Button
         type="button"
         variant="outline"
-        className="mt-4 w-full"
-        onClick={onChangeDueDate}
+        className={`${isArchived || remaining === 0 ? 'mt-4' : 'mt-2'} w-full`}
+        onClick={onToggleArchive}
       >
-        Alterar vencimento desta fatura
+        {isArchived ? (
+          <span className="inline-flex items-center gap-2">
+            <RotateCcw size={16} aria-hidden="true" />
+            Restaurar fatura
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-2">
+            <Archive size={16} aria-hidden="true" />
+            Arquivar fatura
+          </span>
+        )}
       </Button>
 
-      {remaining > 0 && (
-        <Button
-          type="button"
-          className="mt-2 w-full"
-          onClick={() => onPay(paymentMode)}
-        >
-          {paymentMode === 'settle' ? 'Pagar fatura' : 'Registrar pagamento'}
-        </Button>
-      )}
     </section>
   )
 }

@@ -12,6 +12,9 @@ export function usePayCreditCardInvoice(userId: string) {
         queryClient.invalidateQueries({ queryKey: ['transactions', userId] }),
         queryClient.invalidateQueries({ queryKey: ['bank-statement', userId] }),
         queryClient.invalidateQueries({ queryKey: ['monthly-commitments', userId] }),
+        queryClient.invalidateQueries({
+          queryKey: ['commitment-status-notifications', userId],
+        }),
         queryClient.invalidateQueries({ queryKey: ['monthly-financial-timeline', userId] }),
         queryClient.invalidateQueries({
           queryKey: ['accounts', userId, 'bank-balances'],

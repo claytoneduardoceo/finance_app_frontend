@@ -23,6 +23,7 @@
   --color-benefit: var(--app-benefit);
   --color-investment: var(--app-investment);
   --color-warning: var(--app-investment);
+  --color-due-soon: var(--app-due-soon);
   --color-balance-foreground: var(--app-balance-foreground);
   --color-balance-muted: var(--app-balance-muted);
   --radius-sm: 0.1875rem;
@@ -52,6 +53,7 @@
   --app-transfer: #2563a6;
   --app-benefit: #7652a8;
   --app-investment: #9a6810;
+  --app-due-soon: #b45309;
   --app-balance-gradient: linear-gradient(135deg, #e1f4f7 0%, #fbfdfe 78%);
   --app-balance-foreground: #132b41;
   --app-balance-muted: #526879;
@@ -184,6 +186,7 @@
     --app-transfer: #78bdf8;
     --app-benefit: #ceb5ff;
     --app-investment: #ffd075;
+    --app-due-soon: #fb923c;
     --app-balance-gradient: linear-gradient(135deg, #112c3b 0%, #153b4a 100%);
     --app-balance-foreground: #effcff;
     --app-balance-muted: #b2d8de;
@@ -211,6 +214,7 @@
     --app-transfer: #78bdf8;
     --app-benefit: #ceb5ff;
     --app-investment: #ffd075;
+    --app-due-soon: #fb923c;
     --app-balance-gradient: linear-gradient(135deg, #112c3b 0%, #153b4a 100%);
     --app-balance-foreground: #effcff;
     --app-balance-muted: #b2d8de;

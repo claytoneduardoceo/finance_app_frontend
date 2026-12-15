@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CreditCard, FileUp } from 'lucide-react'
+import { Archive, ArrowLeft, CreditCard, FileUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { MonthNavigator } from '@/components/ui/month-navigator'
@@ -12,6 +12,7 @@ import { BulkTransactionImportDialog } from '@/features/transactions/components/
 import { useAccounts } from '@/features/accounts/hooks/use-accounts'
 import { useAccountVisibility } from '@/features/financial-settings/hooks/use-account-visibility'
 import { InvoiceAccountSelector } from '@/features/invoices/components/invoice-account-selector'
+import { InvoiceArchiveDialog } from '@/features/invoices/components/invoice-archive-dialog'
 import { InvoiceDueDateDialog } from '@/features/invoices/components/invoice-due-date-dialog'
 import { InvoiceItemsBreakdown } from '@/features/invoices/components/invoice-items-breakdown'
 import { InvoicePaymentDialog } from '@/features/invoices/components/invoice-payment-dialog'
@@ -102,6 +103,8 @@ export function InvoicesPage({ userId }: Props) {
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null)
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null)
   const [paymentMode, setPaymentMode] = useState<PaymentMode | null>(null)
+  const [invoiceToArchive, setInvoiceToArchive] = useState<CreditCardInvoiceRow | null>(null)
+  const [showArchived, setShowArchived] = useState(false)
   const [isDueDateDialogOpen, setIsDueDateDialogOpen] = useState(false)
   const [isBulkImportOpen, setIsBulkImportOpen] = useState(false)
   const accountsQuery = useAccounts(userId)
@@ -114,7 +117,10 @@ export function InvoicesPage({ userId }: Props) {
   })
 
   const accountsData = accountsQuery.data
-  const invoices = invoicesQuery.data ?? []
+  const allInvoices = invoicesQuery.data ?? []
+  const invoices = allInvoices.filter(
+    (invoice) => (invoice.archived_at !== null) === showArchived,
+  )
   const monthEnd = getNextMonth(monthStart, 1)
   const monthInvoices = invoices.filter(
     (invoice) => invoice.reference_month >= monthStart && invoice.reference_month < monthEnd,
@@ -171,7 +177,7 @@ export function InvoicesPage({ userId }: Props) {
     (invoice) => getInvoiceTotals(invoice).total > 0 || invoice.payments.length > 0,
   ) ?? accountInvoices[0] ?? null
   const historyPoints = effectiveSelectedAccountId
-    ? getHistoryPoints(monthStart, effectiveSelectedAccountId, invoices)
+    ? getHistoryPoints(monthStart, effectiveSelectedAccountId, allInvoices)
     : []
   const canGoNext = monthStart < getLastSupportedMonthStart()
   const isPending = accountsQuery.isPending || invoicesQuery.isPending || visibilityQuery.isPending
@@ -192,9 +198,11 @@ export function InvoicesPage({ userId }: Props) {
         eyebrow="Cartões"
         title="Faturas"
         titleId="invoices-heading"
-        description="Acompanhe as faturas por conta de crédito e mês."
+        description={showArchived
+          ? 'Consulte e restaure as faturas arquivadas.'
+          : 'Acompanhe as faturas por conta de crédito e mês.'}
         actions={
-          <>
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <MonthNavigator
               label={getMonthLabel(monthStart)}
               canGoNext={canGoNext}
@@ -205,14 +213,28 @@ export function InvoicesPage({ userId }: Props) {
             <Button
               type="button"
               variant="outline"
+              size="sm"
+              aria-pressed={showArchived}
+              onClick={() => setShowArchived((show) => !show)}
+            >
+              {showArchived ? (
+                <ArrowLeft size={16} aria-hidden="true" />
+              ) : (
+                <Archive size={16} aria-hidden="true" />
+              )}
+              {showArchived ? 'Ver ativas' : 'Ver arquivadas'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
               size="icon"
               aria-label="Importar lançamentos da fatura em massa"
-              disabled={!selectedAccount}
+              disabled={!selectedAccount || showArchived}
               onClick={() => setIsBulkImportOpen(true)}
             >
               <FileUp size={18} aria-hidden="true" />
             </Button>
-          </>
+          </div>
         }
       />
 
@@ -238,9 +260,13 @@ export function InvoicesPage({ userId }: Props) {
       ) : accountOptions.length === 0 ? (
         <div className="rounded-lg bg-card p-8 text-center shadow-card">
           <CreditCard size={24} className="mx-auto mb-2 text-muted-foreground" aria-hidden="true" />
-          <p className="font-medium">Nenhuma conta de crédito disponível</p>
+          <p className="font-medium">
+            {showArchived ? 'Nenhuma fatura arquivada neste período' : 'Nenhuma conta de crédito disponível'}
+          </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Cadastre um cartão ou ajuste a exibição em Finanças.
+            {showArchived
+              ? 'Escolha outro mês ou volte para as faturas ativas.'
+              : 'Cadastre um cartão ou ajuste a exibição em Finanças.'}
           </p>
         </div>
       ) : (
@@ -294,6 +320,7 @@ export function InvoicesPage({ userId }: Props) {
                     accountColor={selectedAccount.bankAccount?.color ?? null}
                     onPay={setPaymentMode}
                     onChangeDueDate={() => setIsDueDateDialogOpen(true)}
+                    onToggleArchive={() => setInvoiceToArchive(selectedInvoice)}
                   />
                 )}
                 <Suspense
@@ -331,6 +358,15 @@ export function InvoicesPage({ userId }: Props) {
           userId={userId}
           open
           onOpenChange={setIsDueDateDialogOpen}
+        />
+      )}
+      {invoiceToArchive && (
+        <InvoiceArchiveDialog
+          invoice={invoiceToArchive}
+          userId={userId}
+          onOpenChange={(open) => {
+            if (!open) setInvoiceToArchive(null)
+          }}
         />
       )}
       {selectedAccount && isBulkImportOpen && (

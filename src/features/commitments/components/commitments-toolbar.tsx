@@ -76,7 +76,9 @@ export function CommitmentsToolbar({
   onNextMonth,
   onMonthChange,
 }: Props) {
-  const [isSearchExpanded, setIsSearchExpanded] = useState(false)
+  const [isSearchExpanded, setIsSearchExpanded] = useState(
+    () => Boolean(searchQuery.trim()),
+  )
   const searchInputRef = useRef<HTMLInputElement>(null)
   const counts = {
     allCount,

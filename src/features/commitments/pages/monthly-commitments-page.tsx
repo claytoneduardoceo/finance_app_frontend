@@ -31,7 +31,11 @@ import {
 import { useCommitmentEntryAction } from '@/features/commitments/hooks/use-commitment-entry-action'
 import type { MonthlyCommitmentItem } from '@/features/commitments/monthly-commitments-types'
 
-type Props = { userId: string }
+type Props = {
+  userId: string
+  initialSearchQuery: string
+  initialMonthStart: string
+}
 type InvoiceSettlementRequest = {
   invoice: CreditCardInvoiceRow
   paidAt: string
@@ -53,10 +57,18 @@ function getErrorMessage(error: unknown) {
   return 'Não foi possível concluir a ação. Tente novamente.'
 }
 
-export function MonthlyCommitmentsPage({ userId }: Props) {
-  const [monthStart, setMonthStart] = useState(getCurrentMonthStart)
-  const [filter, setFilter] = useState<CommitmentFilter>('pending')
-  const [searchQuery, setSearchQuery] = useState('')
+export function MonthlyCommitmentsPage({
+  userId,
+  initialSearchQuery,
+  initialMonthStart,
+}: Props) {
+  const [monthStart, setMonthStart] = useState(
+    () => initialMonthStart || getCurrentMonthStart(),
+  )
+  const [filter, setFilter] = useState<CommitmentFilter>(
+    () => initialSearchQuery ? 'all' : 'pending',
+  )
+  const [searchQuery, setSearchQuery] = useState(initialSearchQuery)
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
   const [itemToOpen, setItemToOpen] = useState<MonthlyCommitmentItem | null>(null)
   const [invoiceToSettle, setInvoiceToSettle] =

@@ -16,6 +16,9 @@ export function useSetCreditCardInvoiceDueDate(userId: string) {
           queryKey: ['monthly-commitments', userId],
         }),
         queryClient.invalidateQueries({
+          queryKey: ['commitment-status-notifications', userId],
+        }),
+        queryClient.invalidateQueries({
           queryKey: ['monthly-financial-timeline', userId],
         }),
         queryClient.invalidateQueries({

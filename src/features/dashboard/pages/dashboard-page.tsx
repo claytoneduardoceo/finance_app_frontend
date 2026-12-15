@@ -58,7 +58,14 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
     useState<AccountsManagerAction>()
   const [isMobileNavigationOpen, setIsMobileNavigationOpen] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
-  const { activeView, transactionKind, navigate } = useDashboardRoute()
+  const [commitmentSearchRequestId, setCommitmentSearchRequestId] = useState(0)
+  const {
+    activeView,
+    transactionKind,
+    commitmentSearch,
+    commitmentMonth,
+    navigate,
+  } = useDashboardRoute()
   const [transactionCreateKind, setTransactionCreateKind] =
     useState<TransactionKind | null>(null)
   const preferences = useUserPreferences(user.id)
@@ -334,6 +341,15 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
             showFinancialMetrics={activeView !== 'overview'}
             onOpenSettings={() => setIsSettingsOpen(true)}
             onOpenAutomationReview={() => navigate('automation-review')}
+            onOpenCommitmentSearch={(item) => {
+              setCommitmentSearchRequestId((current) => current + 1)
+              navigate(
+                'commitments',
+                undefined,
+                item.title,
+                `${item.dueDate.slice(0, 7)}-01`,
+              )
+            }}
             automationReviewCount={automationReviewCount.data ?? null}
             automationReviewCountError={automationReviewCount.isError}
             signOut={signOut}
@@ -369,7 +385,12 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
             />
           </Suspense>
         ) : activeView === 'commitments' ? (
-          <MonthlyCommitmentsPage userId={user.id} />
+          <MonthlyCommitmentsPage
+            key={`${commitmentMonth}-${commitmentSearch}-${commitmentSearchRequestId}`}
+            userId={user.id}
+            initialSearchQuery={commitmentSearch}
+            initialMonthStart={commitmentMonth}
+          />
         ) : activeView === 'cash-flow' ? (
           <CashFlowPage userId={user.id} />
         ) : activeView === 'spending-plan' ? (

@@ -27,6 +27,7 @@ export function InvoiceItemsBreakdown({
   const [itemToMove, setItemToMove] = useState<CreditCardInvoiceItem | null>(null)
   const groups = getInvoiceItemGroups(invoice.items)
   const itemCount = groups.reduce((count, group) => count + group.items.length, 0)
+  const isArchived = invoice.archived_at !== null
 
   return (
     <>
@@ -129,26 +130,28 @@ export function InvoiceItemsBreakdown({
                                 Pago {formatCurrency(paidAmount)}
                               </span>
                             )}
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="size-8 min-w-8"
-                              disabled={paidAmount > 0 || invoice.payments.length > 0}
-                              aria-label={
-                                paidAmount > 0 || invoice.payments.length > 0
-                                  ? `Não é possível mover ${item.name}: a fatura ou o item já possui pagamentos`
-                                  : `Mover ${item.name} para outra fatura`
-                              }
-                              title={
-                                paidAmount > 0 || invoice.payments.length > 0
-                                  ? 'Faturas ou itens com pagamentos não podem ser movidos'
-                                  : 'Mover para outra fatura'
-                              }
-                              onClick={() => setItemToMove(item)}
-                            >
-                              <ArrowRightLeft size={15} aria-hidden="true" />
-                            </Button>
+                            {!isArchived && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="size-8 min-w-8"
+                                disabled={paidAmount > 0 || invoice.payments.length > 0}
+                                aria-label={
+                                  paidAmount > 0 || invoice.payments.length > 0
+                                    ? `Não é possível mover ${item.name}: a fatura ou o item já possui pagamentos`
+                                    : `Mover ${item.name} para outra fatura`
+                                }
+                                title={
+                                  paidAmount > 0 || invoice.payments.length > 0
+                                    ? 'Faturas ou itens com pagamentos não podem ser movidos'
+                                    : 'Mover para outra fatura'
+                                }
+                                onClick={() => setItemToMove(item)}
+                              >
+                                <ArrowRightLeft size={15} aria-hidden="true" />
+                              </Button>
+                            )}
                           </span>
                         </div>
                       </li>

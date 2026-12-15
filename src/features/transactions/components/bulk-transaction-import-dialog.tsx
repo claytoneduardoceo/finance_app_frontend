@@ -238,6 +238,7 @@ export function BulkTransactionImportDialog({
       await queryClient.invalidateQueries({ queryKey: ['financial-import-batches', userId] })
       await queryClient.invalidateQueries({ queryKey: ['dashboard-overview', userId] })
       await queryClient.invalidateQueries({ queryKey: ['monthly-cash-flow', userId] })
+      await queryClient.invalidateQueries({ queryKey: ['commitment-status-notifications', userId] })
       if (creditAccountId) {
         await queryClient.invalidateQueries({ queryKey: ['credit-card-invoices', userId] })
         await queryClient.invalidateQueries({ queryKey: ['monthly-commitments', userId] })

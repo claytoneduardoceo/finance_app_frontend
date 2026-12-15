@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "sequence": 17,
+      "version": "4.10",
+      "date": "2026-12-15",
+      "sections": [
+        {
+          "title": "Novidades",
+          "type": "feature",
+          "items": [
+            "Faturas podem ser arquivadas e restauradas pela tela Faturas ou pelo modal de Compromissos, sem alterar os valores financeiros.",
+            "O sino reúne notificações de automação e compromissos vencidos ou vencendo hoje, com acesso direto ao compromisso."
+          ]
+        },
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "A contagem do sino soma notificações e compromissos; o indicador mostra somente o número, mantendo os ícones de status nos itens da lista."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 16,
       "version": "4.9",
       "date": "2026-12-14",

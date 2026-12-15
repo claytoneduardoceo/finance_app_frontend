@@ -36,6 +36,12 @@ export type MonthlyCommitmentItem = {
   settlementIds?: string[]
 }
 
+export type CommitmentStatusNotification = {
+  id: string
+  title: string
+  dueDate: string
+}
+
 export type MonthlyCommitmentsResult = {
   items: MonthlyCommitmentItem[]
   scheduledItems: MonthlyCommitmentItem[]

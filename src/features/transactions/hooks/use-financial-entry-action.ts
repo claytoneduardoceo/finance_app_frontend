@@ -33,6 +33,9 @@ export function useFinancialEntryAction(userId: string) {
         queryClient.invalidateQueries({ queryKey: ['credit-card-invoices', userId] }),
         queryClient.invalidateQueries({ queryKey: ['payroll-income-options', userId] }),
         queryClient.invalidateQueries({ queryKey: ['monthly-commitments', userId] }),
+        queryClient.invalidateQueries({
+          queryKey: ['commitment-status-notifications', userId],
+        }),
         queryClient.invalidateQueries({ queryKey: ['monthly-financial-timeline', userId] }),
         queryClient.invalidateQueries({ queryKey: ['monthly-cash-flow', userId] }),
         queryClient.invalidateQueries({ queryKey: ['competence-monthly-summary', userId] }),

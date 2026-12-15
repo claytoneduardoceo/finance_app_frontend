@@ -9,6 +9,7 @@ export type CreditCardInvoiceRow = Pick<
   | 'closing_date'
   | 'due_date'
   | 'due_date_override'
+  | 'archived_at'
 > & {
   card_account: {
     name: string

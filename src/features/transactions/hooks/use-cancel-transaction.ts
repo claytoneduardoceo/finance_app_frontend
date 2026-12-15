@@ -14,6 +14,9 @@ export function useCancelTransaction(userId: string) {
         queryClient.invalidateQueries({ queryKey: ['credit-card-invoices', userId] }),
         queryClient.invalidateQueries({ queryKey: ['payroll-income-options', userId] }),
         queryClient.invalidateQueries({ queryKey: ['monthly-commitments', userId] }),
+        queryClient.invalidateQueries({
+          queryKey: ['commitment-status-notifications', userId],
+        }),
         queryClient.invalidateQueries({ queryKey: ['monthly-financial-timeline', userId] }),
         queryClient.invalidateQueries({ queryKey: ['series-due-date-calendar', userId] }),
         queryClient.invalidateQueries({

@@ -353,14 +353,14 @@ isOneToOne: false
                   ]
                 },"credit_card_invoices": {
                   Row: {
-                    "card_account_id": string,"closing_date": string,"closing_day": number,"created_at": string,"due_date": string,"due_date_override": string | null,"due_date_rule": NonNullable<Json>,"due_day": number,"id": string,"period_start": string,"reference_month": string,"updated_at": string,"user_id": string
+                    "archived_at": string | null,"card_account_id": string,"closing_date": string,"closing_day": number,"created_at": string,"due_date": string,"due_date_override": string | null,"due_date_rule": NonNullable<Json>,"due_day": number,"id": string,"period_start": string,"reference_month": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "card_account_id": string,"closing_date": string,"closing_day": number,"created_at"?: string,"due_date": string,"due_date_override"?: string | null,"due_date_rule": NonNullable<Json>,"due_day": number,"id"?: string,"period_start": string,"reference_month": string,"updated_at"?: string,"user_id"?: string
+                    "archived_at"?: string | null,"card_account_id": string,"closing_date": string,"closing_day": number,"created_at"?: string,"due_date": string,"due_date_override"?: string | null,"due_date_rule": NonNullable<Json>,"due_day": number,"id"?: string,"period_start": string,"reference_month": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "card_account_id"?: string,"closing_date"?: string,"closing_day"?: number,"created_at"?: string,"due_date"?: string,"due_date_override"?: string | null,"due_date_rule"?: NonNullable<Json>,"due_day"?: number,"id"?: string,"period_start"?: string,"reference_month"?: string,"updated_at"?: string,"user_id"?: string
+                    "archived_at"?: string | null,"card_account_id"?: string,"closing_date"?: string,"closing_day"?: number,"created_at"?: string,"due_date"?: string,"due_date_override"?: string | null,"due_date_rule"?: NonNullable<Json>,"due_day"?: number,"id"?: string,"period_start"?: string,"reference_month"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1026,6 +1026,9 @@ isOneToOne: false
                            },
 "save_spending_budget_with_preference":
 { Args: { "p_allocations": Json,"p_base_amount": number,"p_budget_id": string | null,"p_end_date": string,"p_excess_amount": number,"p_prefer_next_competence": boolean,"p_start_date": string }; Returns: string
+                           },
+"set_credit_card_invoice_archived":
+{ Args: { "p_invoice_id": string,"p_is_archived": boolean }; Returns: undefined
                            },
 "set_credit_card_invoice_due_date":
 { Args: { "p_due_date": string | null,"p_invoice_id": string }; Returns: string

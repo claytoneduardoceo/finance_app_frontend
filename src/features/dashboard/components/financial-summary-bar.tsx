@@ -1,23 +1,30 @@
-import { useState, type ReactNode } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { Bell, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip } from '@/components/ui/tooltip'
 import { useBenefitAccountBalances } from '@/features/benefits/hooks/use-benefit-account-balances'
 import type { AuthUser } from '@/features/auth/auth-context'
+import type { CommitmentStatusNotification } from '@/features/commitments/monthly-commitments-types'
 import { getTodayLocalDate } from '@/features/invoices/invoice-types'
 import { getCurrentMonthStart } from '@/features/commitments/monthly-commitments-service'
 import { useMonthlyFinancialTimeline } from '@/features/commitments/hooks/use-monthly-financial-timeline'
 import { AvailableBalanceDialog } from '@/features/dashboard/components/available-balance-dialog'
 import { BankAccountBalancesMenu } from '@/features/dashboard/components/bank-account-balances-menu'
 import { ProfileMenu } from '@/features/dashboard/components/profile-menu'
-import { AutomationReviewTrigger } from '@/features/automation/components/automation-review-trigger'
 import { cn } from '@/lib/utils'
+
+const AutomationReviewTrigger = lazy(() =>
+  import('@/features/automation/components/automation-review-trigger').then(
+    ({ AutomationReviewTrigger: Trigger }) => ({ default: Trigger }),
+  ),
+)
 
 type FinancialSummaryBarProps = {
   user: AuthUser
   showFinancialMetrics?: boolean
   onOpenSettings: () => void
   onOpenAutomationReview: () => void
+  onOpenCommitmentSearch: (item: CommitmentStatusNotification) => void
   automationReviewCount: number | null
   automationReviewCountError: boolean
   signOut: () => Promise<void>
@@ -121,6 +128,7 @@ export function FinancialSummaryBar({
   showFinancialMetrics = true,
   onOpenSettings,
   onOpenAutomationReview,
+  onOpenCommitmentSearch,
   automationReviewCount,
   automationReviewCountError,
   signOut,
@@ -280,12 +288,28 @@ export function FinancialSummaryBar({
           </div>
         )}
         <div className="absolute right-5 top-5 z-[120] ml-auto flex h-10 shrink-0 items-center gap-2 sm:right-8 sm:top-8 lg:static lg:z-auto">
-          <AutomationReviewTrigger
-            userId={user.id}
-            pendingCount={automationReviewCount}
-            hasCountError={automationReviewCountError}
-            onOpen={onOpenAutomationReview}
-          />
+          <Suspense
+            fallback={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-10 rounded-full bg-muted/60 text-muted-foreground"
+                aria-label="Carregando notificações"
+                disabled
+              >
+                <Bell size={17} aria-hidden="true" />
+              </Button>
+            }
+          >
+            <AutomationReviewTrigger
+              userId={user.id}
+              pendingCount={automationReviewCount}
+              hasCountError={automationReviewCountError}
+              onOpen={onOpenAutomationReview}
+              onOpenCommitmentSearch={onOpenCommitmentSearch}
+            />
+          </Suspense>
           <span
             aria-hidden="true"
             className="h-7 w-px shrink-0 bg-border/70"

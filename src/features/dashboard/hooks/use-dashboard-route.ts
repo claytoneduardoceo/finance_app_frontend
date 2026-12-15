@@ -5,6 +5,8 @@ import type { TransactionKind } from '@/features/transactions/transaction-types'
 type DashboardRoute = {
   activeView: DashboardView
   transactionKind: TransactionKind
+  commitmentSearch: string
+  commitmentMonth: string
 }
 
 const dashboardViews: readonly DashboardView[] = [
@@ -37,9 +39,18 @@ function isTransactionKind(value: string | null): value is TransactionKind {
   return value !== null && transactionKinds.some((kind) => kind === value)
 }
 
+function isMonthStart(value: string | null): value is string {
+  return value !== null && /^\d{4}-(0[1-9]|1[0-2])-01$/.test(value)
+}
+
 function readDashboardRoute(): DashboardRoute {
   if (typeof window === 'undefined') {
-    return { activeView: 'overview', transactionKind: 'one_off' }
+    return {
+      activeView: 'overview',
+      transactionKind: 'one_off',
+      commitmentSearch: '',
+      commitmentMonth: '',
+    }
   }
 
   const params = new URLSearchParams(window.location.search)
@@ -48,6 +59,7 @@ function readDashboardRoute(): DashboardRoute {
     ? requestedView
     : 'overview'
   const requestedKind = params.get('kind')
+  const requestedCommitmentMonth = params.get('commitmentMonth')
 
   return {
     activeView,
@@ -55,6 +67,14 @@ function readDashboardRoute(): DashboardRoute {
       activeView === 'transactions' && isTransactionKind(requestedKind)
         ? requestedKind
         : 'one_off',
+    commitmentSearch:
+      activeView === 'commitments'
+        ? params.get('commitmentSearch') ?? ''
+        : '',
+    commitmentMonth:
+      activeView === 'commitments' && isMonthStart(requestedCommitmentMonth)
+        ? requestedCommitmentMonth
+        : '',
   }
 }
 
@@ -73,6 +93,18 @@ function pushDashboardRoute(route: DashboardRoute) {
     url.searchParams.delete('kind')
   }
 
+  if (route.activeView === 'commitments' && route.commitmentSearch) {
+    url.searchParams.set('commitmentSearch', route.commitmentSearch)
+  } else {
+    url.searchParams.delete('commitmentSearch')
+  }
+
+  if (route.activeView === 'commitments' && route.commitmentMonth) {
+    url.searchParams.set('commitmentMonth', route.commitmentMonth)
+  } else {
+    url.searchParams.delete('commitmentMonth')
+  }
+
   const nextUrl = `${url.pathname}${url.search}${url.hash}`
   const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`
   if (nextUrl !== currentUrl) {
@@ -89,14 +121,21 @@ export function useDashboardRoute() {
     routeRef.current = nextRoute
     setRoute((currentRoute) =>
       currentRoute.activeView === nextRoute.activeView &&
-      currentRoute.transactionKind === nextRoute.transactionKind
+      currentRoute.transactionKind === nextRoute.transactionKind &&
+      currentRoute.commitmentSearch === nextRoute.commitmentSearch &&
+      currentRoute.commitmentMonth === nextRoute.commitmentMonth
         ? currentRoute
         : nextRoute,
     )
   }, [])
 
   const navigate = useCallback(
-    (activeView: DashboardView, transactionKind?: TransactionKind) => {
+    (
+      activeView: DashboardView,
+      transactionKind?: TransactionKind,
+      commitmentSearch = '',
+      commitmentMonth = '',
+    ) => {
       const currentRoute = routeRef.current
       const nextRoute: DashboardRoute = {
         activeView,
@@ -104,11 +143,19 @@ export function useDashboardRoute() {
           activeView === 'transactions'
             ? transactionKind ?? currentRoute.transactionKind
             : currentRoute.transactionKind,
+        commitmentSearch:
+          activeView === 'commitments' ? commitmentSearch : '',
+        commitmentMonth:
+          activeView === 'commitments' && isMonthStart(commitmentMonth)
+            ? commitmentMonth
+            : '',
       }
 
       if (
         nextRoute.activeView === currentRoute.activeView &&
-        nextRoute.transactionKind === currentRoute.transactionKind
+        nextRoute.transactionKind === currentRoute.transactionKind &&
+        nextRoute.commitmentSearch === currentRoute.commitmentSearch &&
+        nextRoute.commitmentMonth === currentRoute.commitmentMonth
       ) {
         return
       }

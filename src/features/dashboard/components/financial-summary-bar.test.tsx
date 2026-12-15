@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   useMonthlyFinancialTimeline: vi.fn(),
   useBankAccountBalances: vi.fn(),
   useAccounts: vi.fn(),
+  useCommitmentStatusNotifications: vi.fn(),
   getRecentAutomationNotifications: vi.fn(),
 }))
 
@@ -29,6 +30,10 @@ vi.mock('@/features/benefits/hooks/use-benefit-account-balances', () => ({
 
 vi.mock('@/features/commitments/hooks/use-monthly-financial-timeline', () => ({
   useMonthlyFinancialTimeline: mocks.useMonthlyFinancialTimeline,
+}))
+
+vi.mock('@/features/commitments/hooks/use-commitment-status-notifications', () => ({
+  useCommitmentStatusNotifications: mocks.useCommitmentStatusNotifications,
 }))
 
 vi.mock('@/features/accounts/hooks/use-bank-account-balances', () => ({
@@ -123,6 +128,7 @@ function renderSummary(
           showFinancialMetrics={showFinancialMetrics}
           onOpenSettings={vi.fn()}
           onOpenAutomationReview={onOpenAutomationReview}
+          onOpenCommitmentSearch={vi.fn()}
           automationReviewCount={automationReviewCount}
           automationReviewCountError={automationReviewCountError}
           signOut={vi.fn(async () => {})}
@@ -137,6 +143,12 @@ describe('financial summary bar', () => {
   beforeEach(() => {
     mockAccountsAndBalances()
     mocks.getRecentAutomationNotifications.mockResolvedValue([])
+    mocks.useCommitmentStatusNotifications.mockReturnValue({
+      data: [],
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    })
     mocks.useMonthlyFinancialTimeline.mockReturnValue({
       data: [{
         date: (() => {
@@ -332,9 +344,9 @@ describe('financial summary bar', () => {
     expect(screen.getByText('Alex Example')).toBeVisible()
   })
 
-  it('opens recent notifications and navigates to the full inbox', () => {
+  it('opens recent notifications and navigates to the full inbox', async () => {
     const { onOpenAutomationReview } = renderSummary(3)
-    const trigger = screen.getByRole('button', {
+    const trigger = await screen.findByRole('button', {
       name: 'Abrir notificações; 3 pendentes',
     })
 
@@ -357,11 +369,11 @@ describe('financial summary bar', () => {
     expect(onOpenAutomationReview).toHaveBeenCalledOnce()
   })
 
-  it('signals when the pending count could not be loaded', () => {
+  it('signals when the pending count could not be loaded', async () => {
     renderSummary(null, true)
 
     expect(
-      screen.getByRole('button', {
+      await screen.findByRole('button', {
         name: 'Abrir notificações; não foi possível carregar a contagem',
       }),
     ).toBeVisible()

@@ -63,11 +63,13 @@ function formatShortDate(date: string) {
 
 function getCommitmentIcon(
   overdue: boolean,
+  dueToday: boolean,
   dueSoon: boolean,
   completed: boolean,
 ) {
   if (overdue) return CircleAlert
   if (completed) return CheckCircle2
+  if (dueToday) return CircleAlert
   if (dueSoon) return Clock3
   return CalendarDays
 }
@@ -88,41 +90,48 @@ export function CommitmentCard({
   const completed = isCommitmentCompleted(item)
   const dueDate = item.dueDate ?? item.date
   const overdue = !completed && dueDate < today
+  const dueToday = item.scheduled && !completed && dueDate === today
   const remaining = getRemainingCommitmentAmount(item)
   const accentClassName = overdue
     ? 'bg-expense/25 text-expense ring-expense/50'
-    : dueSoon
-      ? 'bg-warning/25 text-warning ring-warning/50'
-      : completed
-        ? 'bg-income/10 text-income ring-income/15'
-        : item.isAutomatic
-          ? 'bg-transfer/10 text-transfer ring-transfer/25'
-        : 'bg-primary/10 text-primary ring-primary/15'
+    : dueToday
+      ? 'bg-warning/35 text-warning ring-warning/80'
+      : dueSoon
+        ? 'bg-due-soon/20 text-due-soon ring-due-soon/50'
+        : completed
+          ? 'bg-income/10 text-income ring-income/15'
+          : item.isAutomatic
+            ? 'bg-transfer/10 text-transfer ring-transfer/25'
+            : 'bg-primary/10 text-primary ring-primary/15'
   const cardToneClassName = overdue
     ? 'from-expense/[0.2] via-expense/[0.1] to-card'
-    : dueSoon
-      ? 'from-warning/[0.16] via-warning/[0.075] to-card'
-      : completed
-        ? 'from-income/[0.045] via-card to-card'
-        : item.isAutomatic
-          ? 'from-transfer/[0.09] via-transfer/[0.035] to-card'
-        : 'from-primary/[0.045] via-card to-card'
+    : dueToday
+      ? 'from-warning/[0.24] via-warning/[0.12] to-card'
+      : dueSoon
+        ? 'from-due-soon/[0.16] via-due-soon/[0.075] to-card'
+        : completed
+          ? 'from-income/[0.045] via-card to-card'
+          : item.isAutomatic
+            ? 'from-transfer/[0.09] via-transfer/[0.035] to-card'
+            : 'from-primary/[0.045] via-card to-card'
   const cardBorderClassName = overdue
     ? 'border-2 border-expense/80 hover:border-expense'
-    : dueSoon
-      ? 'border-2 border-warning/70 hover:border-warning/90'
-      : completed
-        ? 'border-2 border-income/40 hover:border-income/55'
-        : item.isAutomatic
-          ? 'border border-transfer/35 hover:border-transfer/55'
-        : 'border border-border/70 hover:border-primary/35'
+    : dueToday
+      ? 'border-2 border-warning hover:border-warning'
+      : dueSoon
+        ? 'border-2 border-due-soon/70 hover:border-due-soon/90'
+        : completed
+          ? 'border-2 border-income/40 hover:border-income/55'
+          : item.isAutomatic
+            ? 'border border-transfer/35 hover:border-transfer/55'
+            : 'border border-border/70 hover:border-primary/35'
   const futureCardClassName =
     !overdue && !dueSoon && !completed
       ? selected
         ? 'opacity-100'
         : 'opacity-90 hover:opacity-100'
       : ''
-  const itemIcon = getCommitmentIcon(overdue, dueSoon, completed)
+  const itemIcon = getCommitmentIcon(overdue, dueToday, dueSoon, completed)
   const detail = [
     item.categoryName,
     item.accountName && item.accountName !== item.title
@@ -134,7 +143,9 @@ export function CommitmentCard({
   const dueLabel = item.scheduled
     ? completed && item.date !== dueDate
       ? `Pago ${formatShortDate(item.date)} · venc. ${formatShortDate(dueDate)}`
-      : `Vencimento ${formatShortDate(dueDate)}`
+      : dueToday
+        ? `Vence hoje · ${formatShortDate(dueDate)}`
+        : `Vencimento ${formatShortDate(dueDate)}`
     : `Realizado em ${formatShortDate(item.date)}`
   const paymentMethodLabel = item.paymentMethod
     ? paymentMethodLabels[item.paymentMethod] ?? item.paymentMethod
@@ -199,13 +210,15 @@ export function CommitmentCard({
         className={`absolute inset-y-4 left-0 w-1 rounded-r-full ${
           overdue
             ? 'bg-expense'
-            : dueSoon
+            : dueToday
               ? 'bg-warning'
-              : completed
-                ? 'bg-income/70'
-                : item.isAutomatic
-                  ? 'bg-transfer/70'
-                  : 'bg-primary/45'
+              : dueSoon
+                ? 'bg-due-soon'
+                : completed
+                  ? 'bg-income/70'
+                  : item.isAutomatic
+                    ? 'bg-transfer/70'
+                    : 'bg-primary/45'
         }`}
         aria-hidden="true"
       />
@@ -273,7 +286,7 @@ export function CommitmentCard({
       )}
 
       <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/60 pt-3 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1">
+        <span className={`inline-flex items-center gap-1 ${dueToday ? 'font-semibold text-warning' : ''}`}>
           {completed
             ? <CheckCircle2 size={13} className="text-income" aria-hidden="true" />
             : <CalendarDays size={13} aria-hidden="true" />}
