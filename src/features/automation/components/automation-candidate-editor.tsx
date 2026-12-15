@@ -19,7 +19,10 @@ import {
   saveAutomationCandidateDraft,
   type AutomationCandidate,
 } from '@/features/automation/automation-service'
-import { getAutomationErrorMessage } from '@/features/automation/automation-utils'
+import {
+  formatAutomationFieldValue,
+  getAutomationErrorMessage,
+} from '@/features/automation/automation-utils'
 import { getTransactionById } from '@/features/transactions/transaction-service'
 import type { TransactionKind } from '@/features/transactions/transaction-types'
 
@@ -145,6 +148,88 @@ function InsertedCandidateTransactionEditor({
 }
 
 function InsertedCandidateEditor(props: AutomationCandidateEditorProps) {
+  const extractedData = props.candidate.extracted_data
+  const commitmentMatchDetails =
+    typeof extractedData === 'object' &&
+    extractedData !== null &&
+    !Array.isArray(extractedData) &&
+    typeof extractedData.compromisso_match === 'object' &&
+    extractedData.compromisso_match !== null &&
+    !Array.isArray(extractedData.compromisso_match)
+      ? extractedData.compromisso_match
+      : null
+  const hasCommitmentMatch =
+    commitmentMatchDetails !== null
+  if (hasCommitmentMatch) {
+    const isExactMatch = commitmentMatchDetails.match_type === 'exact'
+    const plannedAmount = commitmentMatchDetails.planned_amount
+    const plannedDueDate = commitmentMatchDetails.planned_due_date
+    const matchedAmount = commitmentMatchDetails.matched_amount
+    const matchedDate = commitmentMatchDetails.matched_date
+    const eventSource = props.candidate.event?.source ?? ''
+    const originalNotificationSource = isAutomationSource(eventSource)
+      ? eventSource
+      : null
+    const transaction = props.candidate.transaction
+    return (
+      <Dialog
+        open
+        size="compact"
+        title="Notificação vinculada ao compromisso"
+        onOpenChange={(open) => !open && props.onClose()}
+      >
+        <div className="space-y-4">
+          <div className="space-y-1 rounded-md border border-income/20 bg-income/[0.04] p-3">
+            <p className="text-sm font-medium">
+              {isExactMatch
+                ? 'Correspondência exata: 100% de confiança'
+                : 'Correspondência aproximada'}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {isExactMatch
+                ? 'Data, valor, direção e conta correspondem a um único compromisso.'
+                : 'Uma única ocorrência corresponde à direção e à conta; a data difere em até 1 dia e o valor em até 5%, limitado a R$ 10. A ocorrência foi ajustada ao valor notificado.'}
+            </p>
+            {!isExactMatch &&
+              typeof plannedAmount === 'number' &&
+              typeof plannedDueDate === 'string' &&
+              typeof matchedAmount === 'number' &&
+              typeof matchedDate === 'string' && (
+                <p className="text-sm">
+                  Previsto: {formatAutomationFieldValue('amount', plannedAmount)}{' '}
+                  · venc. {formatAutomationFieldValue('data', plannedDueDate)}
+                  {' · '}Notificação: {formatAutomationFieldValue('amount', matchedAmount)}{' '}
+                  · {formatAutomationFieldValue('data', matchedDate)}
+                </p>
+              )}
+            {transaction && (
+              <p className="text-sm">
+                <span className="font-medium">Compromisso:</span>{' '}
+                {transaction.name} ·{' '}
+                {formatAutomationFieldValue('amount', transaction.amount)} ·{' '}
+                {formatAutomationFieldValue('data', transaction.due_date)}
+              </p>
+            )}
+          </div>
+          <AutomationOriginalNotification
+            userId={props.userId}
+            eventId={props.candidate.event?.id ?? null}
+            source={originalNotificationSource}
+          />
+          {props.candidate.read_at === null && (
+            <Button
+              type="button"
+              disabled={props.actionsPending}
+              onClick={() => props.onMarkRead(props.candidate.id)}
+            >
+              Marcar como lido
+            </Button>
+          )}
+        </div>
+      </Dialog>
+    )
+  }
+
   const transactionId = props.candidate.transaction_id
   if (!transactionId) {
     return (
@@ -210,7 +295,12 @@ function NeedsContextCandidateEditor({
     : null
   const unsupportedEvent = !canInsertAutomationCandidateEvent(candidate)
   const submitDisabledMessage =
-    candidateEvent === 'COMPRA_CANCELADA' || candidateEvent === 'ESTORNO'
+    candidate.extracted_data &&
+      typeof candidate.extracted_data === 'object' &&
+      !Array.isArray(candidate.extracted_data) &&
+      candidate.extracted_data.compromisso_match_revisao === true
+      ? 'Não foi possível confirmar uma correspondência única e atual. Confira Compromissos, quite o item correto e arquive esta notificação para evitar um lançamento duplicado.'
+      : candidateEvent === 'COMPRA_CANCELADA' || candidateEvent === 'ESTORNO'
       ? 'Não foi encontrada uma compra original única para conciliar; este evento não pode ser inserido como uma nova movimentação.'
       : 'Este tipo de evento não pode ser inserido no fluxo financeiro.'
 

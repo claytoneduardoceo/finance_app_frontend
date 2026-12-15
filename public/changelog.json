@@ -1,6 +1,29 @@
 {
   "releases": [
     {
+      "sequence": 19,
+      "version": "4.12",
+      "date": "2026-12-15",
+      "sections": [
+        {
+          "title": "Novidades",
+          "type": "feature",
+          "items": [
+            "Notificações financeiras podem ser vinculadas automaticamente a um compromisso único, sem criar um lançamento duplicado.",
+            "Notificações de TED recebida são reconhecidas como entradas."
+          ]
+        },
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "A conciliação aceita vencimento com até um dia de diferença e valor até 5% diferente, limitado a R$ 10; a ocorrência é ajustada ao valor notificado, sem alterar a série futura.",
+            "Correspondências exatas têm prioridade; casos ambíguos ficam para revisão. Compras no crédito permanecem fora da conciliação automática."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 18,
       "version": "4.11",
       "date": "2026-12-15",

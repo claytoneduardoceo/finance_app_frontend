@@ -35,6 +35,12 @@ export function AutomationNotificationCard({
     candidate.status === 'inserted' ? candidate.transaction : null
   const bankAccount = transaction?.bank_account
   const extractedData = getExtractedData(candidate)
+  const commitmentMatch =
+    typeof extractedData?.compromisso_match === 'object' &&
+    extractedData.compromisso_match !== null &&
+    !Array.isArray(extractedData.compromisso_match)
+  const commitmentMatchNeedsReview =
+    extractedData?.compromisso_match_revisao === true
   const amount =
     transaction?.amount ?? extractedData?.amount ?? extractedData?.valor
   const dueDate =
@@ -78,9 +84,18 @@ export function AutomationNotificationCard({
             <span className="min-w-0 flex-1 truncate text-sm font-medium">
               {title}
             </span>
-            {pending && (
+            {commitmentMatch && (
+              <span className="shrink-0 rounded-sm bg-income/10 px-1.5 py-0.5 text-[10px] font-medium leading-4 text-income">
+                Vinculada
+              </span>
+            )}
+            {!commitmentMatch && pending && (
               <span className="shrink-0 rounded-sm bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium leading-4 text-primary">
-                {candidate.status === 'needs_context' ? 'Contexto' : 'Novo'}
+                {commitmentMatchNeedsReview
+                  ? 'Revisar vínculo'
+                  : candidate.status === 'needs_context'
+                    ? 'Contexto'
+                    : 'Novo'}
               </span>
             )}
             {amount !== null && amount !== undefined && (

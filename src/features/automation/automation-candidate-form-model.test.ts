@@ -64,10 +64,19 @@ describe('automation candidate form model', () => {
       candidate_type: 'TRANSFERENCIA',
       extracted_data: { evento: 'TRANSFERENCIA' },
     }
+    const commitmentReviewTransfer = {
+      candidate_type: 'TRANSFERENCIA',
+      extracted_data: {
+        evento: 'TRANSFERENCIA',
+        transferencia_propria: false,
+        compromisso_match_revisao: true,
+      },
+    }
 
     expect(canInsertAutomationCandidateEvent(externalTransfer)).toBe(true)
     expect(canInsertAutomationCandidateEvent(ownTransfer)).toBe(false)
     expect(canInsertAutomationCandidateEvent(ambiguousTransfer)).toBe(false)
+    expect(canInsertAutomationCandidateEvent(commitmentReviewTransfer)).toBe(false)
     expect(
       canInsertAutomationCandidateEvent({
         candidate_type: 'COMPRA',

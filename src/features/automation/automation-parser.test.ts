@@ -8,6 +8,10 @@ import {
   recoverExplicitAutomationFields,
   type ParsedAutomationEntry,
 } from '../../../../supabase/functions/_shared/automation-parser'
+import {
+  findCommitmentMatch,
+  type AutomationCommitmentCandidate,
+} from '../../../../supabase/functions/_shared/automation-commitment-matching'
 import { resolveAutomationDescription } from '../../../../supabase/functions/_shared/automation-description'
 import { findUniqueAutomationBankCard } from '../../../../supabase/functions/_shared/automation-card-matching'
 
@@ -92,6 +96,202 @@ describe('automation parser response', () => {
     expect(recovered.cartao_final).toBe('4255')
     expect(recovered.funcao).toBe('Crédito')
     expect(recovered.parcelas).toBe(12)
+  })
+
+  it('recovers an incoming TED as an incoming bank transfer', () => {
+    const recovered = recoverExplicitAutomationFields(
+      {
+        ...validResponse,
+        evento: 'OUTRO',
+        funcao: null,
+        tipo_movimento: null,
+      },
+      'BRADESCO\nVocê recebeu uma transferência (TED) de R$ 6155,37 do banco 341, data: 15 de dez. de 2026, Conta: Bradesco',
+    )
+
+    expect(recovered).toMatchObject({
+      evento: 'TRANSFERENCIA',
+      funcao: 'Transferência',
+      tipo_movimento: 'ENTRADA',
+    })
+  })
+
+  it('matches one exact commitment occurrence and marks an existing same-day settlement', () => {
+    const candidate: AutomationCommitmentCandidate = {
+      id: 'commitment-1',
+      name: 'Renda recorrente',
+      amount: 6155.37,
+      due_date: '2026-12-15',
+      direction: 'income',
+      status: 'settled',
+      bank_account_id: 'bradesco',
+      series_id: 'series-1',
+      payment_method: 'bank_transfer',
+      settlements: [{
+        amount: 6155.37,
+        settled_at: '2026-12-15T15:00:00.000Z',
+      }],
+    }
+
+    expect(
+      findCommitmentMatch([candidate], {
+        amount: 6155.37,
+        date: '2026-12-15',
+        direction: 'income',
+        bankAccountId: 'bradesco',
+      }),
+    ).toEqual({
+      kind: 'matched',
+      candidate,
+      alreadySettled: true,
+      matchType: 'exact',
+      plannedAmount: 6155.37,
+      plannedDueDate: '2026-12-15',
+    })
+  })
+
+  it('matches a unique commitment within the amount and date margins', () => {
+    const candidate: AutomationCommitmentCandidate = {
+      id: 'energy',
+      name: 'Energia',
+      amount: 160,
+      due_date: '2026-12-18',
+      direction: 'expense',
+      status: 'pending',
+      bank_account_id: 'checking',
+      series_id: null,
+      payment_method: 'pix',
+      settlements: [],
+    }
+
+    expect(
+      findCommitmentMatch([candidate], {
+        amount: 165.8,
+        date: '2026-12-17',
+        direction: 'expense',
+        bankAccountId: 'checking',
+      }),
+    ).toEqual({
+      kind: 'matched',
+      candidate,
+      alreadySettled: false,
+      matchType: 'approximate',
+      plannedAmount: 160,
+      plannedDueDate: '2026-12-18',
+    })
+    expect(
+      findCommitmentMatch([candidate], {
+        amount: 168.01,
+        date: '2026-12-17',
+        direction: 'expense',
+        bankAccountId: 'checking',
+      }),
+    ).toEqual({ kind: 'none' })
+    expect(
+      findCommitmentMatch([{ ...candidate, payment_method: 'credit' }], {
+        amount: 165.8,
+        date: '2026-12-17',
+        direction: 'expense',
+        bankAccountId: 'checking',
+      }),
+    ).toEqual({ kind: 'none' })
+  })
+
+  it('prefers an exact occurrence over another approximate one', () => {
+    const candidate: AutomationCommitmentCandidate = {
+      id: 'exact',
+      name: 'Energia',
+      amount: 160,
+      due_date: '2026-12-18',
+      direction: 'expense',
+      status: 'pending',
+      bank_account_id: 'checking',
+      series_id: null,
+      payment_method: 'pix',
+      settlements: [],
+    }
+
+    expect(
+      findCommitmentMatch(
+        [
+          candidate,
+          { ...candidate, id: 'approximate', amount: 165 },
+        ],
+        {
+          amount: 160,
+          date: '2026-12-18',
+          direction: 'expense',
+          bankAccountId: 'checking',
+        },
+      ),
+    ).toMatchObject({ kind: 'matched', candidate, matchType: 'exact' })
+  })
+
+  it('does not auto-match a non-unique or out-of-margin commitment', () => {
+    const candidate: AutomationCommitmentCandidate = {
+      id: 'commitment-1',
+      name: 'Renda recorrente',
+      amount: 6155.37,
+      due_date: '2026-12-15',
+      direction: 'income',
+      status: 'pending',
+      bank_account_id: 'bradesco',
+      series_id: 'series-1',
+      payment_method: 'bank_transfer',
+      settlements: [],
+    }
+    const input = {
+      amount: 6155.37,
+      date: '2026-12-15',
+      direction: 'income' as const,
+      bankAccountId: 'bradesco',
+    }
+
+    expect(findCommitmentMatch([candidate, { ...candidate, id: 'commitment-2' }], input))
+      .toEqual({ kind: 'ambiguous' })
+    expect(findCommitmentMatch([candidate], { ...input, date: '2026-12-13' }))
+      .toEqual({ kind: 'none' })
+    expect(findCommitmentMatch([candidate], { ...input, amount: 6500 }))
+      .toEqual({ kind: 'none' })
+    expect(findCommitmentMatch([candidate], { ...input, direction: 'expense' }))
+      .toEqual({ kind: 'none' })
+    expect(findCommitmentMatch([candidate], { ...input, bankAccountId: 'other' }))
+      .toEqual({ kind: 'none' })
+  })
+
+  it('matches a partial commitment only when the notification equals its remaining amount', () => {
+    const candidate: AutomationCommitmentCandidate = {
+      id: 'commitment-1',
+      name: 'Conta recorrente',
+      amount: 100,
+      due_date: '2026-12-15',
+      direction: 'expense',
+      status: 'partially_settled',
+      bank_account_id: 'checking',
+      series_id: null,
+      payment_method: 'pix',
+      settlements: [{
+        amount: 30,
+        settled_at: '2026-12-15T12:00:00.000Z',
+      }],
+    }
+
+    expect(
+      findCommitmentMatch([candidate], {
+        amount: 70,
+        date: '2026-12-15',
+        direction: 'expense',
+        bankAccountId: 'checking',
+      }),
+    ).toMatchObject({ kind: 'matched', alreadySettled: false })
+    expect(
+      findCommitmentMatch([candidate], {
+        amount: 100,
+        date: '2026-12-15',
+        direction: 'expense',
+        bankAccountId: 'checking',
+      }),
+    ).toEqual({ kind: 'none' })
   })
 
   it('matches a card by final and account without filtering by a guessed payment method', () => {

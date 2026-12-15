@@ -73,6 +73,9 @@ export function getAutomationCandidateEvent(
 export function canInsertAutomationCandidateEvent(
   candidate: AutomationCandidateEventInput,
 ) {
+  if (getCandidateData(candidate).compromisso_match_revisao === true) {
+    return false
+  }
   const event = getAutomationCandidateEvent(candidate)
   if (event === 'TRANSFERENCIA') {
     return getCandidateData(candidate).transferencia_propria === false
