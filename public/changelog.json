@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "sequence": 20,
+      "version": "4.13",
+      "date": "2026-12-15",
+      "sections": [
+        {
+          "title": "Correções",
+          "type": "fix",
+          "items": [
+            "Notificações de saída agora selecionam a categoria de despesa quando há categorias homônimas de receita e despesa, evitando pendências de contexto.",
+            "Sem um compromisso elegível para conciliação, a notificação segue como uma movimentação normal, sem vínculo indevido."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 19,
       "version": "4.12",
       "date": "2026-12-15",

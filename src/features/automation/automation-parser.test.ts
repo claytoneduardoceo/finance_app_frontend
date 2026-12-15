@@ -12,6 +12,7 @@ import {
   findCommitmentMatch,
   type AutomationCommitmentCandidate,
 } from '../../../../supabase/functions/_shared/automation-commitment-matching'
+import { findAutomationCategoryByNameAndType } from '../../../../supabase/functions/_shared/automation-category-matching'
 import { resolveAutomationDescription } from '../../../../supabase/functions/_shared/automation-description'
 import { findUniqueAutomationBankCard } from '../../../../supabase/functions/_shared/automation-card-matching'
 
@@ -67,6 +68,17 @@ describe('automation parser response', () => {
 
     expect(prompt.instructions).toContain('posto de combustível')
     expect(prompt.instructions).toContain('"Transporte"')
+  })
+
+  it('resolves duplicate category names to the movement direction', () => {
+    const categories = [
+      { id: 'income-other', name: 'Outros', category_type: 'income' },
+      { id: 'expense-other', name: 'Outros', category_type: 'expense' },
+    ]
+
+    expect(
+      findAutomationCategoryByNameAndType(categories, 'OUTROS', 'expense'),
+    ).toEqual(categories[1])
   })
 
   it('does not guess payment method from the app name or card final', () => {
