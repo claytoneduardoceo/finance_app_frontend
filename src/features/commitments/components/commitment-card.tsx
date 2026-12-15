@@ -1,6 +1,7 @@
 import { createElement } from 'react'
 import {
   Building2,
+  Archive,
   CalendarDays,
   CheckCircle2,
   CircleAlert,
@@ -17,6 +18,7 @@ import { CategoryIcon } from '@/features/categories/category-icon'
 import { CommitmentActionReveal } from '@/features/commitments/components/commitment-action-reveal'
 import {
   getRemainingCommitmentAmount,
+  isCommitmentArchived,
   isCommitmentCompleted,
 } from '@/features/commitments/monthly-commitments-model'
 import type { MonthlyCommitmentItem } from '@/features/commitments/monthly-commitments-types'
@@ -66,7 +68,9 @@ function getCommitmentIcon(
   dueToday: boolean,
   dueSoon: boolean,
   completed: boolean,
+  archived: boolean,
 ) {
+  if (archived) return Archive
   if (overdue) return CircleAlert
   if (completed) return CheckCircle2
   if (dueToday) return CircleAlert
@@ -88,9 +92,10 @@ export function CommitmentCard({
   onReactivate,
 }: Props) {
   const completed = isCommitmentCompleted(item)
+  const archived = isCommitmentArchived(item)
   const dueDate = item.dueDate ?? item.date
-  const overdue = !completed && dueDate < today
-  const dueToday = item.scheduled && !completed && dueDate === today
+  const overdue = !archived && !completed && dueDate < today
+  const dueToday = item.scheduled && !archived && !completed && dueDate === today
   const remaining = getRemainingCommitmentAmount(item)
   const accentClassName = overdue
     ? 'bg-expense/25 text-expense ring-expense/50'
@@ -98,6 +103,8 @@ export function CommitmentCard({
       ? 'bg-warning/35 text-warning ring-warning/80'
       : dueSoon
         ? 'bg-due-soon/20 text-due-soon ring-due-soon/50'
+        : archived
+          ? 'bg-muted/70 text-muted-foreground ring-border/50'
         : completed
           ? 'bg-income/10 text-income ring-income/15'
           : item.isAutomatic
@@ -109,6 +116,8 @@ export function CommitmentCard({
       ? 'from-warning/[0.24] via-warning/[0.12] to-card'
       : dueSoon
         ? 'from-due-soon/[0.16] via-due-soon/[0.075] to-card'
+        : archived
+          ? 'from-muted/35 via-card to-card'
         : completed
           ? 'from-income/[0.045] via-card to-card'
           : item.isAutomatic
@@ -120,18 +129,20 @@ export function CommitmentCard({
       ? 'border-2 border-warning hover:border-warning'
       : dueSoon
         ? 'border-2 border-due-soon/70 hover:border-due-soon/90'
+        : archived
+          ? 'border border-border/70 hover:border-muted-foreground/35'
         : completed
           ? 'border-2 border-income/40 hover:border-income/55'
           : item.isAutomatic
             ? 'border border-transfer/35 hover:border-transfer/55'
             : 'border border-border/70 hover:border-primary/35'
   const futureCardClassName =
-    !overdue && !dueSoon && !completed
+    !overdue && !dueSoon && !completed && !archived
       ? selected
         ? 'opacity-100'
         : 'opacity-90 hover:opacity-100'
       : ''
-  const itemIcon = getCommitmentIcon(overdue, dueToday, dueSoon, completed)
+  const itemIcon = getCommitmentIcon(overdue, dueToday, dueSoon, completed, archived)
   const detail = [
     item.categoryName,
     item.accountName && item.accountName !== item.title
@@ -140,7 +151,9 @@ export function CommitmentCard({
     item.recurrenceDetail,
     item.sourceType === 'invoice' ? item.detail : null,
   ].filter(Boolean).join(' · ')
-  const dueLabel = item.scheduled
+  const dueLabel = archived
+    ? `Arquivada · venc. ${formatShortDate(dueDate)}`
+    : item.scheduled
     ? completed && item.date !== dueDate
       ? `Pago ${formatShortDate(item.date)} · venc. ${formatShortDate(dueDate)}`
       : dueToday
@@ -154,7 +167,9 @@ export function CommitmentCard({
       : null
   const actions = [
     { type: 'open' as const, onClick: onOpen, disabled: actionPending },
-    ...(completed
+    ...(archived
+      ? []
+      : completed
       ? item.sourceType === 'transaction' || item.sourceType === 'settlement'
         ? [{
             type: 'reactivate' as const,
@@ -179,7 +194,9 @@ export function CommitmentCard({
     <CommitmentActionReveal
       actions={actions}
       ariaLabel={`${item.title}, ${
-        completed
+        archived
+          ? 'arquivado'
+          : completed
           ? 'concluído'
           : `restante ${formatCurrency(remaining)}`
       }`}
@@ -289,7 +306,9 @@ export function CommitmentCard({
         <span className={`inline-flex items-center gap-1 ${dueToday ? 'font-semibold text-warning' : ''}`}>
           {completed
             ? <CheckCircle2 size={13} className="text-income" aria-hidden="true" />
-            : <CalendarDays size={13} aria-hidden="true" />}
+            : archived
+              ? <Archive size={13} className="text-muted-foreground" aria-hidden="true" />
+              : <CalendarDays size={13} aria-hidden="true" />}
           {dueLabel}
         </span>
         {paymentMethodLabel && (

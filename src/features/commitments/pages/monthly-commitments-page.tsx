@@ -19,6 +19,7 @@ import {
 import {
   COMMITMENT_SOON_WINDOW_DAYS,
   getRemainingCommitmentAmount,
+  isCommitmentArchived,
   isCommitmentCompleted,
   isCommitmentDueSoon,
 } from '@/features/commitments/monthly-commitments-model'
@@ -91,8 +92,12 @@ export function MonthlyCommitmentsPage({
     (accountsQuery.data?.cardAccounts ?? []).map((account) => [account.id, account]),
   )
   const scheduledItems = query.data?.scheduledItems ?? items
+  const archivedItems = items.filter(isCommitmentArchived)
   const completedItems = items.filter(isCommitmentCompleted)
-  const openItems = items.filter((item) => !isCommitmentCompleted(item))
+  const archivedAndCompletedItems = [...completedItems, ...archivedItems]
+  const openItems = items.filter(
+    (item) => !isCommitmentArchived(item) && !isCommitmentCompleted(item),
+  )
   const pendingItems = openItems.filter((item) => !item.isAutomatic)
   const automaticPendingItems = openItems.filter((item) => item.isAutomatic)
   const dueSoonItems = pendingItems.filter((item) =>
@@ -101,9 +106,9 @@ export function MonthlyCommitmentsPage({
   const searchTokens = normalizeSearchText(searchQuery).split(/\s+/).filter(Boolean)
 
   const filterItems = filter === 'all'
-    ? [...openItems, ...completedItems]
+    ? [...openItems, ...archivedAndCompletedItems]
     : filter === 'completed'
-      ? completedItems
+      ? archivedAndCompletedItems
       : filter === 'automatic'
         ? automaticPendingItems
         : pendingItems
@@ -127,9 +132,12 @@ export function MonthlyCommitmentsPage({
       return searchTokens.every((token) => searchableText.includes(token))
     })
     .sort((left, right) => {
-      const leftCompleted = isCommitmentCompleted(left)
-      const rightCompleted = isCommitmentCompleted(right)
-      if (leftCompleted !== rightCompleted) return leftCompleted ? 1 : -1
+      const leftFinished = isCommitmentArchived(left) || isCommitmentCompleted(left)
+      const rightFinished = isCommitmentArchived(right) || isCommitmentCompleted(right)
+      if (leftFinished !== rightFinished) return leftFinished ? 1 : -1
+      if (isCommitmentArchived(left) !== isCommitmentArchived(right)) {
+        return isCommitmentArchived(left) ? 1 : -1
+      }
 
       const leftDueDate = left.dueDate ?? left.date
       const rightDueDate = right.dueDate ?? right.date
@@ -171,7 +179,8 @@ export function MonthlyCommitmentsPage({
       : total,
     0,
   )
-  const completionCountedItems = items.length - automaticPendingItems.length
+  const completionCountedItems =
+    items.length - automaticPendingItems.length - archivedItems.length
   const completionPercent = completionCountedItems === 0
     ? 0
     : Math.round((completedItems.length / completionCountedItems) * 100)
@@ -265,7 +274,7 @@ export function MonthlyCommitmentsPage({
             pendingCount={pendingItems.length}
             dueSoonCount={dueSoonItems.length}
             automaticCount={automaticPendingItems.length}
-            completedCount={completedItems.length}
+            completedCount={archivedAndCompletedItems.length}
             monthStart={monthStart}
             maxMonthStart={lastSupportedMonthStart}
             canGoNext={canGoNext}
@@ -436,7 +445,7 @@ export function MonthlyCommitmentsPage({
           items={scheduledItems}
           pendingCount={pendingItems.length}
           dueSoonCount={dueSoonItems.length}
-          completedCount={completedItems.length}
+          completedCount={archivedAndCompletedItems.length}
           completionPercent={completionPercent}
           expectedIncome={expectedIncome}
           expectedBenefits={expectedBenefits}

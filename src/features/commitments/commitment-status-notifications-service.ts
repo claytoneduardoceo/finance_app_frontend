@@ -83,7 +83,9 @@ export async function getCommitmentStatusNotifications(
 
   const invoices = await getCreditCardInvoicesDueBefore(userId, getNextDate(today))
   const invoiceNotifications = invoices.flatMap((invoice) => {
-    if (getInvoiceTotals(invoice).remaining === 0) return []
+    if (invoice.archived_at !== null || getInvoiceTotals(invoice).remaining === 0) {
+      return []
+    }
     return [{
       id: `invoice:${invoice.id}`,
       title: `${invoice.card_account.institution_name} · ${invoice.card_account.name}`,

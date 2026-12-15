@@ -12,12 +12,13 @@ import {
 } from '@/features/commitments/monthly-commitments-model'
 import { createSupabaseClient } from '@/lib/supabase/client'
 import type { TransactionDirection } from '@/features/transactions/transaction-types'
+import type { Database } from '@/lib/supabase/database.types'
 
 type MonthlyTransaction = {
   id: string
   name: string
   direction: TransactionDirection
-  status: string
+  status: Database['public']['Enums']['transaction_status']
   amount: number
   due_date: string
   payroll_payment_date: string | null
@@ -340,12 +341,14 @@ export async function getMonthlyCommitments(
   const rootTransactions = transactions.filter(
     (transaction) => transaction.payment_method !== 'payroll_deduction',
   )
-  const activeInvoices = invoices.filter((invoice) => {
+  const commitmentInvoices = invoices.filter((invoice) => {
     const totals = getInvoiceTotals(invoice)
-    return totals.total > 0 || invoice.payments.length > 0
+    return totals.total > 0 ||
+      invoice.payments.length > 0 ||
+      invoice.archived_at !== null
   })
   const dueTransactionIds = new Set(rootTransactions.map((transaction) => transaction.id))
-  const dueInvoiceIds = new Set(activeInvoices.map((invoice) => invoice.id))
+  const dueInvoiceIds = new Set(commitmentInvoices.map((invoice) => invoice.id))
   const settlementsByTransaction = new Map<string, SettlementActivity[]>()
   for (const settlement of settlements) {
     const transaction = settlement.transaction
@@ -375,7 +378,7 @@ export async function getMonthlyCommitments(
     )
   })
 
-  for (const invoice of activeInvoices) {
+  for (const invoice of commitmentInvoices) {
     const totals = getInvoiceTotals(invoice)
     const paymentDates = invoice.payments
       .map((payment) => getSaoPauloDate(payment.paid_at))
@@ -401,7 +404,11 @@ export async function getMonthlyCommitments(
       scheduled: true,
       isAutomatic: false,
       wasAutomaticallySettled: false,
-      status: totals.remaining === 0 ? 'settled' : undefined,
+      status: invoice.archived_at !== null
+        ? 'archived'
+        : totals.remaining === 0
+          ? 'settled'
+          : undefined,
       invoice,
     })
   }

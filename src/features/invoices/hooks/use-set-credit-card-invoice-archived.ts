@@ -7,9 +7,17 @@ export function useSetCreditCardInvoiceArchived(userId: string) {
   return useMutation({
     mutationFn: setCreditCardInvoiceArchived,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ['credit-card-invoices', userId],
-      })
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ['credit-card-invoices', userId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['monthly-commitments', userId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['commitment-status-notifications', userId],
+        }),
+      ])
     },
   })
 }

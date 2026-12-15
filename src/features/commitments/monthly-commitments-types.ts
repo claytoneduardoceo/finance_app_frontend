@@ -1,4 +1,5 @@
 import type { CreditCardInvoiceRow } from '@/features/invoices/invoice-types'
+import type { Database } from '@/lib/supabase/database.types'
 import type { TransactionDirection } from '@/features/transactions/transaction-types'
 
 export type MonthlyCommitmentChild = {
@@ -29,7 +30,7 @@ export type MonthlyCommitmentItem = {
   scheduled: boolean
   isAutomatic: boolean
   wasAutomaticallySettled: boolean
-  status?: string
+  status?: Database['public']['Enums']['transaction_status'] | 'archived'
   children?: MonthlyCommitmentChild[]
   invoice?: CreditCardInvoiceRow
   invoiceCardAccountId?: string

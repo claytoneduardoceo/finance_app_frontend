@@ -20,6 +20,7 @@ export function isAutomaticPaymentScheduledForDate(
 }
 
 export type MonthlyCommitmentStatus =
+  | 'Arquivada'
   | 'Realizada'
   | 'Parcial'
   | 'Vencida'
@@ -33,12 +34,19 @@ export function getRemainingCommitmentAmount(item: MonthlyCommitmentItem) {
   return Math.max(0, item.amount - item.paidAmount)
 }
 
+export function isCommitmentArchived(item: MonthlyCommitmentItem) {
+  return item.status === 'archived'
+}
+
 export function isCommitmentCompleted(item: MonthlyCommitmentItem) {
-  return getRemainingCommitmentAmount(item) === 0
+  return !isCommitmentArchived(item) &&
+    getRemainingCommitmentAmount(item) === 0
 }
 
 export function isCommitmentDueSoon(item: MonthlyCommitmentItem, today: string) {
-  if (!item.scheduled || isCommitmentCompleted(item)) return false
+  if (!item.scheduled || isCommitmentArchived(item) || isCommitmentCompleted(item)) {
+    return false
+  }
   const dueDate = item.dueDate ?? item.date
   if (dueDate < today) return false
   const [year, month, day] = today.split('-').map(Number)
@@ -83,6 +91,7 @@ export function getMonthlyCommitmentStatus(
   item: MonthlyCommitmentItem,
   today: string,
 ): MonthlyCommitmentStatus {
+  if (isCommitmentArchived(item)) return 'Arquivada'
   if (!item.scheduled) return 'Realizada'
 
   const remaining = getRemainingCommitmentAmount(item)
@@ -101,7 +110,7 @@ export function getMonthlyCommitmentStatus(
 export function getOutstandingOverdue(items: MonthlyCommitmentItem[], today: string) {
   return items.reduce((total, item) => {
     const dueDate = item.dueDate ?? item.date
-    if (!item.scheduled || dueDate >= today) return total
+    if (!item.scheduled || isCommitmentArchived(item) || dueDate >= today) return total
     return total + getRemainingCommitmentAmount(item)
   }, 0)
 }

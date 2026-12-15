@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "sequence": 18,
+      "version": "4.11",
+      "date": "2026-12-15",
+      "sections": [
+        {
+          "title": "Correções",
+          "type": "fix",
+          "items": [
+            "Faturas arquivadas recebem o status Arquivada em Concluídos e deixam de contar como pendências ou alertas de vencimento.",
+            "Compromissos e notificações são atualizados imediatamente ao arquivar ou restaurar uma fatura."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 17,
       "version": "4.10",
       "date": "2026-12-15",
