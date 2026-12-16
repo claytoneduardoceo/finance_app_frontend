@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "sequence": 23,
+      "version": "4.16",
+      "date": "2026-12-16",
+      "sections": [
+        {
+          "title": "Novidades",
+          "type": "feature",
+          "items": [
+            "Botão + na tela Benefícios, no mesmo padrão de Movimentações, para adicionar uma nova movimentação com a conta exibida já selecionada.",
+            "Saldos e extrato de benefícios são atualizados ao salvar a nova movimentação."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 22,
       "version": "4.15",
       "date": "2026-12-16",

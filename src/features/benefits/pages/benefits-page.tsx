@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { AccountLogoWatermark } from '@/features/accounts/components/account-logo-watermark'
@@ -6,17 +8,20 @@ import { BenefitAccountSelector } from '@/features/benefits/components/benefit-a
 import { BenefitTransactionStatement } from '@/features/benefits/components/benefit-transaction-statement'
 import { useBenefitAccountBalances } from '@/features/benefits/hooks/use-benefit-account-balances'
 import { useAccounts } from '@/features/accounts/hooks/use-accounts'
+import { TransactionFormDialog } from '@/features/transactions/components/transaction-form-dialog'
 
 type BenefitsPageProps = {
   userId: string
 }
 
 export function BenefitsPage({ userId }: BenefitsPageProps) {
+  const queryClient = useQueryClient()
   const accountsQuery = useAccounts(userId)
   const balancesQuery = useBenefitAccountBalances(userId)
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(
     null,
   )
+  const [isTransactionFormOpen, setIsTransactionFormOpen] = useState(false)
 
   if (accountsQuery.isPending) {
     return (
@@ -90,6 +95,18 @@ export function BenefitsPage({ userId }: BenefitsPageProps) {
         title="Benefícios"
         titleId="benefits-heading"
         description="Acompanhe saldos, gastos e lançamentos das suas contas de benefícios."
+        actions={
+          <Button
+            type="button"
+            size="icon"
+            className="size-11 min-w-11 rounded-md shadow-sm transition-colors"
+            aria-label="Adicionar movimentação"
+            title="Adicionar movimentação"
+            onClick={() => setIsTransactionFormOpen(true)}
+          >
+            <Plus size={19} aria-hidden="true" />
+          </Button>
+        }
       />
 
       <BenefitAccountSelector
@@ -115,6 +132,19 @@ export function BenefitsPage({ userId }: BenefitsPageProps) {
           onRetryBalance={() => void balancesQuery.refetch()}
         />
       </div>
+      {isTransactionFormOpen && (
+        <TransactionFormDialog
+          key={selectedAccount.id}
+          open
+          userId={userId}
+          kind="one_off"
+          initialBankAccountId={selectedAccount.id}
+          onOpenChange={setIsTransactionFormOpen}
+          onSaved={() => queryClient.invalidateQueries({
+            queryKey: ['bank-statement', userId],
+          })}
+        />
+      )}
     </section>
   )
 }

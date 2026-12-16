@@ -44,6 +44,8 @@ No cadastro, escolha o mês inicial do controle. Para contas existentes, o mês 
 
 ## Extrato e exibição
 
+Na tela Benefícios, o botão **+** abre o modal de nova movimentação com a conta de benefícios exibida já selecionada. Ao salvar, os saldos e o extrato são atualizados.
+
 O card Todas reúne os saldos e lançamentos das contas bancárias ativas, exceto benefícios. Transferências internas aparecem nas duas pontas quando registradas em ambas as contas. Contas ocultas do seletor continuam incluídas em Todas.
 
 Pagamentos de faturas aparecem na conta usada para o pagamento e no extrato unificado. Pagamentos registrados sem impacto no saldo são identificados; o saldo considera apenas as liquidações que efetivamente o alteram.
