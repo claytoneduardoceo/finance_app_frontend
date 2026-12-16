@@ -44,6 +44,12 @@ const BankStatementPage = lazy(() =>
   ),
 )
 
+const AutomationLogsPage = lazy(() =>
+  import('@/features/automation/pages/automation-logs-page').then(
+    ({ AutomationLogsPage: Page }) => ({ default: Page }),
+  ),
+)
+
 type DashboardPageProps = {
   user: AuthUser
   signOut: () => Promise<void>
@@ -149,6 +155,13 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
       group: 'Notificações',
       keywords: 'push revisar pendentes automação entradas recebidas',
       onSelect: () => navigate('automation-review'),
+    },
+    {
+      id: 'view-automation-logs',
+      label: 'Logs de notificações',
+      group: 'Notificações',
+      keywords: 'histórico falhas reprocessar automação',
+      onSelect: () => navigate('automation-logs'),
     },
     {
       id: 'transactions-one-off',
@@ -341,6 +354,7 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
             showFinancialMetrics={activeView !== 'overview'}
             onOpenSettings={() => setIsSettingsOpen(true)}
             onOpenAutomationReview={() => navigate('automation-review')}
+            onOpenAutomationLogs={() => navigate('automation-logs')}
             onOpenCommitmentSearch={(item) => {
               setCommitmentSearchRequestId((current) => current + 1)
               navigate(
@@ -419,7 +433,11 @@ export function DashboardPage({ user, signOut }: DashboardPageProps) {
         ) : activeView === 'benefits' ? (
           <BenefitsPage userId={user.id} />
         ) : activeView === 'automation-review' ? (
-          <AutomationReviewPage userId={user.id} />
+          <AutomationReviewPage userId={user.id} onOpenLogs={() => navigate('automation-logs')} />
+        ) : activeView === 'automation-logs' ? (
+          <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Carregando logs...</p>}>
+            <AutomationLogsPage userId={user.id} onBack={() => navigate('automation-review')} />
+          </Suspense>
         ) : null}
       </main>
 

@@ -39,7 +39,7 @@ export function getAutomationOutcomeLabel(outcome: string): string {
 
 export function getAutomationOriginLabel(origin: string): string {
   return origin === 'development_simulator'
-    ? 'Simulador local'
+    ? 'Simulador'
     : 'Dispositivo'
 }
 

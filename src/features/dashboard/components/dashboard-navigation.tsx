@@ -28,6 +28,7 @@ export type DashboardView =
   | 'statement'
   | 'benefits'
   | 'automation-review'
+  | 'automation-logs'
 
 type DashboardNavigationProps = {
   activeView: DashboardView

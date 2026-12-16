@@ -73,10 +73,10 @@ export function AutomationSimulator({ userId }: AutomationSimulatorProps) {
   return (
     <section aria-label="Simulador de entrada" className="space-y-4">
       <div className="rounded-md border border-border bg-card p-4 sm:p-5">
-        <h2 className="font-semibold">Simulador local de entradas</h2>
+        <h2 className="font-semibold">Simulador de entradas</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Ferramenta disponível somente em desenvolvimento. As simulações serão
-          registradas nos logs e entradas completas criarão lançamentos pendentes.
+          As simulações são registradas nos logs e usam as mesmas validações das
+          notificações reais. Entradas completas podem criar movimentações e pagamentos.
         </p>
       </div>
 
@@ -127,7 +127,7 @@ export function AutomationSimulator({ userId }: AutomationSimulatorProps) {
           {mutation.isSuccess && mutation.data.status !== 'failed' && (
             <p role="status" className="text-sm text-income">
               {mutation.data.status === 'inserted'
-                ? 'Lançamento pendente criado.'
+                ? 'Entrada processada com sucesso.'
                 : mutation.data.status === 'ignored'
                   ? mutation.data.reason === 'reversal_matched'
                     ? 'A compra original correspondente foi cancelada.'

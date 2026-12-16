@@ -19,6 +19,7 @@ const dashboardViews: readonly DashboardView[] = [
   'statement',
   'benefits',
   'automation-review',
+  'automation-logs',
 ]
 
 const transactionKinds: readonly TransactionKind[] = [

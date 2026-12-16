@@ -54,6 +54,12 @@ export type AutomationExceptionRuleInput = {
 export type AutomationLogFilters = {
   source: AutomationSource | 'all'
   outcome: AutomationLogOutcome | 'all'
+  status?: 'all' | 'inserted' | 'needs_context' | 'failed' | 'ignored' | 'received' | 'processing'
+  origin?: 'all' | 'device' | 'development_simulator'
+  search?: string
+  receivedFrom?: string
+  receivedTo?: string
+  sort?: 'desc' | 'asc'
 }
 
 export type AutomationIngestionToken = {
@@ -394,20 +400,23 @@ export async function getAutomationLogPage(
 ) {
   const from = (page - 1) * pageSize
   let request = createSupabaseClient()
-    .from('automation_ingestion_logs')
-    .select(
-      `id,source,outcome,error_code,payload_hash,raw_request,request_origin,
-      raw_request_expires_at,received_at,
-      event:automation_ingestion_events!automation_ingestion_logs_event_same_user_fkey(processing_status,processing_result)`,
-      { count: 'exact' },
-    )
+    .from('automation_log_entries')
+    .select('*', { count: 'exact' })
     .eq('user_id', userId)
 
   if (filters.source !== 'all') request = request.eq('source', filters.source)
   if (filters.outcome !== 'all') request = request.eq('outcome', filters.outcome)
+  if (filters.status && filters.status !== 'all') request = request.eq('processing_status', filters.status)
+  if (filters.origin && filters.origin !== 'all') request = request.eq('request_origin', filters.origin)
+  if (filters.receivedFrom) request = request.gte('received_at', `${filters.receivedFrom}T00:00:00-03:00`)
+  if (filters.receivedTo) request = request.lte('received_at', `${filters.receivedTo}T23:59:59.999999-03:00`)
+  if (filters.search?.trim()) {
+    const search = filters.search.trim().replace(/[\\%_]/g, '\\$&')
+    request = request.ilike('raw_request', `%${search}%`)
+  }
 
   const { data, error, count } = await request
-    .order('received_at', { ascending: false })
+    .order('received_at', { ascending: filters.sort === 'asc' })
     .order('id')
     .range(from, from + pageSize - 1)
 
@@ -495,6 +504,34 @@ export type AutomationSimulationResult = {
   reason?: 'duplicate_ignored' | 'reversal_matched' | 'non_financial_ignored'
   errorCode?: string
 }
+
+export async function reprocessAutomationLog(logId: string): Promise<AutomationSimulationResult> {
+  const { data, error } = await createSupabaseClient().functions.invoke<unknown>(
+    'automation-reprocess', { body: { logId } },
+  )
+  if (error) {
+    if ('context' in error && error.context instanceof Response) {
+      const response: unknown = await error.context.json()
+      if (isAutomationRecord(response) && typeof response.error === 'string') {
+        throw new Error(response.error)
+      }
+    }
+    throw error
+  }
+  if (!isAutomationRecord(data) || typeof data.eventId !== 'string' ||
+    (data.status !== 'inserted' && data.status !== 'needs_context' &&
+      data.status !== 'ignored' && data.status !== 'failed')) {
+    throw new Error('O reprocessamento retornou uma resposta inválida.')
+  }
+  return {
+    eventId: data.eventId, status: data.status,
+    ...(typeof data.errorCode === 'string' ? { errorCode: data.errorCode } : {}),
+    ...(data.reason === 'duplicate_ignored' || data.reason === 'reversal_matched' ||
+      data.reason === 'non_financial_ignored' ? { reason: data.reason } : {}),
+  }
+}
+
+export type AutomationLog = Awaited<ReturnType<typeof getAutomationLogPage>>['items'][number]
 
 export async function simulateAutomationEntry(
   source: AutomationSimulationSource,

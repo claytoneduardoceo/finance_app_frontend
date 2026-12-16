@@ -1,225 +1,106 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { useDebouncedValue } from '@mantine/hooks'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
+import { DatedListGroup } from '@/components/ui/dated-list-group'
+import { DatePicker } from '@/components/ui/date-picker'
+import { Input } from '@/components/ui/input'
 import { Pagination } from '@/components/ui/pagination'
 import { Select } from '@/components/ui/select'
-import {
-  automationOutcomeLabels,
-  automationSourceLabels,
-  getAutomationLogPage,
-  isAutomationLogOutcome,
-  isAutomationSource,
-  type AutomationLogFilters,
-} from '@/features/automation/automation-service'
-import {
-  formatAutomationDateTime,
-  getAutomationErrorMessage,
-  getAutomationOutcomeLabel,
-  getAutomationOriginLabel,
-  getAutomationProcessingErrorDetail,
-  getAutomationProcessingErrorLabel,
-  getAutomationProcessingStatusLabel,
-  getAutomationStoredErrorDetail,
-  getAutomationSourceLabel,
-} from '@/features/automation/automation-utils'
+import { automationOutcomeLabels, automationSourceLabels, getAutomationLogPage, isAutomationLogOutcome, isAutomationSource, type AutomationLogFilters, type AutomationLog } from '../automation-service'
+import { automationLogStatusLabels, getAutomationLogDate } from '../automation-log-utils'
+import { getAutomationErrorMessage } from '../automation-utils'
+import { AutomationLogRow } from './automation-log-row'
 
-const pageSize = 20
+const initialFilters: AutomationLogFilters = { source: 'all', outcome: 'all', status: 'all', origin: 'all', sort: 'desc' }
 
-type AutomationLogsProps = {
+export function AutomationLogs({
+  userId,
+  renderHeader,
+}: {
   userId: string
-}
-
-export function AutomationLogs({ userId }: AutomationLogsProps) {
-  const [filters, setFilters] = useState<AutomationLogFilters>({
-    source: 'all',
-    outcome: 'all',
-  })
+  renderHeader?: (onClearFilters: () => void) => ReactNode
+}) {
+  const [filters, setFilters] = useState(initialFilters)
+  const [search, setSearch] = useState('')
+  const [debouncedSearch] = useDebouncedValue(search, 300)
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
+  const queryFilters = { ...filters, search: debouncedSearch }
   const query = useQuery({
-    queryKey: ['automation-logs', userId, filters, page, pageSize],
-    queryFn: () => getAutomationLogPage(userId, filters, page, pageSize),
+    queryKey: ['automation-logs', userId, queryFilters, page, pageSize],
+    queryFn: () => getAutomationLogPage(userId, queryFilters, page, pageSize),
     placeholderData: keepPreviousData,
   })
-  const items = query.data?.items ?? []
   const total = query.data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
-
-  function updateFilters(next: AutomationLogFilters) {
-    setFilters(next)
+  const groups = new Map<string, AutomationLog[]>()
+  for (const item of query.data?.items ?? []) {
+    const date = getAutomationLogDate(item.received_at)
+    const items = groups.get(date) ?? []
+    items.push(item)
+    groups.set(date, items)
+  }
+  function update(next: Partial<AutomationLogFilters>) {
+    setFilters((current) => ({ ...current, ...next }))
     setPage(1)
   }
-
-  if (query.isError) {
-    return (
-      <div className="space-y-3 rounded-md border border-border bg-card p-5">
-        <p role="alert" className="text-sm text-destructive">
-          Não foi possível carregar os logs: {getAutomationErrorMessage(query.error, 'erro desconhecido')}
-        </p>
-        <Button type="button" variant="outline" onClick={() => void query.refetch()}>
-          Tentar novamente
-        </Button>
-      </div>
-    )
+  function clearFilters() {
+    setFilters(initialFilters)
+    setSearch('')
+    setPage(1)
   }
-
   return (
-    <section aria-label="Histórico de ingestões" className="space-y-4">
-      <div className="grid gap-3 rounded-md border border-border bg-card p-3 sm:grid-cols-2">
-        <Select
-          value={filters.source}
-          aria-label="Filtrar logs por origem"
-          options={[
-            { value: 'all', label: 'Todas as origens' },
-            ...Object.entries(automationSourceLabels).map(([value, label]) => ({
-              value,
-              label,
-            })),
-          ]}
-          onValueChange={(value) =>
-            updateFilters({
-              ...filters,
-              source: value === 'all' || isAutomationSource(value)
-                ? value
-                : 'all',
-            })
-          }
-        />
-        <Select
-          value={filters.outcome}
-          aria-label="Filtrar logs por resultado"
-          options={[
-            { value: 'all', label: 'Todos os resultados' },
-            ...Object.entries(automationOutcomeLabels).map(([value, label]) => ({
-              value,
-              label,
-            })),
-          ]}
-          onValueChange={(value) =>
-            updateFilters({
-              ...filters,
-              outcome: value === 'all' || isAutomationLogOutcome(value)
-                ? value
-                : 'all',
-            })
-          }
-        />
+    <>
+      {renderHeader?.(clearFilters)}
+    <section aria-label="Histórico de ingestões" className="flex flex-1 flex-col gap-5">
+      <div className="grid gap-3 rounded-md border border-border bg-card p-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Input aria-label="Buscar logs" placeholder="Buscar no conteúdo original" value={search} onChange={(event) => { setSearch(event.currentTarget.value); setPage(1) }} />
+        <Select value={filters.status ?? 'all'} aria-label="Filtrar logs por processamento" options={[
+          { value: 'all', label: 'Todos os status' },
+          ...Object.entries(automationLogStatusLabels).filter(([value]) => value !== 'processed').map(([value, label]) => ({ value, label })),
+        ]} onValueChange={(value) => {
+          if (value === 'all' || value === 'inserted' || value === 'needs_context' || value === 'failed' || value === 'ignored' || value === 'received' || value === 'processing') update({ status: value })
+        }} />
+        <Select value={filters.source} aria-label="Filtrar logs por origem" options={[
+          { value: 'all', label: 'Todas as origens' },
+          ...Object.entries(automationSourceLabels).map(([value, label]) => ({ value, label })),
+        ]} onValueChange={(value) => { if (value === 'all' || isAutomationSource(value)) update({ source: value }) }} />
+        <Select value={filters.origin ?? 'all'} aria-label="Filtrar logs por envio" options={[
+          { value: 'all', label: 'Todos os envios' }, { value: 'device', label: 'Dispositivo' },
+          { value: 'development_simulator', label: 'Simulador' },
+        ]} onValueChange={(value) => { if (value === 'all' || value === 'device' || value === 'development_simulator') update({ origin: value }) }} />
+        <DatePicker id="automation-log-from" aria-label="Recebidos a partir de" placeholder="Recebidos a partir de" valueFormat="[Desde] DD/MM/YYYY" value={filters.receivedFrom ?? ''} maxDate={filters.receivedTo ? new Date(`${filters.receivedTo}T12:00:00`) : undefined} onValueChange={(value) => update({ receivedFrom: value })} />
+        <DatePicker id="automation-log-to" aria-label="Recebidos até" placeholder="Recebidos até" valueFormat="[Até] DD/MM/YYYY" value={filters.receivedTo ?? ''} minDate={filters.receivedFrom ? new Date(`${filters.receivedFrom}T12:00:00`) : undefined} onValueChange={(value) => update({ receivedTo: value })} />
+        <Select value={filters.outcome} aria-label="Filtrar logs por resultado da ingestão" options={[
+          { value: 'all', label: 'Todas as ingestões' },
+          ...Object.entries(automationOutcomeLabels).map(([value, label]) => ({ value, label })),
+        ]} onValueChange={(value) => { if (value === 'all' || isAutomationLogOutcome(value)) update({ outcome: value }) }} />
+        <Select value={filters.sort ?? 'desc'} aria-label="Ordenar logs" options={[
+          { value: 'desc', label: 'Mais recentes primeiro' }, { value: 'asc', label: 'Mais antigos primeiro' },
+        ]} onValueChange={(value) => { if (value === 'desc' || value === 'asc') update({ sort: value }) }} />
       </div>
-
-      <div className="space-y-2">
-        {query.isPending ? (
-          <p role="status" className="rounded-md border border-border bg-card p-5 text-sm text-muted-foreground">
-            Carregando logs...
-          </p>
-        ) : items.length === 0 ? (
-          <div className="rounded-md border border-border bg-card p-8 text-center">
-            <p className="font-medium">Nenhum log encontrado</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              As entradas recebidas aparecerão aqui.
-            </p>
-          </div>
-        ) : (
-          items.map((item) => (
-            <article
-              key={item.id}
-              className="space-y-3 rounded-md border border-border bg-card p-4"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="font-medium">
-                    {getAutomationSourceLabel(item.source)} · {getAutomationOutcomeLabel(item.outcome)}
-                    {` · ${getAutomationOriginLabel(item.request_origin)}`}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Recebido em {formatAutomationDateTime(item.received_at)}
-                    {item.event?.processing_status
-                      ? ` · processamento: ${getAutomationProcessingStatusLabel(item.event.processing_status)}`
-                      : ''}
-                  </p>
-                </div>
-                {item.error_code && (
-                  <span
-                    className={`rounded-sm px-2 py-1 text-xs ${
-                      item.error_code === 'duplicate_ignored' ||
-                      item.error_code === 'reversal_matched' ||
-                      item.error_code === 'non_financial_ignored'
-                        ? 'bg-muted text-muted-foreground'
-                        : 'bg-destructive/10 text-destructive'
-                    }`}
-                  >
-                    {getAutomationProcessingErrorLabel(item.error_code)}
-                  </span>
-                )}
-              </div>
-              {item.error_code && ![
-                'duplicate_ignored',
-                'reversal_matched',
-                'non_financial_ignored',
-              ].includes(item.error_code) && (
-                <div
-                  role="alert"
-                  className="rounded-md border border-destructive/20 bg-destructive/5 p-3"
-                >
-                  <p className="text-sm font-medium text-destructive">
-                    {getAutomationProcessingErrorLabel(item.error_code)}
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    {getAutomationStoredErrorDetail(
-                      item.event?.processing_result,
-                    ) ?? getAutomationProcessingErrorDetail(item.error_code)}
-                  </p>
-                </div>
-              )}
-              {item.raw_request ? (
-                <details className="rounded-sm bg-muted/40 p-3">
-                  <summary className="cursor-pointer text-sm font-medium">
-                    Ver requisição original
-                  </summary>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Conteúdo retido até {formatAutomationDateTime(item.raw_request_expires_at)}.
-                  </p>
-                  <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-sm bg-background p-3 text-xs">
-                    {item.raw_request}
-                  </pre>
-                  <p className="mt-3 break-all border-t border-border/70 pt-3 text-[11px] text-muted-foreground">
-                    Hash SHA-256 do payload: {item.payload_hash}
-                  </p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                    Identificador técnico do conteúdo usado para reconhecer
-                    duplicidades e conflitos de idempotência. Não é uma chave
-                    de acesso e não precisa ser usado no reenvio.
-                  </p>
-                </details>
-              ) : (
-                <div className="rounded-sm bg-muted/40 p-3">
-                  <p className="text-xs text-muted-foreground">
-                    O conteúdo original expirou; os metadados do log foram mantidos.
-                  </p>
-                  <details className="mt-2">
-                    <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
-                      Detalhes técnicos
-                    </summary>
-                    <p className="mt-2 break-all text-[11px] text-muted-foreground">
-                      Hash SHA-256 do payload: {item.payload_hash}
-                    </p>
-                  </details>
-                </div>
-              )}
-            </article>
-          ))
-        )}
-      </div>
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <span className="text-xs text-muted-foreground">
-          {total} {total === 1 ? 'registro' : 'registros'}
-        </span>
-        <Pagination
-          page={Math.min(page, totalPages)}
-          totalPages={totalPages}
-          onChange={setPage}
-          disabled={query.isFetching}
-        />
-      </div>
+      {query.isError ? (
+        <div className="space-y-3 rounded-md border border-border bg-card p-5">
+          <p role="alert" className="text-sm text-destructive">Não foi possível carregar os logs: {getAutomationErrorMessage(query.error, 'erro desconhecido')}</p>
+          <Button type="button" variant="outline" onClick={() => void query.refetch()}>Tentar novamente</Button>
+        </div>
+      ) : query.isPending ? <p role="status" className="text-sm text-muted-foreground">Carregando logs...</p>
+        : total === 0 ? <div className="rounded-md border border-border bg-card p-8 text-center"><p className="font-medium">Nenhum log encontrado</p><p className="mt-1 text-sm text-muted-foreground">Ajuste os filtros ou aguarde novas entradas.</p></div>
+        : <div className="relative" aria-busy={query.isFetching}>
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-[2.625rem] z-10 w-0 border-l-2 border-dashed border-primary/40 sm:left-[2.875rem]" />
+          <div className="relative space-y-3">{Array.from(groups, ([date, items]) => (
+            <DatedListGroup key={date} date={date} summary={`${items.length} ${items.length === 1 ? 'registro' : 'registros'}`}>
+              <ul>{items.map((item) => <AutomationLogRow key={item.id} item={item} userId={userId} />)}</ul>
+            </DatedListGroup>
+          ))}</div>
+        </div>}
+      <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
+        <span className="text-xs text-muted-foreground">{total} {total === 1 ? 'registro' : 'registros'}</span>
+        <Select value={String(pageSize)} aria-label="Logs por página" className="w-36" options={[10, 20, 50].map((size) => ({ value: String(size), label: `${size} por página` }))} onValueChange={(value) => { if (value === '10' || value === '20' || value === '50') { setPageSize(Number(value)); setPage(1) } }} />
+        <Pagination page={Math.min(page, totalPages)} totalPages={totalPages} onChange={setPage} disabled={query.isFetching} />
+      </footer>
     </section>
+    </>
   )
 }

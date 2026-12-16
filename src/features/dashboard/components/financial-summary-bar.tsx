@@ -24,6 +24,7 @@ type FinancialSummaryBarProps = {
   showFinancialMetrics?: boolean
   onOpenSettings: () => void
   onOpenAutomationReview: () => void
+  onOpenAutomationLogs?: () => void
   onOpenCommitmentSearch: (item: CommitmentStatusNotification) => void
   automationReviewCount: number | null
   automationReviewCountError: boolean
@@ -128,6 +129,7 @@ export function FinancialSummaryBar({
   showFinancialMetrics = true,
   onOpenSettings,
   onOpenAutomationReview,
+  onOpenAutomationLogs,
   onOpenCommitmentSearch,
   automationReviewCount,
   automationReviewCountError,
@@ -307,6 +309,7 @@ export function FinancialSummaryBar({
               pendingCount={automationReviewCount}
               hasCountError={automationReviewCountError}
               onOpen={onOpenAutomationReview}
+              onOpenLogs={onOpenAutomationLogs}
               onOpenCommitmentSearch={onOpenCommitmentSearch}
             />
           </Suspense>

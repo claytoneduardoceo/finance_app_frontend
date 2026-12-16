@@ -157,13 +157,16 @@ isOneToOne: false
                   ]
                 },"automation_ingestion_logs": {
                   Row: {
+                    reprocessing_history: NonNullable<Json>
                     "error_code": string | null,"id": string,"ingestion_event_id": string,"outcome": string,"payload_hash": string,"raw_request": string | null,"raw_request_expires_at": string,"received_at": string,"request_origin": string,"source": string,"token_id": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
+                    reprocessing_history?: NonNullable<Json>
                     "error_code"?: string | null,"id"?: string,"ingestion_event_id": string,"outcome": string,"payload_hash": string,"raw_request"?: string | null,"raw_request_expires_at"?: string,"received_at"?: string,"request_origin"?: string,"source": string,"token_id"?: string | null,"user_id": string
                   }
                   Update: {
+                    reprocessing_history?: NonNullable<Json>
                     "error_code"?: string | null,"id"?: string,"ingestion_event_id"?: string,"outcome"?: string,"payload_hash"?: string,"raw_request"?: string | null,"raw_request_expires_at"?: string,"received_at"?: string,"request_origin"?: string,"source"?: string,"token_id"?: string | null,"user_id"?: string
                   }
                   Relationships: [
@@ -744,7 +747,27 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            automation_log_entries: {
+              Row: {
+                id: string
+                user_id: string
+                ingestion_event_id: string
+                source: string
+                outcome: string
+                error_code: string | null
+                payload_hash: string
+                raw_request: string | null
+                request_origin: string
+                raw_request_expires_at: string
+                received_at: string
+                reprocessing_history: Json
+                processing_result: Json | null
+                candidate_extracted_data: Json | null
+                missing_fields: string[]
+                processing_status: string
+              }
+              Relationships: []
+            }
           }
           Functions: {
 "archive_financial_selection":

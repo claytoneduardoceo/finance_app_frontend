@@ -1,13 +1,12 @@
 import { useState } from 'react'
-import { FileText, FlaskConical, GitMerge, Smartphone } from 'lucide-react'
+import { FlaskConical, GitMerge, Smartphone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { AutomationDeviceSettings } from '@/features/automation/components/automation-device-settings'
 import { AutomationExceptionMappings } from '@/features/automation/components/automation-exception-mappings'
-import { AutomationLogs } from '@/features/automation/components/automation-logs'
 import { AutomationSimulator } from '@/features/automation/components/automation-simulator'
 
-type AutomationSettingsSection = 'mappings' | 'devices' | 'simulator' | 'logs'
+type AutomationSettingsSection = 'mappings' | 'devices' | 'simulator'
 
 type AutomationSettingsDialogProps = {
   open: boolean
@@ -69,38 +68,20 @@ export function AutomationSettingsDialog({
             Dispositivos
           </Button>
 
-          {import.meta.env.DEV && (
-            <Button
-              type="button"
-              variant="ghost"
-              aria-current={activeSection === 'simulator' ? 'page' : undefined}
-              aria-controls="automation-settings-panel"
-              className={`min-h-10 shrink-0 justify-start whitespace-nowrap sm:w-full ${
-                activeSection === 'simulator'
-                  ? 'bg-card text-primary shadow-sm hover:bg-card'
-                  : 'text-muted-foreground'
-              }`}
-              onClick={() => setActiveSection('simulator')}
-            >
-              <FlaskConical size={17} aria-hidden="true" />
-              Simulador
-            </Button>
-          )}
-
           <Button
             type="button"
             variant="ghost"
-            aria-current={activeSection === 'logs' ? 'page' : undefined}
+            aria-current={activeSection === 'simulator' ? 'page' : undefined}
             aria-controls="automation-settings-panel"
             className={`min-h-10 shrink-0 justify-start whitespace-nowrap sm:w-full ${
-              activeSection === 'logs'
+              activeSection === 'simulator'
                 ? 'bg-card text-primary shadow-sm hover:bg-card'
                 : 'text-muted-foreground'
             }`}
-            onClick={() => setActiveSection('logs')}
+            onClick={() => setActiveSection('simulator')}
           >
-            <FileText size={17} aria-hidden="true" />
-            Logs
+            <FlaskConical size={17} aria-hidden="true" />
+            Simulador
           </Button>
         </nav>
 
@@ -111,9 +92,7 @@ export function AutomationSettingsDialog({
               ? 'Mapeamentos'
               : activeSection === 'devices'
                 ? 'Dispositivos'
-                : activeSection === 'simulator'
-                  ? 'Simulador'
-                  : 'Logs'
+                : 'Simulador'
           }
           className="min-h-0 min-w-0 flex-1 overflow-y-auto"
         >
@@ -122,8 +101,6 @@ export function AutomationSettingsDialog({
               <AutomationExceptionMappings userId={userId} />
             ) : activeSection === 'devices' ? (
               <AutomationDeviceSettings userId={userId} />
-            ) : activeSection === 'logs' ? (
-              <AutomationLogs userId={userId} />
             ) : (
               <AutomationSimulator userId={userId} />
             ))}

@@ -1,6 +1,39 @@
 {
   "releases": [
     {
+      "sequence": 22,
+      "version": "4.15",
+      "date": "2026-12-16",
+      "sections": [
+        {
+          "title": "Novidades",
+          "type": "feature",
+          "items": [
+            "Logs de notificações agora têm página própria, acessível pelo botão de Logs no sino e em Notificações.",
+            "Reprocessamento da requisição original no mesmo evento e log, com histórico de tentativas e preservação das validações de duplicidade e conciliação.",
+            "Simulador disponível também em produção para usuários autorizados; as entradas simuladas seguem as mesmas regras das notificações reais."
+          ]
+        },
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "Logs agrupados por data, com linha de conexão e separadores sutis no padrão de Movimentações.",
+            "Lista compacta com título extraído do payload, data, hora e status; clique para expandir a requisição, o hash e as notas de processamento.",
+            "Filtros por conteúdo, período, status, origem, tipo de envio e resultado da ingestão, com datas identificadas dentro dos controles e Limpar filtros no cabeçalho."
+          ]
+        },
+        {
+          "title": "Correções",
+          "type": "fix",
+          "items": [
+            "Corrigida a consulta de compromissos que provocava falhas de processamento por relacionamento inexistente na API.",
+            "Preservada a margem de até um dia na busca de faturas e corrigida a validação de pagamentos por Pix e outros métodos aceitos pela conta de origem."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 21,
       "version": "4.14",
       "date": "2026-12-15",

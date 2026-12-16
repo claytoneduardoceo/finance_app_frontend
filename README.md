@@ -22,6 +22,14 @@ As tipagens do schema estão em `src/lib/supabase/database.types.ts`; regenere-a
 
 No desktop, a seta junto ao menu lateral permite ocultá-lo e reexibi-lo. Em telas menores, a navegação continua disponível pelo menu móvel.
 
+## Notificações e logs
+
+O botão quadrado **Logs** em Notificações abre uma página completa, separada das configurações. Os registros são agrupados pela data de recebimento no fuso de São Paulo; filtros permitem buscar o conteúdo original e selecionar período, status, origem, tipo de envio e resultado da ingestão. Clique na linha para expandir a requisição, o hash, as notas e o histórico de reprocessamentos.
+
+Os grupos de logs usam a linha de conexão entre datas e os separadores sutis de Movimentações. Os filtros de período exibem o rótulo dentro do controle; ao selecionar uma data, mostram `Desde DD/MM/AAAA` ou `Até DD/MM/AAAA`. O botão **Limpar filtros**, ao lado de **Notificações** no cabeçalho, limpa a busca e os filtros e retorna à primeira página.
+
+**Reprocessar** usa o mesmo evento e log, sem criar outro registro de ingestão nem desfazer movimentações existentes. As validações atuais continuam valendo, inclusive duplicidade. Conteúdo expirado e conflitos de idempotência não podem ser reprocessados. **Simulador** está disponível nas configurações também em produção, para usuários autorizados pela integração de IA; as entradas simuladas são reais e podem gerar movimentações e pagamentos.
+
 ## Versões e notas de atualização
 
 Antes de publicar uma nova versão do frontend, adicione uma entrada no início de `public/changelog.json`, mantendo as versões anteriores. A nova entrada deve ter `sequence` inteiro maior que o da versão anterior, `version` única, `date` no formato `AAAA-MM-DD` e seções com título e lista de alterações. Cada seção pode informar `type` como `feature`, `fix`, `visual` ou `improvement` para exibir o ícone correspondente em suas alterações. O build valida o arquivo e incorpora a versão em execução.

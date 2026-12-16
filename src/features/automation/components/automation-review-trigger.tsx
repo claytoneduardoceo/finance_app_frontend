@@ -8,6 +8,7 @@ import { getTodayLocalDate } from '@/features/invoices/invoice-types'
 import { AutomationCandidateEditor } from '@/features/automation/components/automation-candidate-editor'
 import { AutomationNotificationCard } from '@/features/automation/components/automation-notification-card'
 import { AutomationSettingsDialog } from '@/features/automation/components/automation-settings-dialog'
+import { AutomationLogsButton } from './automation-logs-button'
 import {
   archiveAutomationCandidate,
   getRecentAutomationNotifications,
@@ -21,6 +22,7 @@ type AutomationReviewTriggerProps = {
   pendingCount: number | null
   hasCountError: boolean
   onOpen: () => void
+  onOpenLogs?: () => void
   onOpenCommitmentSearch: (item: CommitmentStatusNotification) => void
 }
 
@@ -29,6 +31,7 @@ export function AutomationReviewTrigger({
   pendingCount,
   hasCountError,
   onOpen,
+  onOpenLogs,
   onOpenCommitmentSearch,
 }: AutomationReviewTriggerProps) {
   const [isOpen, setIsOpen] = useState(false)
@@ -200,6 +203,10 @@ export function AutomationReviewTrigger({
                 </p>
               </div>
               <div className="flex items-center gap-1">
+                <AutomationLogsButton onOpen={onOpenLogs ? () => {
+                  setIsOpen(false)
+                  onOpenLogs()
+                } : undefined} />
                 <Button
                   type="button"
                   variant="ghost"
