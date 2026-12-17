@@ -131,7 +131,11 @@ export function getInvoiceTotals(invoice: CreditCardInvoiceRow) {
 export function getInvoiceStatus(invoice: CreditCardInvoiceRow) {
   const { total, paid, remaining } = getInvoiceTotals(invoice)
   const today = getTodayLocalDate()
-  if (total === 0 && invoice.payments.length === 0) return 'Cancelada'
+  if (total === 0 && invoice.payments.length === 0) {
+    return invoice.items.some((item) => item.status !== 'cancelled')
+      ? 'Sem saldo'
+      : 'Cancelada'
+  }
   if (!isInvoiceClosed(invoice, today)) {
     if (remaining === 0 && paid > 0) return 'Antecipada'
     if (paid > 0) return 'Parcial'

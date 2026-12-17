@@ -48,6 +48,8 @@ O botão **Exportar CSV** na fatura selecionada ou em seus detalhes baixa as com
 
 Nas faturas ativas, clique no nome da compra para abrir o editor em modal. Compras parceladas e recorrentes abrem a ocorrência selecionada, com opção de acessar a recorrência completa. As ações de mover e remover permanecem independentes; as validações de pagamentos continuam valendo.
 
+Na edição de um item de fatura ainda sem pagamento real, é possível reduzir o valor e manter as baixas históricas ajustadas ao novo total. Também é possível cadastrar, em Movimentações, uma saída avulsa no crédito com valor negativo; ela aparece na fatura e reduz o saldo, sem criar baixa ou saída bancária. Esse ajuste só é permitido em faturas sem pagamentos registrados e sem deixar o total líquido negativo.
+
 Compras de cartão cadastradas incorretamente podem ser removidas pelo ícone de lixeira nos itens da fatura ou pela ação **Remover lançamento incorreto** no editor de Movimentações. A confirmação consulta os vínculos, mostra a redução do total e do valor quitado e exige um motivo. A ação remove somente a ocorrência dos totais e relatórios ativos, preserva as baixas históricas sem impacto bancário e não cria estorno. Pagamentos reais vinculados ao item ou à fatura bloqueiam a correção. Em Movimentações, **Remoções por correção** permite consultar o motivo e restaurar cada lançamento; alterações posteriores ou novos pagamentos reais exigem revisão antes da restauração.
 
 Na tela Benefícios, o botão **+** abre o modal de nova movimentação com a conta de benefícios exibida já selecionada. Ao salvar, os saldos e o extrato são atualizados.

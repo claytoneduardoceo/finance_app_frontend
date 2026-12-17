@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { getInstallmentAmounts } from '@/features/transactions/installment-amount'
 import type { TransactionKind } from '@/features/transactions/transaction-types'
 
-const moneyPattern = /^\d{1,13}(\.\d{1,2})?$/
+const moneyPattern = /^-?\d{1,13}(\.\d{1,2})?$/
 const accountPattern = /^(bank|card):[0-9a-f-]+$/i
 
 function isValidDate(value: string) {
@@ -96,11 +96,21 @@ export function getTransactionFormSchema(
       (kind === 'income' || (needsSeriesChoice && values.series_mode !== '')) &&
       !(isInstallment && values.payment_method === 'credit')
 
-    if (moneyPattern.test(values.amount) && Number(values.amount) <= 0) {
+    const allowsNegativeCreditEntry =
+      kind === 'one_off' &&
+      values.direction === 'expense' &&
+      values.payment_method === 'credit'
+    if (
+      moneyPattern.test(values.amount) &&
+      (Number(values.amount) === 0 ||
+        (Number(values.amount) < 0 && !allowsNegativeCreditEntry))
+    ) {
       context.addIssue({
         code: 'custom',
         path: ['amount'],
-        message: 'Informe um valor positivo válido.',
+        message: allowsNegativeCreditEntry
+          ? 'Informe um valor diferente de zero.'
+          : 'Informe um valor positivo válido.',
       })
     }
     if (!values.direction) {

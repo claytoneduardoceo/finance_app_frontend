@@ -174,7 +174,9 @@ export function InvoicesPage({ userId }: Props) {
   const selectedInvoice = accountInvoices.find(
     (invoice) => invoice.id === selectedInvoiceId,
   ) ?? accountInvoices.find(
-    (invoice) => getInvoiceTotals(invoice).total > 0 || invoice.payments.length > 0,
+    (invoice) =>
+      invoice.items.some((item) => item.status !== 'cancelled') ||
+      invoice.payments.length > 0,
   ) ?? accountInvoices[0] ?? null
   const historyPoints = effectiveSelectedAccountId
     ? getHistoryPoints(monthStart, effectiveSelectedAccountId, allInvoices)

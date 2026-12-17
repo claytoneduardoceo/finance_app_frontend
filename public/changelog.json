@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "sequence": 25,
+      "version": "4.18",
+      "date": "2026-12-17",
+      "sections": [
+        {
+          "title": "Correções",
+          "type": "fix",
+          "items": [
+            "Compras em faturas ainda sem pagamentos reais podem ter o valor reduzido; também é possível lançar uma saída negativa no crédito, que reduz o total da fatura sem gerar saída bancária.",
+            "Contas de crédito já resolvidas são carregadas corretamente no formulário e deixam de manter notificações indevidamente pendentes de contexto."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 24,
       "version": "4.17",
       "date": "2026-12-16",

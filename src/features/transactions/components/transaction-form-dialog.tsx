@@ -537,6 +537,17 @@ export function TransactionFormDialog({
       account.is_active &&
       account.bank_account_id === selectedBankAccount?.id,
   ) ?? []
+  const singleCreditAccountId =
+    selectedCreditAccounts.length === 1
+      ? selectedCreditAccounts[0].id
+      : null
+  useEffect(() => {
+    if (paymentMethod !== 'credit' || !singleCreditAccountId) return
+    if (form.getValues('credit_account_id')) return
+
+    form.setValue('credit_account_id', singleCreditAccountId)
+    void form.trigger('credit_account_id')
+  }, [form, paymentMethod, singleCreditAccountId])
   const selectedBankCard = accounts?.bankCards.find(
     (card) => card.id === bankCardId,
   )
@@ -565,7 +576,7 @@ export function TransactionFormDialog({
       ),
     enabled: Boolean(selectedBankAccount?.id),
   })
-  const hasSingleCreditAccount = selectedCreditAccounts.length === 1
+  const hasSingleCreditAccount = singleCreditAccountId !== null
   const bankCardOptions = useMemo<SelectOption[]>(() => {
     const bankAccounts = accounts?.bankAccounts ?? []
     const cards = (accounts?.bankCards ?? []).filter((card) => {
@@ -663,8 +674,8 @@ export function TransactionFormDialog({
 
   function resetTotalAmount() {
     if (form.getValues('amount_mode') === 'total') {
-      form.setValue('amount', '', { shouldDirty: true, shouldValidate: true })
-      form.setValue('amount_mode', 'installment', { shouldValidate: true })
+      form.setValue('amount', '', { shouldDirty: true })
+      form.setValue('amount_mode', 'installment')
     }
   }
 
@@ -928,17 +939,14 @@ export function TransactionFormDialog({
                       form.setValue(
                         'financial_account',
                         selection.financialAccount,
-                        { shouldValidate: true },
                       )
                       form.setValue(
                         'payment_method',
                         selection.paymentMethod,
-                        { shouldValidate: true },
                       )
                       form.setValue(
                         'credit_account_id',
                         selection.creditAccountId,
-                        { shouldValidate: true },
                       )
                       field.onChange(value)
                     }}
@@ -999,23 +1007,15 @@ export function TransactionFormDialog({
                     isTransfer ? 'Conta de origem' : 'Conta bancária'
                   }
                   onValueChange={(value) => {
-                    field.onChange(value)
                     if (!transaction) {
                       resetTotalAmount()
-                      form.setValue('series_mode', '', { shouldValidate: true })
+                      form.setValue('series_mode', '')
                     }
-                    form.setValue('payment_method', '', {
-                      shouldValidate: true,
-                    })
-                    form.setValue('credit_account_id', '', {
-                      shouldValidate: true,
-                    })
-                    form.setValue('bank_card_id', '', {
-                      shouldValidate: true,
-                    })
-                    form.setValue('payroll_income_transaction_id', '', {
-                      shouldValidate: true,
-                    })
+                    form.setValue('payment_method', '')
+                    form.setValue('credit_account_id', '')
+                    form.setValue('bank_card_id', '')
+                    form.setValue('payroll_income_transaction_id', '')
+                    field.onChange(value)
                   }}
                 />
               )}
@@ -1048,10 +1048,9 @@ export function TransactionFormDialog({
                     aria-invalid={Boolean(errors.payment_method)}
                     aria-describedby={errors.payment_method ? 'transaction-payment-method-error' : undefined}
                     onValueChange={(value) => {
-                      field.onChange(value)
                       if (!transaction) {
                         resetTotalAmount()
-                        form.setValue('series_mode', '', { shouldValidate: true })
+                        form.setValue('series_mode', '')
                       }
                       if (
                         isOneOff &&
@@ -1069,12 +1068,9 @@ export function TransactionFormDialog({
                         form.setValue(
                           'credit_account_id',
                           selectedCreditAccounts[0].id,
-                          { shouldValidate: true },
                         )
                       } else if (value !== 'credit') {
-                        form.setValue('credit_account_id', '', {
-                          shouldValidate: true,
-                        })
+                        form.setValue('credit_account_id', '')
                       }
                       if (
                         selectedBankCard &&
@@ -1082,15 +1078,12 @@ export function TransactionFormDialog({
                           (method) => method === value,
                         )
                       ) {
-                        form.setValue('bank_card_id', '', {
-                          shouldValidate: true,
-                        })
+                        form.setValue('bank_card_id', '')
                       }
                       if (value !== 'payroll_deduction') {
-                        form.setValue('payroll_income_transaction_id', '', {
-                          shouldValidate: true,
-                        })
+                        form.setValue('payroll_income_transaction_id', '')
                       }
+                      field.onChange(value)
                       if (form.getValues('bank_card_id')) {
                         void form.trigger('bank_card_id')
                       }
@@ -1254,6 +1247,11 @@ export function TransactionFormDialog({
                   <CurrencyInput
                     id="transaction-amount"
                     value={field.value}
+                    allowNegative={
+                      kind === 'one_off' &&
+                      direction === 'expense' &&
+                      paymentMethod === 'credit'
+                    }
                     onValueChange={field.onChange}
                     ref={field.ref}
                     aria-invalid={Boolean(errors.amount)}
@@ -1261,6 +1259,11 @@ export function TransactionFormDialog({
                 )}
               />
             </FormField>
+            {isOneOffCredit && Number(amount) < 0 && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Este ajuste reduz o total da fatura e só pode ser lançado antes de haver pagamentos registrados.
+              </p>
+            )}
             {installmentAmounts && (
               <p className="mt-1 text-xs text-muted-foreground">
                 Parcelas de {Number(installmentAmounts.installment).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })};

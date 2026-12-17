@@ -271,6 +271,7 @@ function exposureOnDate(
 ) {
   const chargeDate = item.charge_date ?? item.due_date
   if (chargeDate > date) return 0
+  if (item.amount < 0) return toCents(item.amount)
 
   const settledByDate = item.settlements
     .filter((settlement) =>
