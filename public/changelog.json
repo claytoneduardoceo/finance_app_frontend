@@ -10,7 +10,9 @@
           "type": "feature",
           "items": [
             "Nova ação Remover lançamento incorreto nos itens das faturas e no editor de Movimentações, com motivo obrigatório e confirmação dos efeitos nos totais.",
-            "Remoções por correção em Movimentações permite consultar o motivo e restaurar lançamentos removidos por esse fluxo."
+            "Remoções por correção em Movimentações permite consultar o motivo e restaurar lançamentos removidos por esse fluxo.",
+            "Clique em uma compra da fatura para abrir sua edição, com acesso à recorrência quando aplicável.",
+            "Exporte os itens da fatura em CSV, com datas, categorias, parcelas e valores quitados e restantes."
           ]
         },
         {
