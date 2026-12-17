@@ -380,6 +380,47 @@ isOneToOne: false
       referencedColumns: ["user_id","id"]
     }
                   ]
+                },"financial_entry_corrections": {
+          Row: {
+            id: string
+            user_id: string
+            transaction_id: string
+            reason: string
+            original_status: Database["public"]["Enums"]["transaction_status"]
+            removed_updated_at: string
+            restored_at: string | null
+            created_at: string
+            updated_at: string
+          }
+          Insert: {
+            id?: string
+            user_id: string
+            transaction_id: string
+            reason: string
+            original_status: Database["public"]["Enums"]["transaction_status"]
+            removed_updated_at: string
+            restored_at?: string | null
+            created_at?: string
+            updated_at?: string
+          }
+          Update: {
+            id?: string
+            user_id?: string
+            transaction_id?: string
+            reason?: string
+            original_status?: Database["public"]["Enums"]["transaction_status"]
+            removed_updated_at?: string
+            restored_at?: string | null
+            created_at?: string
+            updated_at?: string
+          }
+          Relationships: [{
+            foreignKeyName: "financial_entry_corrections_transaction_fkey"
+            columns: ["user_id", "transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["user_id", "id"]
+          }]
                 },"financial_import_batch_items": {
                   Row: {
                     "batch_id": string,"created_at": string,"id": string,"series_id": string | null,"snapshot": NonNullable<Json>,"transaction_id": string | null,"updated_at": string,"user_id": string
@@ -770,6 +811,29 @@ isOneToOne: false
             }
           }
           Functions: {
+            preview_incorrect_invoice_entry_removal: {
+              Args: { p_transaction_id: string }
+              Returns: {
+                transaction_name: string
+                amount: number
+                historical_paid: number
+                blocked_reason: string | null
+                version: string
+              }[]
+            }
+            remove_incorrect_invoice_entry: {
+              Args: {
+                p_transaction_id: string
+                p_reason: string
+                p_expected_version: string
+                p_expected_paid: number
+              }
+              Returns: undefined
+            }
+            restore_incorrect_invoice_entry: {
+              Args: { p_correction_id: string }
+              Returns: undefined
+            }
 "archive_financial_selection":
 { Args: { "p_series_ids": string[],"p_transaction_ids": string[],"p_transaction_versions": Json,"p_series_versions": Json }; Returns: Json
                            },

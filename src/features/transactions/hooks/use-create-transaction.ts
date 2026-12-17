@@ -27,6 +27,7 @@ export function useCreateTransaction(
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['transactions', userId] }),
+        queryClient.invalidateQueries({ queryKey: ['transaction-detail', userId] }),
         queryClient.invalidateQueries({ queryKey: ['financial-series', userId] }),
         queryClient.invalidateQueries({ queryKey: ['credit-card-invoices', userId] }),
         queryClient.invalidateQueries({ queryKey: ['monthly-commitments', userId] }),

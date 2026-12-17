@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useDebouncedValue } from '@mantine/hooks'
-import { FileUp, History, Plus, Trash2, X } from 'lucide-react'
+import { FileUp, History, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -33,6 +33,12 @@ type TransactionsPageProps = {
   userId: string
   kind: TransactionKind
 }
+
+const IncorrectEntryRemovalsDialog = lazy(() =>
+  import('@/features/transactions/components/incorrect-entry-removals-dialog').then(
+    (module) => ({ default: module.IncorrectEntryRemovalsDialog }),
+  ),
+)
 
 const directionOptions = [
   { value: 'all', label: 'Todas as movimentações' },
@@ -120,6 +126,7 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [isBulkImportOpen, setIsBulkImportOpen] = useState(false)
   const [isImportHistoryOpen, setIsImportHistoryOpen] = useState(false)
+  const [isCorrectionsOpen, setIsCorrectionsOpen] = useState(false)
   const [isSelecting, setIsSelecting] = useState(false)
   const [selectedTransactions, setSelectedTransactions] =
     useState<Map<string, TransactionRow>>(new Map())
@@ -191,6 +198,12 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
         }
         actions={
           <>
+            <Button type="button" variant="outline" size="icon"
+              className={headerActionClassName}
+              aria-label="Remoções por correção" title="Remoções por correção"
+              onClick={() => setIsCorrectionsOpen(true)}>
+              <RotateCcw size={18} aria-hidden="true" />
+            </Button>
             <Button
               type="button"
               variant="outline"
@@ -261,6 +274,11 @@ function OneOffTransactionsPage({ userId, kind }: TransactionsPageProps) {
           userId={userId}
           onClose={() => setIsImportHistoryOpen(false)}
         />
+      )}
+      {isCorrectionsOpen && (
+        <Suspense fallback={<p role="status">Carregando remoções...</p>}>
+          <IncorrectEntryRemovalsDialog userId={userId} onClose={() => setIsCorrectionsOpen(false)} />
+        </Suspense>
       )}
       {isSelectionDialogOpen && (
         <FinancialSelectionDialog

@@ -1,6 +1,29 @@
 {
   "releases": [
     {
+      "sequence": 24,
+      "version": "4.17",
+      "date": "2026-12-16",
+      "sections": [
+        {
+          "title": "Novidades",
+          "type": "feature",
+          "items": [
+            "Nova ação Remover lançamento incorreto nos itens das faturas e no editor de Movimentações, com motivo obrigatório e confirmação dos efeitos nos totais.",
+            "Remoções por correção em Movimentações permite consultar o motivo e restaurar lançamentos removidos por esse fluxo."
+          ]
+        },
+        {
+          "title": "Segurança nas correções",
+          "type": "improvement",
+          "items": [
+            "Compras de cartão incorretas podem ser removidas dos totais e relatórios ativos preservando as baixas históricas sem impacto bancário, sem criar estornos nem alterar outras parcelas.",
+            "Pagamentos reais vinculados ao item ou à fatura bloqueiam a remoção; alterações posteriores e novos pagamentos reais também são verificados antes da restauração."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 23,
       "version": "4.16",
       "date": "2026-12-16",

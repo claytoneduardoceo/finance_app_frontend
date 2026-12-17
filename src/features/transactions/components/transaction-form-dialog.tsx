@@ -27,6 +27,7 @@ import { getBankCardTransactionSelection } from '@/features/transactions/transac
 import { RecurrenceFormDialog } from '@/features/transactions/components/recurrence-form-dialog'
 import { TransactionCancelDialog } from '@/features/transactions/components/transaction-cancel-dialog'
 import { FinancialEntryActionDialog } from '@/features/transactions/components/financial-entry-action-dialog'
+import { IncorrectEntryRemovalButton } from '@/features/transactions/components/incorrect-entry-removal-button'
 import { getInstallmentAmounts } from '@/features/transactions/installment-amount'
 import {
   getRecurrenceSummary,
@@ -1824,6 +1825,14 @@ export function TransactionFormDialog({
             >
               Remover
             </Button>
+          )}
+          {transaction && transaction.payment_method === 'credit' && transaction.status !== 'cancelled' && (
+            <IncorrectEntryRemovalButton userId={userId} transactionId={transaction.id}
+              disabled={isSaving || form.formState.isDirty}
+              onRemoved={async () => {
+                await onSaved?.()
+                onOpenChange(false)
+              }} />
           )}
           {!hideCloseButton && (
             <Button

@@ -1,5 +1,6 @@
 import { Archive, CreditCard, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { InvoiceExportButton } from '@/features/invoices/components/invoice-export-button'
 import { formatCurrency, formatDate } from '@/features/accounts/account-utils'
 import {
   getInvoiceDisplayStatus,
@@ -116,6 +117,7 @@ export function InvoiceSummaryPanel({
         </div>
       </dl>
 
+      <InvoiceExportButton invoice={invoice} className="mt-4" />
       {!isArchived && (
         <>
           <Button

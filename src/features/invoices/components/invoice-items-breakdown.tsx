@@ -3,6 +3,8 @@ import { ArrowRightLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { formatCurrency, formatDate } from '@/features/accounts/account-utils'
 import { InvoiceItemMoveDialog } from '@/features/invoices/components/invoice-item-move-dialog'
+import { IncorrectEntryRemovalButton } from '@/features/transactions/components/incorrect-entry-removal-button'
+import { TransactionOccurrenceEditorDialog } from '@/features/transactions/components/transaction-occurrence-editor-dialog'
 import {
   getInvoiceInstallmentLabel,
   getInvoiceItemGroups,
@@ -25,6 +27,7 @@ export function InvoiceItemsBreakdown({
   userId: string
 }) {
   const [itemToMove, setItemToMove] = useState<CreditCardInvoiceItem | null>(null)
+  const [editingItemId, setEditingItemId] = useState<string | null>(null)
   const groups = getInvoiceItemGroups(invoice.items)
   const itemCount = groups.reduce((count, group) => count + group.items.length, 0)
   const isArchived = invoice.archived_at !== null
@@ -92,7 +95,14 @@ export function InvoiceItemsBreakdown({
                         key={item.id}
                         className="py-2"
                       >
-                        <div className="flex min-w-0 items-baseline gap-2">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="h-auto min-h-11 w-full min-w-0 justify-start p-0 text-foreground hover:text-primary"
+                          disabled={isArchived}
+                          aria-label={`Editar ${item.name}`}
+                          onClick={() => setEditingItemId(item.id)}
+                        >
                           <span className="min-w-0 truncate text-sm font-medium">
                             {item.name}
                           </span>
@@ -103,7 +113,7 @@ export function InvoiceItemsBreakdown({
                           <span className="shrink-0 text-sm font-medium tabular-nums">
                             {formatCurrency(item.amount)}
                           </span>
-                        </div>
+                        </Button>
                         <div className="mt-0.5 flex items-start justify-between gap-3">
                           <span className="min-w-0">
                             <span className="block text-[11px] text-muted-foreground">
@@ -129,6 +139,10 @@ export function InvoiceItemsBreakdown({
                               <span className="text-[10px] text-muted-foreground">
                                 Pago {formatCurrency(paidAmount)}
                               </span>
+                            )}
+                            {!isArchived && (
+                              <IncorrectEntryRemovalButton compact userId={userId}
+                                transactionId={item.id} />
                             )}
                             {!isArchived && (
                               <Button
@@ -164,6 +178,13 @@ export function InvoiceItemsBreakdown({
         </div>
       )}
       </section>
+      {editingItemId && (
+        <TransactionOccurrenceEditorDialog
+          userId={userId}
+          transactionId={editingItemId}
+          onClose={() => setEditingItemId(null)}
+        />
+      )}
       {itemToMove && (
         <InvoiceItemMoveDialog
           invoice={invoice}

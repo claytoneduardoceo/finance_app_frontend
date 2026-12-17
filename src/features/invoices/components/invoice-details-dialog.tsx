@@ -7,6 +7,9 @@ import { InvoiceArchiveDialog } from '@/features/invoices/components/invoice-arc
 import { InvoiceDueDateDialog } from '@/features/invoices/components/invoice-due-date-dialog'
 import { InvoiceItemMoveDialog } from '@/features/invoices/components/invoice-item-move-dialog'
 import { InvoicePaymentDialog } from '@/features/invoices/components/invoice-payment-dialog'
+import { InvoiceExportButton } from '@/features/invoices/components/invoice-export-button'
+import { IncorrectEntryRemovalButton } from '@/features/transactions/components/incorrect-entry-removal-button'
+import { TransactionOccurrenceEditorDialog } from '@/features/transactions/components/transaction-occurrence-editor-dialog'
 import {
   getInvoiceStatus,
   getInvoiceItemGroups,
@@ -28,6 +31,7 @@ export function InvoiceDetailsDialog({ invoice, userId, onClose }: Props) {
   const [isDueDateDialogOpen, setIsDueDateDialogOpen] = useState(false)
   const [isArchiveDialogOpen, setIsArchiveDialogOpen] = useState(false)
   const [itemToMove, setItemToMove] = useState<CreditCardInvoiceItem | null>(null)
+  const [editingItemId, setEditingItemId] = useState<string | null>(null)
   const { total, paid, remaining } = getInvoiceTotals(invoice)
   const isClosed = isInvoiceClosed(invoice)
   const isArchived = invoice.archived_at !== null
@@ -69,7 +73,15 @@ export function InvoiceDetailsDialog({ invoice, userId, onClose }: Props) {
                         )
                         return (
                           <li key={item.id} className="flex items-start justify-between gap-2 p-3 text-sm">
-                            <span className="min-w-0">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              className="h-auto min-h-11 min-w-0 flex-1 justify-start p-0 text-foreground hover:text-primary"
+                              classNames={{ label: 'block whitespace-normal' }}
+                              disabled={isArchived}
+                              aria-label={`Editar ${item.name}`}
+                              onClick={() => setEditingItemId(item.id)}
+                            >
                               <span className="block font-medium">
                                 {item.name}{installmentLabel ? ` · ${installmentLabel}` : ''}
                               </span>
@@ -84,7 +96,7 @@ export function InvoiceDetailsDialog({ invoice, userId, onClose }: Props) {
                                     : ''}
                                 </span>
                               )}
-                            </span>
+                            </Button>
                             <span className="flex shrink-0 items-start gap-1">
                               <span className="text-right">
                                 <span className="block">{formatCurrency(item.amount)}</span>
@@ -92,6 +104,10 @@ export function InvoiceDetailsDialog({ invoice, userId, onClose }: Props) {
                                   Pago {formatCurrency(paidAmount)}
                                 </span>
                               </span>
+                              {!isArchived && (
+                                <IncorrectEntryRemovalButton compact userId={userId}
+                                  transactionId={item.id} onRemoved={onClose} />
+                              )}
                               {!isArchived && (
                                 <Button
                                   type="button"
@@ -138,6 +154,7 @@ export function InvoiceDetailsDialog({ invoice, userId, onClose }: Props) {
             </div>
           )}
           <div className="flex flex-wrap justify-end gap-2">
+            <InvoiceExportButton invoice={invoice} />
             <Button type="button" variant="secondary" onClick={onClose}>Fechar</Button>
             {!isArchived && (
               <>
@@ -178,6 +195,14 @@ export function InvoiceDetailsDialog({ invoice, userId, onClose }: Props) {
           </div>
         </div>
       </Dialog>
+      {editingItemId && (
+        <TransactionOccurrenceEditorDialog
+          userId={userId}
+          transactionId={editingItemId}
+          onClose={() => setEditingItemId(null)}
+          onSaved={onClose}
+        />
+      )}
       {paymentMode && (
         <InvoicePaymentDialog
           invoice={invoice}
