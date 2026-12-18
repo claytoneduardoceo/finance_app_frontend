@@ -163,6 +163,8 @@ function InsertedCandidateEditor(props: AutomationCandidateEditorProps) {
   if (hasCommitmentMatch) {
     const isInvoiceMatch =
       commitmentMatchDetails.target_type === 'credit_card_invoice'
+    const isCreditCommitmentMatch =
+      commitmentMatchDetails.target_type === 'credit_commitment'
     const isExactMatch = commitmentMatchDetails.match_type === 'exact'
     const plannedAmount = commitmentMatchDetails.planned_amount
     const plannedDueDate = commitmentMatchDetails.planned_due_date
@@ -190,7 +192,9 @@ function InsertedCandidateEditor(props: AutomationCandidateEditorProps) {
                 : 'Correspondência aproximada'}
             </p>
             <p className="text-sm text-muted-foreground">
-              {isExactMatch
+              {isCreditCommitmentMatch
+                ? 'A compra foi vinculada à ocorrência existente; o valor foi ajustado quando necessário. A fatura continua pendente de pagamento.'
+                : isExactMatch
                 ? isInvoiceMatch
                   ? alreadySettled
                     ? 'A notificação corresponde a um pagamento de fatura já registrado; não foi criado outro pagamento.'

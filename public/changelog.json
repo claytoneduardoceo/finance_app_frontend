@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "sequence": 27,
+      "version": "4.20",
+      "date": "2026-12-18",
+      "sections": [
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "Notificações de compras no crédito podem ser vinculadas a uma conta recorrente compatível, sem criar uma compra duplicada ou marcar a fatura como paga.",
+            "Quando necessário, o valor da ocorrência é ajustado ao valor da notificação; correspondências ambíguas ficam para revisão."
+          ]
+        },
+        {
+          "title": "Correções",
+          "type": "fix",
+          "items": [
+            "Compras parceladas e assinaturas no crédito deixam de aparecer como compromissos individuais e continuam representadas pela fatura."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 26,
       "version": "4.19",
       "date": "2026-12-18",

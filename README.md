@@ -42,7 +42,7 @@ O demonstrativo da competência fica ao final da tela e acompanha o mês selecio
 
 No cadastro, escolha o mês inicial do controle. Para contas existentes, o mês já definido é preservado. Em Finanças → Competência, informe e revise manualmente a abertura do primeiro mês: concilie o saldo inicial das contas com receitas e despesas anteriores para não contá-las duas vezes. A abertura não altera contas ou lançamentos importados, e não deve ser interpretada como saldo disponível.
 
-Em Compromissos, despesas pagas no crédito continuam visíveis no mês da data original da ocorrência, mesmo quando a fatura vence em outro mês. A fatura permanece como item separado na data de vencimento e é a única que conta no total previsto, evitando duplicidade. O compromisso é uma previsão, não uma confirmação de compra ou pagamento; a ocorrência só aparece como paga quando houver alocação de pagamento real da fatura.
+Em Compromissos, contas recorrentes pagas no crédito continuam visíveis no mês da data original da ocorrência, mesmo quando a fatura vence em outro mês. Compras parceladas e assinaturas no crédito aparecem somente na fatura. A fatura permanece como item separado na data de vencimento e é a única que conta no total previsto, evitando duplicidade. O compromisso é uma previsão, não uma confirmação de compra ou pagamento; a ocorrência só aparece como paga quando houver alocação de pagamento real da fatura.
 
 ## Extrato e exibição
 

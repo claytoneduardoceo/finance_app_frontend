@@ -26,7 +26,8 @@ type MonthlyTransaction = {
   payment_method: string | null
   recurrence_sequence: number | null
   series: {
-    series_type: string
+    series_type: Database['public']['Enums']['recurring_series_type']
+    recurrence_kind: Database['public']['Enums']['transaction_recurrence_kind']
     installment_count: number | null
     is_active: boolean
     auto_settle_on_due_date: boolean
@@ -280,7 +281,7 @@ export async function getMonthlyCommitments(
   const transactionFields = `
     id,name,direction,status,amount,due_date,payroll_payment_date,payment_method,
     charge_date,recurrence_sequence,series:recurring_series!transactions_series_same_user_fkey!inner(
-      series_type,installment_count,is_active,auto_settle_on_due_date,auto_settle_from
+      series_type,recurrence_kind,installment_count,is_active,auto_settle_on_due_date,auto_settle_from
     ),
     bank_account:bank_accounts!transactions_bank_account_same_user_fkey(name),
     card_account:card_accounts!transactions_card_account_same_user_fkey(name,institution_name),
@@ -318,6 +319,8 @@ export async function getMonthlyCommitments(
         .not('series_id', 'is', null)
         .in('direction', ['income', 'expense'])
         .eq('payment_method', 'credit')
+        .eq('series.series_type', 'bill')
+        .eq('series.recurrence_kind', 'recurring')
         .neq('status', 'cancelled')
         .gte('charge_date', start)
         .lt('charge_date', endExclusive),
@@ -384,7 +387,11 @@ export async function getMonthlyCommitments(
   const payrollChildrenByIncome = getPayrollChildrenByIncome(transactions)
   const actualPayrollChildrenByIncome = getPayrollChildrenByIncome(payrollOccurrences)
   const rootTransactions = transactions.filter(
-    (transaction) => transaction.payment_method !== 'payroll_deduction',
+    (transaction) =>
+      transaction.payment_method !== 'payroll_deduction' &&
+      (transaction.payment_method !== 'credit' ||
+        (transaction.series.series_type === 'bill' &&
+          transaction.series.recurrence_kind === 'recurring')),
   )
   const commitmentInvoices = invoices.filter((invoice) => {
     const totals = getInvoiceTotals(invoice)
