@@ -59,7 +59,7 @@ export function isCommitmentDueSoon(item: MonthlyCommitmentItem, today: string) 
 export function getExpectedCommitmentTotals(items: MonthlyCommitmentItem[]) {
   return items.reduce(
     (totals, item) => {
-      if (!item.scheduled) return totals
+      if (!item.scheduled || item.countsTowardExpected === false) return totals
       if (item.direction === 'income') totals.expectedIncome += item.amount
       else totals.expectedExpense += item.amount
       return totals

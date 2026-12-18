@@ -523,6 +523,8 @@ export async function updateFinancialSeries(
     budget_month_offset: number
     auto_settle_on_due_date: boolean
     recurrence: RecurrenceValues
+    payment_method?: TransactionPaymentMethod | null
+    card_account_id?: string | null
   },
 ) {
   const { error } = await createSupabaseClient().rpc('update_financial_series_with_budget_offset', {
@@ -538,6 +540,12 @@ export async function updateFinancialSeries(
       end_date: input.recurrence.without_end ? null : input.recurrence.end_date || null,
       schedule_rule: getScheduleRule(input.recurrence),
       auto_settle_on_due_date: input.auto_settle_on_due_date,
+      ...(input.payment_method !== undefined
+        ? {
+            payment_method: input.payment_method,
+            card_account_id: input.card_account_id ?? null,
+          }
+        : {}),
     },
   })
   if (error) throw error

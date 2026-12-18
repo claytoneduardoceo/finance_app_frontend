@@ -21,6 +21,7 @@ type MonthlyTransaction = {
   status: Database['public']['Enums']['transaction_status']
   amount: number
   due_date: string
+  charge_date: string | null
   payroll_payment_date: string | null
   payment_method: string | null
   recurrence_sequence: number | null
@@ -32,12 +33,13 @@ type MonthlyTransaction = {
     auto_settle_from: string | null
   }
   bank_account: { name: string } | null
-  card_account: { name: string } | null
+  card_account: { name: string; institution_name: string } | null
   category: { name: string; icon: string } | null
   settlements: Array<{
     amount: number
     settled_at: string
     is_automatic: boolean
+    credit_card_invoice_payment_id: string | null
   }>
   payroll_income_relationship: Array<{
     source_transaction_id: string
@@ -58,7 +60,7 @@ type SettlementActivity = {
     due_date: string
     payment_method: string | null
     bank_account: { name: string } | null
-    card_account: { name: string } | null
+    card_account: { name: string; institution_name: string } | null
     category: { name: string; icon: string } | null
     series: {
       is_active: boolean
@@ -80,7 +82,12 @@ type InvoicePaymentActivity = {
   }
 }
 
-function getAccountName(transaction: Pick<MonthlyTransaction, 'bank_account' | 'card_account'>) {
+function getAccountName(transaction: Pick<MonthlyTransaction, 'bank_account' | 'card_account' | 'payment_method'>) {
+  if (transaction.payment_method === 'credit') {
+    return transaction.card_account
+      ? `${transaction.card_account.institution_name} · ${transaction.card_account.name}`
+      : transaction.bank_account?.name ?? null
+  }
   return transaction.bank_account?.name ?? transaction.card_account?.name ?? null
 }
 
@@ -106,7 +113,15 @@ function getRecurrenceDetail(transaction: MonthlyTransaction) {
 }
 
 function getSettledAmount(transaction: MonthlyTransaction) {
-  const settledAmount = transaction.settlements.reduce((total, settlement) => total + settlement.amount, 0)
+  const settlements = transaction.payment_method === 'credit'
+    ? transaction.settlements.filter(
+        (settlement) => settlement.credit_card_invoice_payment_id !== null,
+      )
+    : transaction.settlements
+  const settledAmount = settlements.reduce((total, settlement) => total + settlement.amount, 0)
+  if (transaction.payment_method === 'credit') {
+    return Math.min(transaction.amount, settledAmount)
+  }
   return transaction.status === 'settled' && settledAmount === 0
     ? transaction.amount
     : settledAmount
@@ -181,20 +196,23 @@ function toDueTransactionItem(
     getSettledAmount(transaction),
     children,
   )
+  const commitmentDate = transaction.payment_method === 'credit'
+    ? transaction.charge_date ?? transaction.due_date
+    : transaction.due_date
   const detail = getTransactionDetail(transaction)
   const parentDetail = [
     children.length > 0 ? 'Renda líquida' : null,
     actualDate ? `Realizada em ${actualDate}` : null,
-    `Vencimento ${transaction.due_date}`,
+    `Vencimento ${commitmentDate}`,
     detail || null,
   ].filter(Boolean).join(' · ')
   return {
     id: `transaction:${transaction.id}`,
     sourceId: transaction.id,
     sourceType: 'transaction',
-    date: actualDate ?? transaction.due_date,
+    date: actualDate ?? commitmentDate,
     paidDate,
-    dueDate: transaction.due_date,
+    dueDate: commitmentDate,
     direction: transaction.direction as Exclude<TransactionDirection, 'transfer'>,
     title: transaction.name,
     detail: parentDetail,
@@ -211,8 +229,11 @@ function toDueTransactionItem(
       transaction.series,
     ),
     wasAutomaticallySettled: transaction.settlements.some(
-      (settlement) => settlement.is_automatic,
+      (settlement) =>
+        settlement.is_automatic &&
+        transaction.payment_method !== 'credit',
     ),
+    countsTowardExpected: transaction.payment_method !== 'credit',
     status: transaction.status,
     children: children.length > 0 ? children : undefined,
   }
@@ -258,19 +279,26 @@ export async function getMonthlyCommitments(
 
   const transactionFields = `
     id,name,direction,status,amount,due_date,payroll_payment_date,payment_method,
-    recurrence_sequence,series:recurring_series!transactions_series_same_user_fkey!inner(
+    charge_date,recurrence_sequence,series:recurring_series!transactions_series_same_user_fkey!inner(
       series_type,installment_count,is_active,auto_settle_on_due_date,auto_settle_from
     ),
     bank_account:bank_accounts!transactions_bank_account_same_user_fkey(name),
-    card_account:card_accounts!transactions_card_account_same_user_fkey(name),
+    card_account:card_accounts!transactions_card_account_same_user_fkey(name,institution_name),
     category:categories!transactions_category_same_user_fkey(name,icon),
     settlements:transaction_settlements!transaction_settlements_transaction_same_user_fkey(
-      amount,settled_at,is_automatic
+      amount,settled_at,is_automatic,credit_card_invoice_payment_id
     ),
     payroll_income_relationship:transaction_relationships!transaction_relationships_target_same_user_fkey(source_transaction_id,is_active)
   `
 
-  const [transactionResult, invoices, settlementResult, payrollResult, invoicePaymentResult] =
+  const [
+    transactionResult,
+    creditChargeDateResult,
+    invoices,
+    settlementResult,
+    payrollResult,
+    invoicePaymentResult,
+  ] =
     await Promise.all([
       supabase
         .from('transactions')
@@ -282,6 +310,17 @@ export async function getMonthlyCommitments(
         .neq('status', 'cancelled')
         .gte('due_date', start)
         .lt('due_date', endExclusive),
+      supabase
+        .from('transactions')
+        .select(transactionFields)
+        .eq('user_id', userId)
+        .is('deleted_at', null)
+        .not('series_id', 'is', null)
+        .in('direction', ['income', 'expense'])
+        .eq('payment_method', 'credit')
+        .neq('status', 'cancelled')
+        .gte('charge_date', start)
+        .lt('charge_date', endExclusive),
       getCreditCardInvoicesDueBetween(userId, start, endExclusive),
       supabase
         .from('transaction_settlements')
@@ -290,7 +329,7 @@ export async function getMonthlyCommitments(
           transaction:transactions!transaction_settlements_transaction_same_user_fkey!inner(
             id,name,direction,due_date,series_id,payment_method,
             bank_account:bank_accounts!transactions_bank_account_same_user_fkey(name),
-            card_account:card_accounts!transactions_card_account_same_user_fkey(name),
+            card_account:card_accounts!transactions_card_account_same_user_fkey(name,institution_name),
             category:categories!transactions_category_same_user_fkey(name,icon),
             series:recurring_series!transactions_series_same_user_fkey(
               is_active,auto_settle_on_due_date,auto_settle_from
@@ -327,12 +366,18 @@ export async function getMonthlyCommitments(
     ])
 
   if (transactionResult.error) throw transactionResult.error
+  if (creditChargeDateResult.error) throw creditChargeDateResult.error
   if (settlementResult.error) throw settlementResult.error
   if (payrollResult.error) throw payrollResult.error
   if (invoicePaymentResult.error) throw invoicePaymentResult.error
 
-  const transactions = ((transactionResult.data ?? []) as unknown as MonthlyTransaction[])
-    .filter((transaction) => transaction.payment_method !== 'credit')
+  const transactions = [
+    ...(transactionResult.data ?? []).filter(
+      (transaction) =>
+        transaction.payment_method !== 'credit' || transaction.charge_date === null,
+    ),
+    ...(creditChargeDateResult.data ?? []),
+  ] as unknown as MonthlyTransaction[]
   const settlements = (settlementResult.data ?? []) as unknown as SettlementActivity[]
   const payrollOccurrences = (payrollResult.data ?? []) as unknown as MonthlyTransaction[]
   const invoicePayments = (invoicePaymentResult.data ?? []) as unknown as InvoicePaymentActivity[]

@@ -1,6 +1,22 @@
 {
   "releases": [
     {
+      "sequence": 26,
+      "version": "4.19",
+      "date": "2026-12-18",
+      "sections": [
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "A edição de séries de despesas permite consultar e alterar a forma de pagamento e selecionar a conta de crédito.",
+            "Compromissos no crédito permanecem visíveis no mês da ocorrência, mesmo quando a fatura vence em outro mês, sem duplicar o valor previsto.",
+            "O pagamento de compromissos no crédito é acompanhado pela fatura, sem presumir que a compra ou o pagamento foi conciliado."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 25,
       "version": "4.18",
       "date": "2026-12-17",
@@ -9,7 +25,8 @@
           "title": "Correções",
           "type": "fix",
           "items": [
-            "Compras em faturas ainda sem pagamentos reais podem ter o valor reduzido; também é possível lançar uma saída negativa no crédito, que reduz o total da fatura sem gerar saída bancária.",
+            "Compras em faturas podem ter o valor reduzido preservando pagamentos bancários: alocações excedentes são transferidas a outros itens pendentes quando há saldo suficiente.",
+            "Saídas negativas no crédito reduzem o total da fatura sem gerar saída bancária e só podem ser lançadas em faturas sem pagamentos.",
             "Contas de crédito já resolvidas são carregadas corretamente no formulário e deixam de manter notificações indevidamente pendentes de contexto."
           ]
         }

@@ -42,13 +42,15 @@ O demonstrativo da competência fica ao final da tela e acompanha o mês selecio
 
 No cadastro, escolha o mês inicial do controle. Para contas existentes, o mês já definido é preservado. Em Finanças → Competência, informe e revise manualmente a abertura do primeiro mês: concilie o saldo inicial das contas com receitas e despesas anteriores para não contá-las duas vezes. A abertura não altera contas ou lançamentos importados, e não deve ser interpretada como saldo disponível.
 
+Em Compromissos, despesas pagas no crédito continuam visíveis no mês da data original da ocorrência, mesmo quando a fatura vence em outro mês. A fatura permanece como item separado na data de vencimento e é a única que conta no total previsto, evitando duplicidade. O compromisso é uma previsão, não uma confirmação de compra ou pagamento; a ocorrência só aparece como paga quando houver alocação de pagamento real da fatura.
+
 ## Extrato e exibição
 
 O botão **Exportar CSV** na fatura selecionada ou em seus detalhes baixa as compras que compõem seus totais, inclusive em faturas arquivadas, sem incluir itens cancelados/removidos. O arquivo contém instituição, cartão, referência, fechamento, vencimento, data da compra, descrição, categoria, grupo, parcela, valor, valor quitado e restante. Usa UTF-8 com BOM, separador `;`, vírgula decimal e proteção contra fórmulas em células, para abertura em planilhas. A exportação é local e não altera dados.
 
 Nas faturas ativas, clique no nome da compra para abrir o editor em modal. Compras parceladas e recorrentes abrem a ocorrência selecionada, com opção de acessar a recorrência completa. As ações de mover e remover permanecem independentes; as validações de pagamentos continuam valendo.
 
-Na edição de um item de fatura ainda sem pagamento real, é possível reduzir o valor e manter as baixas históricas ajustadas ao novo total. Também é possível cadastrar, em Movimentações, uma saída avulsa no crédito com valor negativo; ela aparece na fatura e reduz o saldo, sem criar baixa ou saída bancária. Esse ajuste só é permitido em faturas sem pagamentos registrados e sem deixar o total líquido negativo.
+Na edição de uma compra de fatura, é possível reduzir o valor preservando pagamentos bancários: quando necessário, o excedente é realocado para outros itens pendentes da mesma fatura, desde que haja saldo suficiente. Também é possível cadastrar, em Movimentações, uma saída avulsa no crédito com valor negativo; ela aparece na fatura e reduz o saldo, sem criar baixa ou saída bancária. Esse ajuste negativo só é permitido em faturas sem pagamentos registrados e sem deixar o total líquido negativo.
 
 Compras de cartão cadastradas incorretamente podem ser removidas pelo ícone de lixeira nos itens da fatura ou pela ação **Remover lançamento incorreto** no editor de Movimentações. A confirmação consulta os vínculos, mostra a redução do total e do valor quitado e exige um motivo. A ação remove somente a ocorrência dos totais e relatórios ativos, preserva as baixas históricas sem impacto bancário e não cria estorno. Pagamentos reais vinculados ao item ou à fatura bloqueiam a correção. Em Movimentações, **Remoções por correção** permite consultar o motivo e restaurar cada lançamento; alterações posteriores ou novos pagamentos reais exigem revisão antes da restauração.
 

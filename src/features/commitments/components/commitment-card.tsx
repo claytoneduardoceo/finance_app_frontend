@@ -165,19 +165,25 @@ export function CommitmentCard({
     : item.invoice
       ? paymentMethodLabels.credit
       : null
+  const creditCommitment =
+    item.sourceType === 'transaction' && item.paymentMethod === 'credit'
   const actions = [
     { type: 'open' as const, onClick: onOpen, disabled: actionPending },
     ...(archived
       ? []
       : completed
       ? item.sourceType === 'transaction' || item.sourceType === 'settlement'
-        ? [{
+        ? creditCommitment
+          ? []
+          : [{
             type: 'reactivate' as const,
             onClick: onReactivate,
             disabled: actionPending,
           }]
         : []
-      : [{
+      : creditCommitment
+        ? []
+        : [{
           type: 'settle' as const,
           onClick: () => onSettle(today),
           options: dueDate === today

@@ -28,6 +28,7 @@ export type MonthlyCommitmentItem = {
   amount: number
   paidAmount: number
   scheduled: boolean
+  countsTowardExpected?: boolean
   isAutomatic: boolean
   wasAutomaticallySettled: boolean
   status?: Database['public']['Enums']['transaction_status'] | 'archived'

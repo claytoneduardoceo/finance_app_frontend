@@ -174,7 +174,10 @@ export function MonthlyCommitmentsPage({
     0,
   )
   const expectedExpense = scheduledItems.reduce(
-    (total, item) => item.scheduled && item.direction === 'expense'
+    (total, item) =>
+      item.scheduled &&
+      item.countsTowardExpected !== false &&
+      item.direction === 'expense'
       ? total + getRemainingCommitmentAmount(item)
       : total,
     0,
