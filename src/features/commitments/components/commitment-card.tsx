@@ -151,8 +151,12 @@ export function CommitmentCard({
     item.recurrenceDetail,
     item.sourceType === 'invoice' ? item.detail : null,
   ].filter(Boolean).join(' · ')
+  const creditCommitment =
+    item.sourceType === 'transaction' && item.paymentMethod === 'credit'
   const dueLabel = archived
     ? `Arquivada · venc. ${formatShortDate(dueDate)}`
+    : completed && creditCommitment
+    ? `Concluído · venc. ${formatShortDate(dueDate)}`
     : item.scheduled
     ? completed && item.date !== dueDate
       ? `Pago ${formatShortDate(item.date)} · venc. ${formatShortDate(dueDate)}`
@@ -165,8 +169,6 @@ export function CommitmentCard({
     : item.invoice
       ? paymentMethodLabels.credit
       : null
-  const creditCommitment =
-    item.sourceType === 'transaction' && item.paymentMethod === 'credit'
   const actions = [
     { type: 'open' as const, onClick: onOpen, disabled: actionPending },
     ...(archived
@@ -174,7 +176,13 @@ export function CommitmentCard({
       : completed
       ? item.sourceType === 'transaction' || item.sourceType === 'settlement'
         ? creditCommitment
-          ? []
+          ? item.creditConfirmationSource === 'manual' && item.paidAmount === 0
+            ? [{
+              type: 'reactivate' as const,
+              onClick: onReactivate,
+              disabled: actionPending,
+            }]
+            : []
           : [{
             type: 'reactivate' as const,
             onClick: onReactivate,
@@ -182,7 +190,11 @@ export function CommitmentCard({
           }]
         : []
       : creditCommitment
-        ? []
+        ? [{
+          type: 'confirm-credit' as const,
+          onClick: () => onSettle(today),
+          disabled: actionPending,
+        }]
         : [{
           type: 'settle' as const,
           onClick: () => onSettle(today),

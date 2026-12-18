@@ -1,10 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { setCreditCommitmentConfirmation } from '@/features/commitments/credit-commitment-confirmation-service'
 import {
   reactivateSettledTransactionEntry,
   settleTransactionEntry,
 } from '@/features/transactions/transaction-service'
 
 export type CommitmentEntryAction =
+  | {
+      action: 'confirm-credit'
+      transactionId: string
+      confirmed: boolean
+    }
   | {
       action: 'settle'
       transactionId: string
@@ -21,7 +27,9 @@ export function useCommitmentEntryAction(userId: string) {
 
   return useMutation({
     mutationFn: (input: CommitmentEntryAction) =>
-      input.action === 'settle'
+      input.action === 'confirm-credit'
+        ? setCreditCommitmentConfirmation(input.transactionId, input.confirmed)
+        : input.action === 'settle'
         ? settleTransactionEntry(userId, input.transactionId, input.settledDate)
         : reactivateSettledTransactionEntry(
             input.transactionId,

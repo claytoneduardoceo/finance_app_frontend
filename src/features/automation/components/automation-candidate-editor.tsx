@@ -193,7 +193,7 @@ function InsertedCandidateEditor(props: AutomationCandidateEditorProps) {
             </p>
             <p className="text-sm text-muted-foreground">
               {isCreditCommitmentMatch
-                ? 'A compra foi vinculada à ocorrência existente; o valor foi ajustado quando necessário. A fatura continua pendente de pagamento.'
+                ? 'A compra foi vinculada e o compromisso confirmado; o valor foi ajustado quando necessário. Essa confirmação não registra pagamento da fatura.'
                 : isExactMatch
                 ? isInvoiceMatch
                   ? alreadySettled

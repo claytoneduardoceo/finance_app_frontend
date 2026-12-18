@@ -703,13 +703,19 @@ isOneToOne: false
                   ]
                 },"transactions": {
                   Row: {
+                    credit_charge_confirmed_at: string | null
+                    credit_charge_confirmation_source: string | null
                     "amount": number,"auto_settle_on_due_date": boolean,"bank_account_id": string | null,"bank_card_id": string | null,"budget_period": string,"card_account_id": string | null,"category_id": string | null,"charge_date": string | null,"created_at": string,"credit_card_invoice_assignment_override": boolean,"credit_card_invoice_assignment_override_reason": string | null,"credit_card_invoice_id": string | null,"deleted_at": string | null,"destination_bank_account_id": string | null,"direction": Database["public"]['Enums']["transaction_direction"],"due_date": string,"id": string,"is_exception": boolean,"is_historical_import": boolean,"is_manual": boolean,"name": string,"notes": string | null,"payment_method": Database["public"]['Enums']["transaction_payment_method"] | null,"payroll_payment_date": string | null,"recurrence_sequence": number | null,"series_id": string | null,"status": Database["public"]['Enums']["transaction_status"],"status_before_cancel": Database["public"]['Enums']["transaction_status"] | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
+                    credit_charge_confirmed_at?: string | null
+                    credit_charge_confirmation_source?: string | null
                     "amount": number,"auto_settle_on_due_date"?: boolean,"bank_account_id"?: string | null,"bank_card_id"?: string | null,"budget_period": string,"card_account_id"?: string | null,"category_id"?: string | null,"charge_date"?: string | null,"created_at"?: string,"credit_card_invoice_assignment_override"?: boolean,"credit_card_invoice_assignment_override_reason"?: string | null,"credit_card_invoice_id"?: string | null,"deleted_at"?: string | null,"destination_bank_account_id"?: string | null,"direction": Database["public"]['Enums']["transaction_direction"],"due_date": string,"id"?: string,"is_exception"?: boolean,"is_historical_import"?: boolean,"is_manual"?: boolean,"name": string,"notes"?: string | null,"payment_method"?: Database["public"]['Enums']["transaction_payment_method"] | null,"payroll_payment_date"?: string | null,"recurrence_sequence"?: number | null,"series_id"?: string | null,"status"?: Database["public"]['Enums']["transaction_status"],"status_before_cancel"?: Database["public"]['Enums']["transaction_status"] | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
+                    credit_charge_confirmed_at?: string | null
+                    credit_charge_confirmation_source?: string | null
                     "amount"?: number,"auto_settle_on_due_date"?: boolean,"bank_account_id"?: string | null,"bank_card_id"?: string | null,"budget_period"?: string,"card_account_id"?: string | null,"category_id"?: string | null,"charge_date"?: string | null,"created_at"?: string,"credit_card_invoice_assignment_override"?: boolean,"credit_card_invoice_assignment_override_reason"?: string | null,"credit_card_invoice_id"?: string | null,"deleted_at"?: string | null,"destination_bank_account_id"?: string | null,"direction"?: Database["public"]['Enums']["transaction_direction"],"due_date"?: string,"id"?: string,"is_exception"?: boolean,"is_historical_import"?: boolean,"is_manual"?: boolean,"name"?: string,"notes"?: string | null,"payment_method"?: Database["public"]['Enums']["transaction_payment_method"] | null,"payroll_payment_date"?: string | null,"recurrence_sequence"?: number | null,"series_id"?: string | null,"status"?: Database["public"]['Enums']["transaction_status"],"status_before_cancel"?: Database["public"]['Enums']["transaction_status"] | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
@@ -1061,6 +1067,9 @@ isOneToOne: false
                            },
 "process_due_benefit_credits":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"set_credit_commitment_confirmation":
+{ Args: { "p_transaction_id": string,"p_confirmed": boolean }; Returns: undefined
                            },
 "prune_future_series_occurrences":
 { Args: { "p_after"?: string,"p_from": string,"p_series_id": string,"p_user_id": string }; Returns: undefined

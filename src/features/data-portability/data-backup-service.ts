@@ -1,4 +1,5 @@
 import { createSupabaseClient } from '@/lib/supabase/client'
+import { getLegacyCreditCommitmentConfirmations } from '@/features/commitments/credit-commitment-confirmation-service'
 import {
   bankAccountImageMaxSize,
   deleteBankAccountImage,
@@ -384,7 +385,25 @@ export async function createDataBackup(
       selectedTransactions.map(({ id }) => id),
     )
 
-    data.transactions = withoutUserId(selectedTransactions)
+    const legacyConfirmations = await getLegacyCreditCommitmentConfirmations(
+      userId,
+      selectedTransactions
+        .filter((transaction) =>
+          transaction.payment_method === 'credit' &&
+          transaction.credit_charge_confirmation_source === null,
+        )
+        .map((transaction) => transaction.id),
+    )
+    data.transactions = withoutUserId(selectedTransactions.map((transaction) => {
+      const confirmedAt = legacyConfirmations.get(transaction.id)
+      return confirmedAt
+        ? {
+            ...transaction,
+            credit_charge_confirmed_at: confirmedAt,
+            credit_charge_confirmation_source: 'notification',
+          }
+        : transaction
+    }))
     data.transaction_settlements = withoutUserId(
       selection.transactions
         ? settlements

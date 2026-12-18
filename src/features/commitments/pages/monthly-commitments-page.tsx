@@ -212,11 +212,9 @@ export function MonthlyCommitmentsPage({
     }
 
     try {
-      await entryAction.mutateAsync({
-        action: 'settle',
-        transactionId: item.sourceId,
-        settledDate,
-      })
+      await entryAction.mutateAsync(item.paymentMethod === 'credit'
+        ? { action: 'confirm-credit', transactionId: item.sourceId, confirmed: true }
+        : { action: 'settle', transactionId: item.sourceId, settledDate })
       setSelectedItemId(null)
     } catch (error) {
       setActionError(getErrorMessage(error))
@@ -232,11 +230,9 @@ export function MonthlyCommitmentsPage({
     }
 
     try {
-      await entryAction.mutateAsync({
-        action: 'reactivate',
-        transactionId: item.sourceId,
-        settlementIds: item.settlementIds,
-      })
+      await entryAction.mutateAsync(item.paymentMethod === 'credit'
+        ? { action: 'confirm-credit', transactionId: item.sourceId, confirmed: false }
+        : { action: 'reactivate', transactionId: item.sourceId, settlementIds: item.settlementIds })
       setSelectedItemId(null)
     } catch (error) {
       setActionError(getErrorMessage(error))

@@ -1,5 +1,6 @@
 import { getInvoiceTotals, getTodayLocalDate } from '@/features/invoices/invoice-types'
 import { getCreditCardInvoicesDueBetween } from '@/features/invoices/invoice-service'
+import { getLegacyCreditCommitmentConfirmations } from '@/features/commitments/credit-commitment-confirmation-service'
 import type {
   MonthlyCommitmentChild,
   MonthlyCommitmentItem,
@@ -22,6 +23,7 @@ type MonthlyTransaction = {
   amount: number
   due_date: string
   charge_date: string | null
+  credit_charge_confirmation_source: string | null
   payroll_payment_date: string | null
   payment_method: string | null
   recurrence_sequence: number | null
@@ -190,6 +192,7 @@ function toDueTransactionItem(
   actualDate?: string,
   payrollChildren: MonthlyTransaction[] = [],
   paidDate?: string,
+  creditConfirmationSource?: 'manual' | 'notification',
 ): MonthlyCommitmentItem {
   const children = payrollChildren.map(toPayrollChild)
   const { amount, paidAmount } = getNetCommitmentAmounts(
@@ -224,6 +227,7 @@ function toDueTransactionItem(
     recurrenceDetail: getRecurrenceDetail(transaction),
     amount,
     paidAmount,
+    creditConfirmationSource,
     scheduled: true,
     isAutomatic: isAutomaticPaymentScheduledForDate(
       transaction.due_date,
@@ -280,7 +284,7 @@ export async function getMonthlyCommitments(
 
   const transactionFields = `
     id,name,direction,status,amount,due_date,payroll_payment_date,payment_method,
-    charge_date,recurrence_sequence,series:recurring_series!transactions_series_same_user_fkey!inner(
+    charge_date,credit_charge_confirmation_source,recurrence_sequence,series:recurring_series!transactions_series_same_user_fkey!inner(
       series_type,recurrence_kind,installment_count,is_active,auto_settle_on_due_date,auto_settle_from
     ),
     bank_account:bank_accounts!transactions_bank_account_same_user_fkey(name),
@@ -393,6 +397,13 @@ export async function getMonthlyCommitments(
         (transaction.series.series_type === 'bill' &&
           transaction.series.recurrence_kind === 'recurring')),
   )
+  const legacyCreditIds = rootTransactions
+    .filter((transaction) =>
+      transaction.payment_method === 'credit' &&
+      transaction.credit_charge_confirmation_source === null,
+    )
+    .map((transaction) => transaction.id)
+  const legacyConfirmations = await getLegacyCreditCommitmentConfirmations(userId, legacyCreditIds)
   const commitmentInvoices = invoices.filter((invoice) => {
     const totals = getInvoiceTotals(invoice)
     return totals.total > 0 ||
@@ -427,6 +438,14 @@ export async function getMonthlyCommitments(
       actualDates.at(-1),
       payrollChildren,
       paidDates.at(-1),
+      transaction.payment_method === 'credit'
+        ? transaction.credit_charge_confirmation_source === 'manual'
+          ? 'manual'
+          : transaction.credit_charge_confirmation_source === 'notification' ||
+              legacyConfirmations.has(transaction.id)
+            ? 'notification'
+            : undefined
+        : undefined,
     )
   })
 

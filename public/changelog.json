@@ -1,6 +1,29 @@
 {
   "releases": [
     {
+      "sequence": 28,
+      "version": "4.21",
+      "date": "2026-12-18",
+      "sections": [
+        {
+          "title": "Novidades",
+          "type": "feature",
+          "items": [
+            "Confirme compras de contas recorrentes no crédito diretamente pelo card em Compromissos, sem quitar a fatura ou gerar saída bancária.",
+            "Confirmações manuais podem ser desfeitas enquanto não houver notificação conciliada ou pagamento da fatura associado."
+          ]
+        },
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "Notificações conciliadas confirmam automaticamente o compromisso, inclusive quando a vinculação ocorreu anteriormente.",
+            "As confirmações de cobranças no crédito são preservadas na exportação de lançamentos."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 27,
       "version": "4.20",
       "date": "2026-12-18",

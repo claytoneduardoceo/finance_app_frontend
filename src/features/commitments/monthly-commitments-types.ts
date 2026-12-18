@@ -27,6 +27,7 @@ export type MonthlyCommitmentItem = {
   recurrenceDetail?: string | null
   amount: number
   paidAmount: number
+  creditConfirmationSource?: 'manual' | 'notification'
   scheduled: boolean
   countsTowardExpected?: boolean
   isAutomatic: boolean

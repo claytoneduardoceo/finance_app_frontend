@@ -7,6 +7,7 @@ import {
 } from 'react'
 import {
   Banknote,
+  CheckCircle2,
   FileText,
   RotateCcw,
   type LucideIcon,
@@ -14,7 +15,7 @@ import {
 import { Button } from '@/components/ui/button'
 
 export type CommitmentAction = {
-  type: 'open' | 'settle' | 'reactivate'
+  type: 'open' | 'settle' | 'confirm-credit' | 'reactivate'
   onClick: () => void
   disabled?: boolean
   options?: { label: string; onClick: () => void }[]
@@ -33,6 +34,12 @@ const actionDetails: Record<
   settle: {
     label: 'Efetivar',
     icon: Banknote,
+    className:
+      'bg-income/15 text-income hover:bg-income/20',
+  },
+  'confirm-credit': {
+    label: 'Confirmar compra',
+    icon: CheckCircle2,
     className:
       'bg-income/15 text-income hover:bg-income/20',
   },

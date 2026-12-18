@@ -31,6 +31,7 @@ export type MonthlyCommitmentStatus =
   | 'Fechada'
 
 export function getRemainingCommitmentAmount(item: MonthlyCommitmentItem) {
+  if (item.creditConfirmationSource) return 0
   return Math.max(0, item.amount - item.paidAmount)
 }
 
