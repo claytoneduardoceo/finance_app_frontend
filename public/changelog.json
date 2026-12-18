@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "sequence": 29,
+      "version": "4.22",
+      "date": "2026-12-18",
+      "sections": [
+        {
+          "title": "Melhorias",
+          "type": "improvement",
+          "items": [
+            "A conciliação de notificações com compromissos agora combina valor, data e descrição, aceitando variações quando há confiança suficiente.",
+            "Correspondências ambíguas continuam disponíveis para revisão, sem vincular automaticamente a um compromisso incerto."
+          ]
+        }
+      ]
+    },
+    {
       "sequence": 28,
       "version": "4.21",
       "date": "2026-12-18",
